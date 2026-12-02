@@ -2,7 +2,7 @@
 import { ITEMS, RECIPE_BY_KEY, recipeKey } from '../data.js';
 import { stats, addItem, removeItem } from '../state.js';
 import { sfx } from '../audio.js';
-import { apply as applyUpgrade, upLv } from '../sim/upgrade.js';
+import { apply as applyUpgrade, upLv, upName, resetIfGone } from '../sim/upgrade.js';
 
 export const economyMethods = {
 
@@ -30,7 +30,7 @@ export const economyMethods = {
     s.equip[slot] = id;
     const st = stats(s);
     s.hp = Math.min(s.hp, st.hp); s.mp = Math.min(s.mp, st.mp);
-    this.ui.toast(`${ITEMS[id].name} 장착`, ITEMS[id].color);
+    this.ui.toast(`${upName(s, id, ITEMS[id].name)} 장착`, ITEMS[id].color);
   },
   unequip(slot) {
     const s = this.state;
@@ -89,6 +89,7 @@ export const economyMethods = {
     const s = this.state;
     if (!removeItem(s, id)) return;
     s.gold += Math.max(1, Math.floor(ITEMS[id].price / 2));
+    resetIfGone(s, id);
     sfx('pick');
   },
 };

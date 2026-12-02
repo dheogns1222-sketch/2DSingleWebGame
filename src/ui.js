@@ -619,11 +619,11 @@ export class UI {
     const s = this.state;
     if (this.shopTab === 'up') return this.upgradeView();
     if (this.shopTab === 'buy')
-      return `<div class="grid">${(this.shopList || SHOP).map((id) => `<div class="card">${icon(id)}<div><b>${esc(ITEMS[id].name)}</b> <i>${ITEMS[id].price} G</i><p>${esc(ITEMS[id].desc)}</p>
+      return `<div class="grid">${(this.shopList || SHOP).map((id) => `<div class="card">${icon(id)}<div><b>${esc(upName(s, id, ITEMS[id].name))}</b> <i>${ITEMS[id].price} G</i><p>${esc(ITEMS[id].desc)}</p>
         <button class="mini" data-buy="${id}" ${s.gold >= ITEMS[id].price ? '' : 'disabled'}>사기</button></div></div>`).join('')}</div>`;
     const ids = Object.keys(s.inv).filter((k) => s.inv[k] > 0 && ITEMS[k].kind !== 'key');
     if (!ids.length) return '<p class="empty">팔 물건이 없다.</p>';
-    return `<div class="grid">${ids.map((id) => `<div class="card">${icon(id)}<div><b>${esc(ITEMS[id].name)}</b> <i>×${s.inv[id]}</i><p>${Math.max(1, Math.floor(ITEMS[id].price / 2))} G에 판매</p>
+    return `<div class="grid">${ids.map((id) => `<div class="card">${icon(id)}<div><b>${esc(upName(s, id, ITEMS[id].name))}</b> <i>×${s.inv[id]}</i><p>${Math.max(1, Math.floor(ITEMS[id].price / 2))} G에 판매</p>
       <button class="mini" data-sell="${id}">팔기</button></div></div>`).join('')}</div>`;
   }
 

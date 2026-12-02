@@ -18,7 +18,13 @@ export const upStat = (s, id, v) => v + Math.ceil(v * UP_RATE * upLv(s, id) - 1e
 /** lv(현재)→lv+1 비용. 최대치면 null */
 export const cost = (lv) => (lv >= 0 && lv < MAX_UP ? COSTS[lv] : null);
 
+export const isEquipped = (s, id) => Object.values(s.equip).includes(id);
+/** 마지막 사본이 가방·장착에서 사라지면 강화 레벨 초기화(재구매 시 승계 방지) */
+export function resetIfGone(s, id) {
+  if (!(s.inv[id] > 0) && !isEquipped(s, id) && s.equipLv) delete s.equipLv[id];
+}
 export function canUpgrade(s, id) {
+  if (!isEquipped(s, id)) return false; // 장착 중인 장비만 강화 가능
   const c = cost(upLv(s, id));
   if (!c || s.gold < c.gold) return false;
   return Object.entries(c.mat).every(([m, n]) => (s.inv[m] || 0) >= n);

@@ -96,7 +96,7 @@ export function satisfiedByFlags(goal, s) {
   switch (goal.type) {
     case 'killBoss': return !!f[goal.target];
     case 'rescue': return !!f['rescued_' + goal.target];
-    case 'brew': return !!(s.brewed?.[goal.target] || f.firstBrew);
+    case 'brew': return !!(s.brewed?.[goal.target] || (goal.target === 'hp_potion' && f.firstBrew)); // firstBrew = v1 첫 연성(체력 물약)
     case 'solve': return !!f['puzzle_' + goal.target];
     default: return false; // enter 등 방문 기록 없음 → 미충족
   }

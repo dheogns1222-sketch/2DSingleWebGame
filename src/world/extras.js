@@ -13,9 +13,9 @@ const NPCS = {
 };
 // 구출 대상: 던전 → 마을 자리(4/5/6)
 const RESCUE = {
-  d1: { spot: '4', key: 'npc_girl', name: '약초꾼 레아', reward: ['glowshroom', 3], line: '이끼 군주의 포자에 갇혀 있었어요... 고마워요! 마을에서 약초를 나눠 드릴게요.' },
-  d2: { spot: '5', key: 'npc_smith', name: '광부 토르', reward: ['hard_shell', 3], line: '용암 속에서 살아 나가나 했는데! 마을로 돌아가면 은혜 갚겠소.' },
-  d3: { spot: '6', key: 'npc_elder', name: '수도사 엘린', reward: ['ghost_ess', 2], line: '그림자 속에서 빛을 기다렸습니다. 당신이 그 빛이군요.' },
+  d1: { spot: '4', key: 'npc_girl', name: '약초꾼 레아', reward: ['glowshroom', 3], line: '포자 때문에 숨도 못 쉬었어요. 고마워요!' },
+  d2: { spot: '5', key: 'npc_smith', name: '광부 토르', reward: ['hard_shell', 3], line: '살았구려! 여기서 검은 옷자락을 봤소.' },
+  d3: { spot: '6', key: 'npc_elder', name: '수도사 엘린', reward: ['ghost_ess', 2], line: '종이 다시 울릴까요? 당신이라면, 어쩌면.' },
 };
 const AMBIENT = {
   town: { tex: 'amb_petal', tint: 0xffc0cb, qty: 0.25, gravityY: 6, speedX: [8, 18] },

@@ -184,15 +184,15 @@ export { MAPS, THEMES } from './maps.js';
 export const SHOP = ['herb', 'water', 'glowshroom', 'hp_potion', 'mp_potion'];
 export const SMITH_SHOP = ['moss_robe', 'wing_charm', 'ember_staff', 'shell_robe'];
 export const MERCHANT_LINES = [
-  ['피오나', '어머, 뭉치를 데리고 다니는 걸 보니 그 할아버지 제자구나?', '재료는 내가 팔고, 네가 주운 건 반값에 사 줄게.'],
-  ['피오나', '들풀이랑 맑은 물. 이 두 개만 솥에 넣어도 체력 물약이 된단다.'],
-  ['피오나', '박쥐 날개 두 장을 겹치면 몸이 가벼워지는 부적이 된다던데... 소문이야.'],
-  ['피오나', '불씨 가루에 들풀을 섞으면 화가 치밀어 오르는 물약이 된대. 조심해.'],
+  ['피오나', '어머, 그 솥. 너 그 할아버지 견습생이지?', '빛버섯을 물에 담가 봐. 머리가 맑아져.'],
+  ['피오나', '체력 물약, 한 번 더 끓여 본 적 있어?', '진하게 우리면 상처가 금방 닫힌대.'],
+  ['피오나', '박쥐 날개 두 장이면 발이 가벼워진대.', '소문이야. 난 안 해 봤어.'],
+  ['피오나', '불씨 가루는 성질이 급해.', '풀이랑 섞으면 너도 급해질걸?'],
 ];
-// 상인 대화로 얻는 힌트(레시피 id) — 대화 순서대로
-export const MERCHANT_HINTS = ['hp_potion', 'hp_potion', 'wing_charm', 'rage_potion'];
+// 상인 대화로 얻는 힌트(레시피 id) — 대화 순서대로. 시작부터 아는 체력 물약은 제외
+export const MERCHANT_HINTS = ['mp_potion', 'hp_potion2', 'wing_charm', 'rage_potion'];
 // 표지판 힌트: [맵, 표지판 번호] → 레시피
-export const SIGN_HINTS = { 'field:0': 'frost_potion', 'field:1': 'light_potion', 'd2:0': 'frost_potion', 'd3:0': 'light_potion' };
+export const SIGN_HINTS = { 'field:1': 'frost_potion', 'field:4': 'light_potion', 'd2:0': 'frost_potion', 'd3:0': 'light_potion' };
 // 보스 마법서가 알려주는 레시피
 export const BOSS_HINTS = { boss1: ['moss_robe', 'spore_staff', 'mp_potion'], boss2: ['ember_staff', 'shell_robe', 'lava_charm'], boss3: ['ghost_ring', 'hp_potion2'] };
 // 퍼즐 보상 힌트

@@ -1,7 +1,7 @@
 // DOM UI: HUD · 창(가방/프로필/스킬/도감/설정) · 솥 · 상점 · 대화 · 타이틀
 import { ENDINGS } from './story/scenes.js';
 import { resolveSkill, skillLv, canInvest, pointsAvailable } from './sim/skillLevels.js';
-import { MAPS, ITEMS, RECIPES, SKILLS, SKILL_TYPES, SKILL_SOURCES, SLOT_KEYS, SLOT_LEVELS, ENEMIES, SHOP, BOSSES, expToNext } from './data.js';
+import { MAPS, ITEMS, RECIPES, SKILLS, SKILL_TYPES, SKILL_SOURCES, SLOT_KEYS, SLOT_LEVELS, ENEMIES, SHOP, BOSSES, expToNext, MAX_LV } from './data.js';
 import { stats, maxSlots } from './state.js';
 import { dashCoolPct } from './sim/dash.js';
 import { fogDecode, fogEncode, fogHas, fogReveal } from './sim/fog.js';
@@ -151,9 +151,10 @@ export class UI {
     $('#lv').textContent = `Lv.${s.lv}`;
     $('#por-lv').textContent = s.lv;
     this.refreshFace();
-    const expPct = (100 * s.exp) / expToNext(s.lv);
+    const maxed = s.lv >= MAX_LV; // 만렙: 경험치 바 가득 + MAX
+    const expPct = maxed ? 100 : (100 * s.exp) / expToNext(s.lv);
     $('#expbar-fill').style.width = `${expPct}%`;
-    $('#expbar-txt').textContent = `EXP ${s.exp} / ${expToNext(s.lv)} (${expPct.toFixed(1)}%)`;
+    $('#expbar-txt').textContent = maxed ? 'EXP MAX' : `EXP ${s.exp} / ${expToNext(s.lv)} (${expPct.toFixed(1)}%)`;
     $('#gold').textContent = `${s.gold} G`;
     const n = maxSlots(s);
     let html = '';
@@ -430,11 +431,11 @@ export class UI {
       const id = s.equip[slot];
       return `<div class="eq">${id ? icon(id) : '<span class="ico none"></span>'}<div><small>${label}</small><b>${id ? esc(upName(s, id, ITEMS[id].name)) : '없음'}</b>${id ? `<p>${esc(ITEMS[id].desc)}</p><button class="mini" data-unequip="${slot}">해제</button>` : ''}</div></div>`;
     };
-    const need = expToNext(s.lv);
+    const maxed = s.lv >= MAX_LV, need = expToNext(s.lv);
     const h = Math.floor(s.playTime / 3600), m = Math.floor((s.playTime % 3600) / 60);
     return `<div class="profile">
       <div class="who"><div class="portrait big">${embedPortrait('리나') ? `<img src="${embedPortrait('리나')}" alt="">` : ''}</div><div><h3>리나 <small>견습 연금술사</small></h3>
-        <p>Lv.${s.lv} · 경험치 ${s.exp} / ${need}</p><div class="bar exp"><span style="width:${(100 * s.exp) / need}%"></span></div>
+        <p>Lv.${s.lv} · 경험치 ${maxed ? 'MAX' : `${s.exp} / ${need}`}</p><div class="bar exp"><span style="width:${maxed ? 100 : (100 * s.exp) / need}%"></span></div>
         <p class="dim">플레이 ${h}시간 ${m}분 · 정화한 군주 ${['boss1', 'boss2', 'boss3'].filter((b) => s.flags[b]).length}/3</p></div></div>
       <div class="stats">
         <div><small>체력</small><b>${Math.ceil(s.hp)} / ${st.hp}</b></div>

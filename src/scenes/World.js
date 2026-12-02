@@ -3,7 +3,7 @@ import { TILE, VIEW_W, VIEW_H, MAPS } from '../data.js';
 import { newState, stats, save, load, hasSave, loadSettings, saveSettings } from '../state.js';
 import { buildArt, queueEmbedded } from '../art.js';
 import { FxLayer } from '../fxlayer.js';
-import { UI, setIconSource } from '../ui.js';
+import { UI, setIconSource, setPortraitSource, embedPortrait } from '../ui.js';
 import { setVolume, unlockAudio } from '../audio.js';
 import { installExtras } from '../world/extras.js';
 import { maploaderMethods } from '../world/maploader.js';
@@ -25,6 +25,7 @@ export class World extends Phaser.Scene {
   create() {
     buildArt(this);
     setIconSource((k) => { try { return this.textures.exists(k) ? this.textures.getBase64(k) : ''; } catch { return ''; } });
+    setPortraitSource(embedPortrait);
     this.settings = loadSettings();
     setVolume(this.settings.volume);
     this.fx = new FxLayer(this, VIEW_W, VIEW_H);

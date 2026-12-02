@@ -47,6 +47,13 @@ const LAYOUT = {
     ['icon_fish_silver', 24, 24], ['icon_fish_gold', 24, 24], ['big_tree', 32, 32], ['ruin_pillar', 16, 24],
     ['well', 16, 20], ['blue_shrooms', 16, 16], ['campfire', 16, 16], ['crack', 16, 16],
   ],
+  // 초상화(48x48): 리나 표정 8 / 뭉치 4 / 마을 사람 4
+  portraits: [
+    ['por_lina_idle', 48, 48], ['por_lina_hurt', 48, 48], ['por_lina_faint', 48, 48], ['por_lina_happy', 48, 48],
+    ['por_lina_surprised', 48, 48], ['por_lina_determined', 48, 48], ['por_lina_sad', 48, 48], ['por_lina_laugh', 48, 48],
+    ['por_munchi_idle', 48, 48], ['por_munchi_happy', 48, 48], ['por_munchi_worried', 48, 48], ['por_munchi_angry', 48, 48],
+    ['por_elder', 48, 48], ['por_smith', 48, 48], ['por_fiona', 48, 48], ['por_mia', 48, 48],
+  ],
   mobs: [
     ['wolf', 16, 16], ['toad', 16, 16], ['skeleton', 16, 18], ['crab', 16, 16],
     ['wisp', 16, 16], ['mudgolem', 18, 18], ['vine', 16, 18], ['bandit', 16, 18],

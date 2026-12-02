@@ -43,7 +43,7 @@ export const questingMethods = {
     for (const r of plan.rewards) this.giveReward(r);
     if (plan.stage != null) s.story.stage = Math.max(s.story.stage || 0, plan.stage);
     for (const b of plan.banners) this.ui.banner(...b);
-    if (plan.banners.length) sfx('level');
+    if (plan.banners.length) { sfx('level'); this.ui.setFace('happy', 1500); }
     this.story(plan.beats);
     this.idleT = 0; this.idleShown = false;
     this.navT = 0;

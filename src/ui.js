@@ -18,6 +18,20 @@ const PORTRAITS = {};
 const reduced = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 // 초상화: fn(who, face) → dataURL|null. null이면 이름 이니셜 배지
 export function setPortraitSource(fn) { PORTRAITS.fn = fn; }
+// 화자 이름·표정 → EMBED 초상 키. 없는 표정은 가까운 표정으로, 없는 화자는 null(이니셜 배지)
+const POR_WHO = { '리나': 'lina', '뭉치': 'munchi', '오르반': 'elder', '브론': 'smith', '피오나': 'fiona', '미아': 'mia' };
+const POR_FACE = {
+  lina: { idle: 'idle', hurt: 'hurt', faint: 'faint', happy: 'happy', sad: 'sad', angry: 'determined', surprised: 'surprised', determined: 'determined', laugh: 'laugh' },
+  munchi: { idle: 'idle', hurt: 'worried', happy: 'happy', sad: 'worried', worried: 'worried', angry: 'angry' },
+};
+export function embedPortrait(who, face = 'idle') {
+  const id = POR_WHO[who];
+  if (!id) return null;
+  const f = POR_FACE[id];
+  const key = f ? `por_${id}_${f[face] || 'idle'}` : `por_${id}`;
+  const E = (typeof window !== 'undefined' && window.EMBED) || {};
+  return E[key] || null;
+}
 export function setIconSource(fn) { ICONS.fn = fn; }
 function iconUrl(key) {
   if (key in ICONS) return ICONS[key];
@@ -89,6 +103,20 @@ export class UI {
   }
 
   // ---------- HUD ----------
+  // 리나 HUD 표정: ms가 있으면 그 시간만 덮어쓰고, 없으면 기본(HP≤25% 빈사 / 평상)
+  setFace(name, ms = 0) {
+    clearTimeout(this.faceT);
+    this.faceOver = ms ? name : null;
+    if (ms) this.faceT = setTimeout(() => { this.faceOver = null; this.refreshFace(); }, ms);
+    this.refreshFace();
+  }
+  refreshFace() {
+    const s = this.state, img = $('#por-img');
+    if (!s || !img) return;
+    const low = s.hp > 0 && s.hp / stats(s).hp <= 0.25;
+    const url = embedPortrait('리나', this.faceOver || (low ? 'faint' : 'idle'));
+    if (url && img.getAttribute('src') !== url) img.src = url;
+  }
   hud(cool, force = false) {
     const s = this.state;
     if (!s) return;
@@ -101,6 +129,8 @@ export class UI {
     $('#hp-txt').textContent = `${Math.ceil(s.hp)} / ${st.hp}`;
     $('#mp-txt').textContent = `${Math.floor(s.mp)} / ${st.mp}`;
     $('#lv').textContent = `Lv.${s.lv}`;
+    $('#por-lv').textContent = s.lv;
+    this.refreshFace();
     const expPct = (100 * s.exp) / expToNext(s.lv);
     $('#expbar-fill').style.width = `${expPct}%`;
     $('#expbar-txt').textContent = `EXP ${s.exp} / ${expToNext(s.lv)} (${expPct.toFixed(1)}%)`;
@@ -370,7 +400,7 @@ export class UI {
     const need = expToNext(s.lv);
     const h = Math.floor(s.playTime / 3600), m = Math.floor((s.playTime % 3600) / 60);
     return `<div class="profile">
-      <div class="who"><div class="portrait big"></div><div><h3>리나 <small>견습 연금술사</small></h3>
+      <div class="who"><div class="portrait big">${embedPortrait('리나') ? `<img src="${embedPortrait('리나')}" alt="">` : ''}</div><div><h3>리나 <small>견습 연금술사</small></h3>
         <p>Lv.${s.lv} · 경험치 ${s.exp} / ${need}</p><div class="bar exp"><span style="width:${(100 * s.exp) / need}%"></span></div>
         <p class="dim">플레이 ${h}시간 ${m}분 · 정화한 군주 ${['boss1', 'boss2', 'boss3'].filter((b) => s.flags[b]).length}/3</p></div></div>
       <div class="stats">

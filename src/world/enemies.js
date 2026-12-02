@@ -223,6 +223,7 @@ export const enemiesMethods = {
     const ups = gainExp(this.state, n);
     if (ups) {
       sfx('level');
+      this.ui.setFace('happy', 1500);
       this.fx.spawn('levelUp', this.player.x, this.player.y + 8, { follow: this.player });
       this.ui.toast(`레벨 업! Lv.${this.state.lv}`, '#2ad4c0');
       this.syncLevelSkills(true);
@@ -264,6 +265,7 @@ export const enemiesMethods = {
   hurtPlayer(dmg, src) {
     const p = this.player, s = this.state;
     if (p.inv > 0 || p.dash > 0) return;
+    this.ui.setFace('hurt', 400);
     const st = stats(s);
     let amt = Math.max(1, Math.round(dmg - st.def * 0.6));
     if (s.buffs.shield > 0 && s.shieldHp > 0) {

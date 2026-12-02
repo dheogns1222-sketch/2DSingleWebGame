@@ -25,4 +25,4 @@ K-뉴딜 NC AI 교육_2D Web game 개인 프로젝트 저장소
 
 ## PC 실행 파일
 - `launcher/CauldronApprentice.exe` — index.html을 Edge(없으면 Chrome) 앱 창으로 연다(주소창 없는 단독 창, 전용 저장 공간). 바탕화면 바로가기 "솥의 견습생".
-- 다시 만들기: `C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe /target:winexe /codepage:65001 /win32icon:icon.ico /r:System.Windows.Forms.dll /out:CauldronApprentice.exe Launcher.cs` (launcher 폴더에서)
+- 다시 만들기: `npm run build:launcher` (package.json 버전으로 exe 빌드 + 바탕화면 바로가기 갱신)

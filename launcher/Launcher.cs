@@ -3,6 +3,14 @@ using System;
 using System.Diagnostics;
 using System.IO;
 using System.Windows.Forms;
+using System.Reflection;
+
+// 버전은 tools/build-launcher.ps1이 package.json 버전으로 채운다
+[assembly: AssemblyTitle("솥의 견습생")]
+[assembly: AssemblyProduct("Cauldron Apprentice")]
+[assembly: AssemblyVersion("__VER__.0")]
+[assembly: AssemblyFileVersion("__VER__.0")]
+[assembly: AssemblyInformationalVersion("__VER__")]
 
 static class Launcher
 {

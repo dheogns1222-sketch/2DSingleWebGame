@@ -10,6 +10,7 @@
 | NC-AI_NewDeal (작업 히스토리) | `D:\K_뉴딜_NC AI 교육\작업 히스토리` | 브리핑·PROGRESS·이슈 등 기록 (그 폴더 CLAUDE.md 규칙 따름) |
 
 - 작업 단위가 끝나면 양쪽 모두 커밋·푸시. 히스토리 쪽은 이번 작업이 만든 파일만 스테이징(기존 미커밋 변경은 건드리지 않음).
+- 릴리스 순서: CHANGELOG → package.json 버전 → 빌드 → 커밋 → 태그 vX.Y.Z → push → gh release → Render Manual Deploy → `npm run build:launcher` → GitHub Desktop 클론 `D:개인 프로젝트ghostDSingleWebGame`에서 `git pull --ff-only`.
 - 배포: 2DSingleWebGame → Render Static Site (Build 비움, Publish `.`).
 
 ## 링크

@@ -170,7 +170,7 @@ export const combatMethods = {
     // 같은 자리에 겹치지 않게 좌우로 흩뿌리고, 떠오르며 바깥쪽으로 조금 더 벌어짐
     this._ftSide = (this._ftSide || 1) * -1;
     const dx = this._ftSide * Phaser.Math.Between(2, 7);
-    const t = this.add.text(x + dx, y - 8, text, { fontFamily: 'monospace', fontSize: '8px', color, stroke: '#000', strokeThickness: 2, resolution: 3, letterSpacing: 1 }).setOrigin(0.5).setDepth(950);
+    const t = this.add.text(x + dx, y - 8, text, { fontFamily: 'Galmuri11, monospace', fontSize: '8px', color, stroke: '#000', strokeThickness: 2, resolution: 3, letterSpacing: 1 }).setOrigin(0.5).setDepth(950);
     this.tweens.add({ targets: t, x: x + dx * 1.3, y: y - 22, alpha: 0, duration: 600, onComplete: () => t.destroy() });
   },
 };

@@ -46,7 +46,7 @@ export const interactMethods = {
       const parts = [[-1, 0], [1, 0], [0, -1], [0, 1]].map(([dx, dy]) =>
         this.add.image(0, 0, o.texture.key, o.frame.name).setTintFill(0xffffff).setData('d', [dx, dy]));
       const pop = this.add.text(0, 0, '', {
-        fontFamily: '"Malgun Gothic", "Apple SD Gothic Neo", sans-serif', fontSize: '9px', fontStyle: 'bold', color: '#ffffff',
+        fontFamily: 'Galmuri11, "Malgun Gothic", sans-serif', fontSize: '9px', fontStyle: 'bold', color: '#ffffff',
         backgroundColor: 'rgba(12,10,22,0.88)', padding: { x: 4, y: 2 }, resolution: 6,
       }).setOrigin(0, 0.5).setDepth(960);
       this.hl = { target: o, texKey: o.texture.key, parts, pop };

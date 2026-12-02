@@ -21,6 +21,7 @@ K-뉴딜 NC AI 교육_2D Web game 개인 프로젝트 저장소
 ## 크레딧
 - 엔진: Phaser 3 (MIT)
 - 이펙트: [pixelfx](https://github.com/patch-gg/pixelfx) (MIT) — `src/vendor/pixelfx/LICENSE`, `NOTICE.md`
+- 폰트: [Galmuri](https://github.com/quiple/galmuri)·[Pretendard](https://github.com/orioncactus/pretendard) (SIL OFL 1.1) — `src/vendor/fonts/OFL-*`, 빌드 시 base64 내장
 - 그래픽: VARCO(Nano Banana Pro) 생성 스프라이트·타일 시트 → `npm run assets`로 분할 (`assets/sprites/`)
 
 ## PC 실행 파일

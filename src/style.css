@@ -1,4 +1,6 @@
 :root {
+  --font-ui: "Galmuri11", "Pretendard", "Malgun Gothic", system-ui;   /* HUD·제목·숫자·버튼 */
+  --font-body: "Pretendard", "Malgun Gothic", system-ui;               /* 대화·설명 */
   --bg: #0b0a12;
   --panel: rgba(16, 14, 26, 0.92);
   --panel-2: rgba(255, 255, 255, 0.05);
@@ -13,9 +15,10 @@
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); overflow: hidden;
-  font: 13px/1.45 "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif; user-select: none; }
+  font: 13px/1.45 var(--font-body); user-select: none; }
 #stage { position: fixed; inset: 0; }
 #stage canvas { image-rendering: pixelated; }
+#hud, button { font-family: var(--font-ui); }
 button { font: inherit; color: inherit; cursor: pointer; }
 .dim { color: var(--dim); }
 .tiny { font-size: 11px; color: var(--dim); }

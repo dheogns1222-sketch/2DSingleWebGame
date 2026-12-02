@@ -210,13 +210,13 @@ export const maploaderMethods = {
       const pz = this.M.puzzle;
       const i = this.puzzleParts.length;
       const done = s.flags['puzzle_' + id];
-      const o = add(pz.type === 'flowers' ? 'flower' + i : done ? 'crystal_on' : 'crystal');
+      const o = add(pz.type === 'flowers' ? (pz.tex || 'flower' + i) : done ? 'crystal_on' : 'crystal');
       o.kind = 'puzzle'; o.idx = i; o.on = !!done;
       if (pz.type === 'flowers' && done) o.setTint(0xffffaa);
       this.puzzleParts.push(o);
     } else if (ch === 'R') {
       if (!s.flags['puzzle_' + id]) { const o = add('rock'); o.kind = 'rock'; }
-    } else if (ch === 'G') {
+    } else if (ch === 'G' && !link) {
       if (!s.flags['puzzle_' + id]) { const o = add('gate'); o.kind = 'gate'; this.gates.push(o); }
     } else if (link) {
       const locked = link.need && !s.flags[link.need];

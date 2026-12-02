@@ -46,5 +46,5 @@ export default {
     ['마을 게시판', '"해 지면 남쪽 문 닫음. — 장로"', '"현상수배: 숲·화산·성당 지구의 큰 놈 넷. 보상 두둑."', '서문은 포자 숲, 동문은 잿불 화산, 남문은 그림자 성당 지구.'],
   ],
   buildings: [{x: 11, y: 8, key: 'elder'}, {x: 37, y: 8, key: 'shop'}, {x: 46, y: 9, key: 'smithy'}, {x: 9, y: 23, key: 'lab'}, {x: 42, y: 24, key: 'inn'}],
-  links: { F: { to: 'forest', at: 'T' }, L: { to: 'volcano', at: 'T', need: 'boss1' }, S: { to: 'cathedral', at: 'T', need: 'boss2' } },
+  links: { F: { to: 'forest', at: 'T' }, L: { to: 'volcano', at: 'T', need: 'boss1' }, S: { to: 'cathedral', at: 'T', need: 'boss2' }, G: { to: 'distillery', at: 'F', need: 'boss3' } },
 };

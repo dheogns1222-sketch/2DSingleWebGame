@@ -3,7 +3,7 @@
 // P 시작  F/T 출구  1~3 던전 입구  C 솥  M 상인  B 침대  N 표지판  W 물 채집  H 풀 채집
 // E 적 출현점  K 보스  X 퍼즐 장치  R 막힌 바위  G 봉인문  b 장식(덤불·석순·상자·기둥)  t 횃불  o 보물상자
 // L/S 마을 동문·남문 출구  U 건물 앵커(벽 취급, 종류는 맵 buildings[])
-// 확장: e 장로 g 미아 s 브론 f 어부  4/5/6 구출 NPC 자리  V 우리  x 금 간 벽  p 기둥  m 빛버섯  c 모닥불
+// 확장: e 장로 g 미아 s 브론 f 어부  4/5/6 구출 NPC 자리  V 우리  x 금 간 벽  p 기둥  m 빛버섯  c 모닥불  D 아래층 계단(던전 1층 → 2층 링크)
 import town from './town.js';
 import forest from './forest.js';
 import volcano from './volcano.js';
@@ -11,10 +11,14 @@ import cathedral from './cathedral.js';
 import d1 from './d1.js';
 import d2 from './d2.js';
 import d3 from './d3.js';
+import d1b from './d1b.js';
+import d2b from './d2b.js';
+import d3b from './d3b.js';
+import distillery from './distillery.js';
 
 // 맵 스키마(선택 필드): spawns?: {x,y,types?,cap,respawn,radius}[] (타일 좌표), minis?: {x,y,type}[] (필드 보스),
 //   buildings?: {x,y,key}[] ('U' 앵커 위치), world?: true (지역 필드), bgm?/ambience? (Phase 6)
-export const MAPS = { town, forest, volcano, cathedral, d1, d2, d3 };
+export const MAPS = { town, forest, volcano, cathedral, d1, d2, d3, d1b, d2b, d3b, distillery };
 
 // 테마 정의. atlas = 타일 텍스처 키.
 // 새 테마(conv): 16칸 고정 인덱스 규약 — 0 바닥 1 바닥A 2 바닥B 3 길 4 길변형 5 벽(앞면) 6 벽윗면 7 벽변형 8 위험A 9 위험B(애니) 10 다리 11 울타리 12 장식바닥 13 절벽 14 풀숲 15 예비

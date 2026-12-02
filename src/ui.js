@@ -143,7 +143,7 @@ export class UI {
   }
   // 기존 호출부 호환: 제목만 있는 추적기. 빈 값이면 비움
   setObjective(text) {
-    if (!text) { $('#objective').innerHTML = ''; return; }
+    if (!text) return this.setTracker(null);
     this.setTracker({ title: text });
   }
   // HUD 추적기: 제목 1줄 + 단계 1줄 + 진행도. null이면 자유 탐험 문구
@@ -228,6 +228,7 @@ export class UI {
   // ---------- 대화 ----------
   // lines 원소: 문자열 | { who?, text, face?, choices?: [{label, value}] }. 선택지가 있으면 onDone(value)
   dialog(speaker, lines, onDone) {
+    if (this.dlg) clearInterval(this.dlg.timer); // 열린 대화를 덮어쓸 때 이전 타자기 중단
     this.dlg = { speaker, lines: lines.map(normLine), onDone };
     this.mode = 'dialog';
     $('#dialog').classList.add('show');

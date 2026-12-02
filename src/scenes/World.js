@@ -11,6 +11,14 @@ import { sfx, setVolume, unlockAudio } from '../audio.js';
 import { installExtras } from './extras.js';
 
 const SOLID = new Set(['#', 'h', '~']);
+// 비석·쪽지(맵:표지판 번호) → 미션. tile = 목표 타일, find = 목표 오브젝트 종류, flag = 이미 쓰는 완료 기록
+const MISSIONS = {
+  'field:0': { tile: [30, 18], flag: 'mini_30_18' },        // 숲의 비석 → 늑대들이 지키는 길(흉터 늑대왕)
+  'field:3': { tile: [11, 58], flag: 'crack_field_11_58' }, // 폐허 탑 비석 → 무너진 벽 너머 보물
+  'd1:0': { find: 'puzzle', flag: 'puzzle_d1' },             // 이끼 낀 비석 → 꽃에 불 밝히기
+  'd2:0': { find: 'rock', flag: 'puzzle_d2' },               // 광부의 경고문 → 달궈진 바위
+  'd3:0': { find: 'puzzle', flag: 'puzzle_d3' },             // 무너진 제단 → 빛 결정 4개
+};
 const OBJ = new Set(['P', 'F', 'T', '1', '2', '3', 'C', 'M', 'B', 'N', 'W', 'H', 'E', 'K', 'X', 'R', 'G', 'b', 't', 'o', 'p', 'm', 'c', 'Q', 'x', 'V', 'e', 'g', 's', 'f', '4', '5', '6']);
 const pad = (grid) => {
   const w = Math.max(...grid.map((r) => r.length));
@@ -188,6 +196,7 @@ export class World extends Phaser.Scene {
   }
 
   enterMap(id, at) {
+    this.clearMission(); // 포탈로 다른 공간에 가면 미션 화살표 해제
     this.clearMap();
     const M = MAPS[id];
     const grid = pad(M.grid);
@@ -331,9 +340,12 @@ export class World extends Phaser.Scene {
       if (!s.flags['puzzle_' + id]) { const o = add('gate'); o.kind = 'gate'; this.gates.push(o); }
     } else if (link) {
       const locked = link.need && !s.flags[link.need];
-      const key = ch === 'F' || ch === 'T' ? 'exit' : locked ? 'portal_lock' : 'portal';
-      const o = add(key, false, 1);
+      // 마을↔들판 출구(F/T)는 VARCO 포탈(32px) — 없으면 기존 화살표 표시로 대체
+      const townGate = (ch === 'F' || ch === 'T');
+      const key = townGate ? (this.textures.exists('portal_town') ? 'portal_town' : 'exit') : locked ? 'portal_lock' : 'portal';
+      const o = add(key, false, key === 'portal_town' ? cy : 1);
       o.kind = 'link'; o.link = link; o.locked = locked;
+      if (key === 'portal_town') o.setOrigin(0.5, 0.75);
       if (key === 'exit') this.tweens.add({ targets: o, alpha: 0.4, yoyo: true, repeat: -1, duration: 700 });
     }
   }
@@ -377,6 +389,62 @@ export class World extends Phaser.Scene {
   openMap() { this.ui.worldMap(this.M.name, this.mapMarks(), this.player.x / TILE, this.player.y / TILE); }
   onUiClosed() { this.ui.hud(this.cool, true); }
 
+  // ================= 미션 화살표 (화면에 "미션" 표시는 하지 않고 방향만 알려 준다) =================
+  /** 비석·쪽지를 읽으면 그 내용(몬스터·장소)을 미션으로 받는다. 이미 끝낸 것이면 받지 않는다. */
+  takeMission(key) {
+    const m = MISSIONS[key];
+    if (!m || this.state.flags[m.flag]) return;
+    this.clearMission(); // 다른 미션을 받으면 이전 화살표 해제
+    this.mission = { key, ...m };
+    this.missionArrow = this.add.graphics().setDepth(1500).setAlpha(0.45);
+    this.missionArrow.fillStyle(0xffffff, 1).lineStyle(1, 0x000000, 1);
+    this.missionArrow.beginPath();
+    this.missionArrow.moveTo(7, 0); this.missionArrow.lineTo(-4, -5); this.missionArrow.lineTo(-1, 0); this.missionArrow.lineTo(-4, 5);
+    this.missionArrow.closePath(); this.missionArrow.fillPath(); this.missionArrow.strokePath();
+  }
+
+  clearMission() {
+    this.mission = null;
+    if (this.missionArrow) { this.missionArrow.destroy(); this.missionArrow = null; }
+  }
+
+  missionTarget() {
+    const m = this.mission;
+    if (m.tile) return { x: m.tile[0] * TILE + TILE / 2, y: m.tile[1] * TILE + TILE / 2 };
+    const p = this.player;
+    let best = null, bd = Infinity;
+    for (const o of this.objects.getChildren()) {
+      if (!o.active || o.kind !== m.find || o.on) continue;
+      const d = (o.x - p.x) ** 2 + (o.y - p.y) ** 2;
+      if (d < bd) { bd = d; best = o; }
+    }
+    return best;
+  }
+
+  updateMission() {
+    if (!this.mission) return;
+    if (this.state.flags[this.mission.flag]) return this.clearMission(); // 미션 수행 완료
+    const t = this.missionTarget();
+    const p = this.player;
+    if (!t) return this.missionArrow.setVisible(false);
+    const a = Phaser.Math.Angle.Between(p.x, p.y, t.x, t.y);
+    const near = Phaser.Math.Distance.Between(p.x, p.y, t.x, t.y) < 28;
+    this.missionArrow.setVisible(!near).setRotation(a).setPosition(p.x + Math.cos(a) * 20, p.y + Math.sin(a) * 20);
+  }
+
+  /** 상호작용(대화·창·낚시)으로 멈춘 동안 화면을 반투명하게 어둡게, 끝나면 원래 밝기로 */
+  setPauseDim(on) {
+    if (this.pauseDimOn === on && this.pauseDim?.active) return;
+    this.pauseDimOn = on;
+    if (!this.pauseDim?.active) {
+      const cam = this.cameras.main;
+      this.pauseDim = this.add.rectangle(0, 0, cam.width, cam.height, 0x000000)
+        .setOrigin(0).setScrollFactor(0).setDepth(2000).setAlpha(0);
+    }
+    this.tweens.killTweensOf(this.pauseDim);
+    this.tweens.add({ targets: this.pauseDim, alpha: on ? 0.45 : 0, duration: on ? 180 : 140 });
+  }
+
   // ================= 루프 =================
   update(time, delta) {
     const dt = Math.min(delta, 50) / 1000;
@@ -385,6 +453,7 @@ export class World extends Phaser.Scene {
     if (this.cutscene) return;
     const s = this.state;
     const paused = this.ui.isBlocking() || this.fishing;
+    this.setPauseDim(paused);
     if (paused) {
       this.physics.world.pause();
       this.updateTutorial(0);
@@ -412,6 +481,7 @@ export class World extends Phaser.Scene {
     this.updateAmbient(dt);
     this.spawnLoop(dt);
     this.nearby();
+    this.updateMission();
     if (this.dark) {
       this.dark.setTexture(s.buffs.light > 0 ? 'dark_big' : 'dark_small');
       this.dark.setPosition(this.player.x, this.player.y);
@@ -1217,7 +1287,58 @@ export class World extends Phaser.Scene {
       chest: '보물상자 열기', cauldron: '솥에서 연성', merchant: '피오나와 대화', bed: '쉬기 (회복·저장)', sign: '읽기', gather: `${ITEMS[best.item]?.name} 채집`,
       link: best.locked ? '봉인됨' : `이동: ${MAPS[best.link?.to]?.name}`, puzzle: '살펴보기', rock: '바위 살펴보기', gate: '봉인문 살펴보기',
     }[best.kind] || best?.label;
-    this.ui.prompt(label || (this.state.inv.rod && this.nearWater() ? '낚시하기' : null));
+    // 솥·꽃(퍼즐 꽃·들풀)·NPC는 오브젝트 옆 팝업 + 흰 테두리, 나머지는 기존 하단 안내
+    if (best && this.isHighlightable(best)) {
+      this.ui.prompt(null);
+      this.showHighlight(best, label);
+    } else {
+      this.hideHighlight();
+      this.ui.prompt(label || (this.state.inv.rod && this.nearWater() ? '낚시하기' : null));
+    }
+  }
+
+  isHighlightable(o) {
+    if (o.kind === 'cauldron' || o.kind === 'npc' || o.kind === 'merchant') return true;
+    if (o.kind === 'puzzle' && String(o.texture.key).startsWith('flower')) return true;
+    if (o.kind === 'gather' && o.item === 'herb') return true;
+    return false;
+  }
+
+  /** 가까운 오브젝트 주위 흰 테두리(1px 4방향 실루엣) + 오른쪽 팝업. 거리(22px)를 벗어나면 nearby()가 해제한다. */
+  showHighlight(o, label) {
+    const h = this.hl;
+    const alive = h && h.parts.every((p) => p.active) && h.pop.active;
+    if (!alive || h.target !== o || h.texKey !== o.texture.key) {
+      this.hideHighlight();
+      const parts = [[-1, 0], [1, 0], [0, -1], [0, 1]].map(([dx, dy]) =>
+        this.add.image(0, 0, o.texture.key, o.frame.name).setTintFill(0xffffff).setData('d', [dx, dy]));
+      const pop = this.add.text(0, 0, '', {
+        fontFamily: '"Malgun Gothic", "Apple SD Gothic Neo", sans-serif', fontSize: '9px', fontStyle: 'bold', color: '#ffffff',
+        backgroundColor: 'rgba(12,10,22,0.88)', padding: { x: 4, y: 2 }, resolution: 6,
+      }).setOrigin(0, 0.5).setDepth(960);
+      this.hl = { target: o, texKey: o.texture.key, parts, pop };
+    }
+    const { parts, pop } = this.hl;
+    for (const p of parts) {
+      const [dx, dy] = p.getData('d');
+      p.setPosition(o.x + dx, o.y + dy).setOrigin(o.originX, o.originY).setScale(o.scaleX, o.scaleY)
+        .setFlipX(o.flipX).setDepth(o.depth - 0.01).setAlpha(o.alpha);
+    }
+    const text = `[Space] ${label || '상호작용'}`;
+    if (pop.text !== text) pop.setText(text);
+    const right = o.x + o.displayWidth * (1 - o.originX) + 4;
+    const cy = o.y - o.displayHeight * (o.originY - 0.5);
+    // 화면 오른쪽을 넘으면 왼쪽에 띄운다
+    const cam = this.cameras.main;
+    if (right + pop.width > cam.worldView.right) pop.setOrigin(1, 0.5).setPosition(o.x - o.displayWidth * o.originX - 4, cy);
+    else pop.setOrigin(0, 0.5).setPosition(right, cy);
+  }
+
+  hideHighlight() {
+    if (!this.hl) return;
+    for (const p of this.hl.parts) p.destroy();
+    this.hl.pop.destroy();
+    this.hl = null;
   }
 
   /** 출입구·포털 타일을 밟으면 바로 이동. 잠긴 곳은 토스트로 알리고 한 걸음 되돌린다. */
@@ -1288,6 +1409,7 @@ export class World extends Phaser.Scene {
       this.saveNow();
     } else if (o.kind === 'sign') {
       const [title, ...lines] = this.M.signs[o.idx] || ['표지판', '...'];
+      this.takeMission(`${this.mapId}:${o.idx}`);
       this.ui.dialog(title, lines, () => {
         const h = SIGN_HINTS[`${this.mapId}:${o.idx}`];
         if (h && hint(s, h, 1)) this.ui.toast(`도감에 힌트 추가: ${ITEMS[h].name}`, '#fff3a0');

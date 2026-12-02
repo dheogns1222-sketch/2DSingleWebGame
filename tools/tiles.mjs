@@ -55,20 +55,26 @@ const BASE = [
 ];
 const over = (o) => BASE.map((b, i) => o[i] ?? b);
 const P3 = {
-  forest: over({}),
+  // 바닥(0) 원본 칸에 큰 덩굴 무늬가 있어 반복 격자가 도드라졌다 → 민풀밭 칸
+  forest: over({ 0: [3, 3, ...full] }),
   town: over({
-    3: [3, 0, 0.1, 0.1, 0.9, 0.9], 4: [0, 1, 0.05, 0.05, 0.7, 0.7],
+    // 길변형(4)은 회색 돌이라 흙길 사이에 네모 얼룩으로 보였다 → 같은 돌길을 90° 돌려 변화만 준다
+    3: [3, 0, 0.1, 0.1, 0.9, 0.9], 4: [3, 0, 0.1, 0.1, 0.9, 0.9, 90],
     5: [2, 1, 0.1, 0.27, 0.7, 0.87], 6: [1, 1, 0.1, 0.27, 0.7, 0.87], 7: [3, 1, 0.1, 0.27, 0.7, 0.87],
-    8: [0, 2, 0.15, 0.15, 0.85, 0.85], 9: [1, 2, 0.15, 0.15, 0.85, 0.85],
+    // 물: 연못 테두리까지 잘라 칸마다 둥근 테두리(이음새)가 보였다 → 안쪽 물만
+    8: [0, 2, 0.28, 0.3, 0.72, 0.7], 9: [0, 2, 0.28, 0.3, 0.72, 0.7, 180],
   }),
   cathedral: over({
     3: [3, 0, 0.3, 0.0, 0.7, 0.6], 4: [0, 1, 0.05, 0.05, 0.95, 0.95],
-    6: [1, 1, 0.05, 0.4, 0.65, 1.0], 8: [0, 2, 0.1, 0.1, 0.9, 0.9], 9: [1, 2, 0.1, 0.1, 0.9, 0.9],
+    // 웅덩이: 테두리 없이 안쪽만 (칸 이음새 제거)
+    6: [1, 1, 0.05, 0.4, 0.65, 1.0], 8: [0, 2, 0.3, 0.38, 0.6, 0.62], 9: [1, 2, 0.32, 0.38, 0.62, 0.62],
   }),
   volcano: over({
-    1: [0, 0, ...full, 90], 2: [2, 0, ...full], 3: [1, 0, 0.3, 0.3, 0.7, 0.7],
-    5: [2, 1, 0.05, 0.2, 0.85, 1.0], 6: [1, 1, 0.3, 0.1, 0.98, 0.78], 7: [3, 1, 0.05, 0.15, 0.85, 0.95],
-    8: [0, 2, 0.08, 0.08, 0.92, 0.92], 9: [1, 2, 0.1, 0.1, 0.9, 0.9],
+    // 길(3)이 너무 밝은 회색 네모로 튀었다 → 밝기 낮춤(8번째 값 = 밝기 배율)
+    1: [0, 0, ...full, 90], 2: [2, 0, ...full], 3: [1, 0, 0.3, 0.3, 0.7, 0.7, 0, 0.5],
+    5: [2, 1, 0.05, 0.2, 0.85, 1.0], 6: [1, 1, 0.35, 0.32, 0.95, 0.95], // 윗면: 절벽 윗선이 들어가면 벽 덩어리에 가로줄이 반복됨 → 바위 몸통만 7: [3, 1, 0.05, 0.15, 0.85, 0.95],
+    // 용암: 웅덩이 테두리 포함 크롭 → 칸마다 네모 테두리. 안쪽만 써서 이어지게
+    8: [0, 2, 0.22, 0.22, 0.78, 0.78], 9: [0, 2, 0.22, 0.22, 0.78, 0.78, 180],
   }),
 };
 const METHOD = process.env.TILE_KERNEL || 'lanczos3'; // nearest | lanczos3 | mitchell
@@ -78,11 +84,12 @@ for (const [theme, defs] of Object.entries(P3)) {
   const cw = m.width / 4, ch = m.height / 4;
   const parts = [];
   for (let i = 0; i < 16; i++) {
-    const [c, r, x0, y0, x1, y1, rot = 0] = defs[i];
+    const [c, r, x0, y0, x1, y1, rot = 0, bright = 1] = defs[i];
     const left = Math.round(c * cw + x0 * cw), top = Math.round(r * ch + y0 * ch);
     const width = Math.round((x1 - x0) * cw), height = Math.round((y1 - y0) * ch);
     let img = sharp(src).extract({ left, top, width, height });
     if (rot) img = img.rotate(rot);
+    if (bright !== 1) img = sharp(await img.png().toBuffer()).modulate({ brightness: bright });
     parts.push({ input: await img.resize(16, 16, { kernel: METHOD, fit: 'fill' }).png().toBuffer(), left: i * 16, top: 0 });
   }
   const out = process.env.TILE_OUT ? join(process.env.TILE_OUT, `tiles_${theme}.png`) : join(ROOT, `assets/sprites/tiles_${theme}.png`);

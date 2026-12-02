@@ -41,6 +41,43 @@ export const maploaderMethods = {
     for (const em of this.ambients || []) em.destroy();
     this.ambients = [];
     this.clearDecor();
+    for (const im of this.cornerImgs || []) im.destroy();
+    this.cornerImgs = [];
+  },
+
+  /** 흙길↔풀밭 경계의 바깥 모서리를 둥글게: 모서리 칸에 이웃 바닥 타일의 1/4 원 조각을 덮는다(시각 전용, 충돌 무관) */
+  softCorners(grid, th) {
+    if (th.atlas === 'tiles') return; // legacy 던전 테마는 길·바닥이 같은 타일
+    const R = 5; // 모서리 반지름(px)
+    const kind = (ch) => (ch === ',' ? 'p' : ch == null || '#hU~=|'.includes(ch) ? null : 'f');
+    const pieceKey = (tile, cx, cy) => {
+      const key = `${th.atlas}_rc${tile}_${cx}${cy}`;
+      if (this.textures.exists(key)) return key;
+      const ct = this.textures.createCanvas(key, TILE, TILE);
+      ct.context.drawImage(this.textures.get(th.atlas).getSourceImage(), tile * TILE, 0, TILE, TILE, 0, 0, TILE, TILE);
+      const img = ct.context.getImageData(0, 0, TILE, TILE);
+      // (cx,cy) 모서리 쪽 R×R 안에서 원 바깥만 남긴다
+      const ox = cx ? TILE - R : R, oy = cy ? TILE - R : R;
+      for (let y = 0; y < TILE; y++) for (let x = 0; x < TILE; x++) {
+        const inCorner = (cx ? x >= TILE - R : x < R) && (cy ? y >= TILE - R : y < R);
+        const outside = (x + 0.5 - ox) ** 2 + (y + 0.5 - oy) ** 2 > R * R;
+        if (!(inCorner && outside)) img.data[(y * TILE + x) * 4 + 3] = 0;
+      }
+      ct.context.putImageData(img, 0, 0);
+      ct.refresh();
+      return key;
+    };
+    grid.forEach((row, y) => [...row].forEach((ch, x) => {
+      const k = kind(ch);
+      if (!k) return;
+      for (const [cx, cy] of [[0, 0], [1, 0], [0, 1], [1, 1]]) {
+        const dx = cx ? 1 : -1, dy = cy ? 1 : -1;
+        const a = kind(grid[y]?.[x + dx]), b = kind(grid[y + dy]?.[x]), d = kind(grid[y + dy]?.[x + dx]);
+        if (!a || a === k || a !== b || a !== d) continue; // 세 이웃이 모두 다른 같은 종류일 때만
+        const tile = a === 'p' ? th.path : th.floor;
+        this.cornerImgs.push(this.add.image(x * TILE, y * TILE, pieceKey(tile, cx, cy)).setOrigin(0).setDepth(0.5));
+      }
+    }));
   },
 
   enterMap(id, at) {
@@ -61,6 +98,7 @@ export const maploaderMethods = {
     const ts = this.map.addTilesetImage(th.atlas, th.atlas, TILE, TILE, 0, 0);
     this.layer = this.map.createLayer(0, ts, 0, 0).setDepth(0);
     this.layer.setCollision(th.solid);
+    this.softCorners(grid, th);
     // 위험지형 2프레임 교대(500ms): 보이는 영역만 갱신
     this.hazard = th.hazA !== th.hazB ? { a: th.hazA, b: th.hazB, t: 0, on: false } : null;
     const W = grid[0].length * TILE, H = grid.length * TILE;

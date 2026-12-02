@@ -29,13 +29,14 @@ const conv = (atlas, o = {}) => ({
 // 기존 tiles.png(19칸)는 규약 대신 인덱스를 직접 지정 (던전 모습 유지)
 const legacy = ({ floor, path, wall, hazard, house, alt, altChance = 0.12, altStar }) => ({
   atlas: 'tiles', floor, path, wall, wallTop: wall, house, hazA: hazard, hazB: hazard, bridge: 17, fence: 18,
-  star: altStar ?? alt, vars: [[altChance, alt]], solid: [wall, house, hazard, 18],
+  // 변형 칸(14~16)은 현재 tiles.png에서 바닥과 색이 전혀 다른 민무늬라 네모 얼룩으로 보였다 → 낱개 변형·별칸 모두 바닥으로(alt·altChance 무시)
+  star: altStar ?? floor, vars: [], solid: [wall, house, hazard, 18],
 });
 export const THEMES = {
   town:      conv('tiles_town', { cluster: [[1, 0.93, 2]] }), // 변형 바닥은 밝아 보여서 드물게·한 종류만
-  forest:    conv('tiles_forest'),
+  forest:    conv('tiles_forest', { star: 1 }), // '*'가 빛나는 웅덩이(12)라 물처럼 보였다 → 반짝 풀밭
   volcano:   conv('tiles_volcano', { cluster: [[1, 0.8, 2], [2, 0.93, 3]], wallMix: 0.45 }), // 변형B가 밝아서 드물게 / 벽 윗면 줄무늬 완화
-  cathedral: conv('tiles_cathedral', { cluster: [[1, 0.8, 2], [2, 0.92, 3]] }), // 이끼 바닥(2)은 밝아서 드물게
+  cathedral: conv('tiles_cathedral', { cluster: [[1, 0.8, 2]], star: 1 }), // '*' 룬 원(12)이 300칸 넘게 반복돼 얼룩처럼 보였다 → 금 간 바닥(1). 이끼(2)는 밝은 초록 네모로 튀어 제외
   cave:   legacy({ floor: 4, path: 4, wall: 5, hazard: 3, house: 5, alt: 14, altChance: 0.02, altStar: 4 }),
   mine:   legacy({ floor: 7, path: 7, wall: 8, hazard: 6, house: 8, alt: 15 }),
   church: legacy({ floor: 9, path: 9, wall: 10, hazard: 3, house: 10, alt: 16 }),

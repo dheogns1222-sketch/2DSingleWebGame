@@ -117,6 +117,8 @@ async function emit(key, x0, y0, x1, y1, tw, th, fixed) {
     for (let i = 0; i < crop.length; i += 4) {
       const r = crop[i], g = crop[i + 1], b = crop[i + 2];
       if (r > 140 && b > 110 && r - g > 60 && b - g > 40) crop[i + 3] = 0;
+      // 축소 시 배경과 섞인 어두운 자주색 테두리(대형 솥 1.6배에서 분홍 테두리로 보임)
+      else if (Math.min(r, b) > 80 && Math.abs(r - b) < 45 && g < Math.min(r, b) * 0.55) crop[i + 3] = 0;
     }
     await sharp(crop, { raw: { width: tw, height: th, channels: 4 } }).png().toFile(join(OUT, key + '.png'));
     return console.log(key, `cell → ${tw}x${th}`);

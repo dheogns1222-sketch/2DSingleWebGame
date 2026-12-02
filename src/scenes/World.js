@@ -161,12 +161,13 @@ export class World extends Phaser.Scene {
     const ui = this.ui;
     if (ui.mode === 'dialog') {
       if (k === ' ' || k === 'enter' || k === 'control') ui.advance();
+      else ui.dialogKey(k);
       return;
     }
     if (ui.mode === 'title' || ui.mode === 'end') return;
     if (k === 'escape') { if (ui.mode) ui.close(); else ui.open('system'); return; }
     if (k === 'm' && (ui.mode === null || ui.mode === 'win')) { if (ui.mode === 'win') ui.close(); else this.openMap(); return; }
-    const tabs = { i: 'bag', e: 'profile', k: 'skills', u: 'codex' };
+    const tabs = { i: 'bag', e: 'profile', k: 'skills', u: 'codex', j: 'quests' };
     if (tabs[k] && !ev.ctrlKey && (ui.mode === null || ui.mode === 'win')) { ui.toggle(tabs[k]); return; }
     if (ui.mode) return;
     const slot = ['a', 's', 'd', 'f', 'g', 'h'].indexOf(k);

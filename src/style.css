@@ -180,9 +180,9 @@ input[type=range] { accent-color: var(--accent); }
 
 /* ---------- 대화 ---------- */
 #dialog { position: fixed; left: 50%; bottom: 80px; transform: translateX(-50%); width: min(620px, 92vw); background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 12px 16px; display: none; cursor: pointer; }
-#dialog.show { display: block; }
-#dialog b { color: var(--accent); }
-#dialog p { margin: 4px 0 6px; font-size: 14px; }
+#dialog.show { display: flex; gap: 12px; align-items: flex-start; }
+#dialog b { color: var(--accent); font-family: var(--font-ui); }
+#dialog p { margin: 4px 0 6px; font: 14px/1.6 var(--font-body); min-height: 22px; }
 #dialog small { color: var(--dim); font-size: 10px; }
 
 /* ---------- 타이틀 ---------- */
@@ -293,3 +293,47 @@ input[type=range] { accent-color: var(--accent); }
 #castbar .cb i { display: block; height: 100%; width: 0; background: #5dade2; animation: castfill linear forwards; }
 @keyframes castfill { to { width: 100%; } }
 @media (max-width: 900px) { .slot { width: 38px; height: 38px; } .slot .sk-img { width: 30px; height: 30px; } }
+
+/* ---------- 대화 초상·선택지 ---------- */
+#dialog .dlg-main { flex: 1; min-width: 0; }
+#dlg-face { flex: none; width: 64px; height: 64px; border: 1px solid var(--line); border-radius: 6px; background: #0b0a12; display: grid; place-items: center; overflow: hidden; }
+#dlg-face img { width: 100%; height: 100%; image-rendering: pixelated; object-fit: cover; }
+#dlg-face span { width: 44px; height: 44px; border-radius: 50%; background: var(--accent); color: #0b0a12; font: 700 22px/44px var(--font-ui); text-align: center; }
+#dialog[data-face="hurt"] #dlg-face, #dialog[data-face="angry"] #dlg-face { border-color: #e74c3c; }
+#dialog[data-face="happy"] #dlg-face { border-color: #f9e79f; }
+#dialog[data-face="sad"] #dlg-face { border-color: #5dade2; }
+#dlg-choices { display: flex; flex-direction: column; gap: 4px; margin: 6px 0; }
+#dlg-choices button { text-align: left; background: rgba(42, 212, 192, 0.08); border: 1px solid var(--line); border-radius: 4px; padding: 5px 10px; font-size: 13px; }
+#dlg-choices button:hover { border-color: var(--accent); background: rgba(42, 212, 192, 0.2); }
+#dlg-choices kbd { color: var(--accent); font: 700 11px var(--font-ui); margin-right: 4px; }
+
+/* ---------- HUD 추적기 ---------- */
+#objective { display: flex; flex-direction: column; gap: 1px; }
+#objective.hidden .tr-text { visibility: hidden; }
+#objective .tr-title { font-family: var(--font-ui); font-size: 12px; color: var(--accent); }
+#objective .tr-text { color: #d6eae6; font-size: 11px; }
+#objective .tr-prog { color: var(--dim); font: 10px var(--font-ui); font-style: normal; }
+
+/* ---------- 중앙 배너 (HUD 좌상·우상을 피해 상단 중앙) ---------- */
+#banner { position: absolute; left: 50%; top: 56px; transform: translate(-50%, -12px); max-width: min(420px, 50vw); display: flex; gap: 10px; align-items: center; background: var(--panel); border: 1px solid var(--c, var(--accent)); border-radius: 6px; padding: 8px 16px; opacity: 0; pointer-events: none; box-shadow: 0 0 18px color-mix(in srgb, var(--c, var(--accent)) 35%, transparent); }
+#banner.show { animation: bannerin 2.4s; }
+#banner i { font: 700 18px var(--font-ui); font-style: normal; color: #0b0a12; background: var(--c, var(--accent)); width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; flex: none; }
+#banner b { display: block; font: 700 14px var(--font-ui); color: var(--c, var(--accent)); }
+#banner small { color: #d6eae6; font-size: 12px; }
+#banner.b-quest { --c: #f9e79f; } #banner.b-clue { --c: #5dade2; } #banner.b-recipe { --c: #58d68d; } #banner.b-unlock { --c: #c39bd3; }
+@keyframes bannerin { 0% { opacity: 0; transform: translate(-50%, -12px); } 10%, 88% { opacity: 1; transform: translate(-50%, 0); } 100% { opacity: 0; transform: translate(-50%, -6px); } }
+
+/* ---------- 퀘스트 창 ---------- */
+.qtabs { margin-bottom: 8px; }
+.qlist .quest.done { opacity: 0.55; }
+.qsteps { list-style: none; margin: 6px 0 0; padding: 0; font-size: 12px; }
+.qsteps li { color: var(--dim); } .qsteps li.cur { color: var(--accent); } .qsteps li.ok { color: #8fd9a8; text-decoration: line-through; }
+.qsteps i { font-style: normal; display: inline-block; width: 16px; }
+
+/* ---------- 시네마틱 확장: Ken Burns·화자 ---------- */
+#cine .kb { position: absolute; inset: 0; background: center / cover no-repeat; image-rendering: pixelated; will-change: transform; }
+#cine .cap .who { display: block; font: 700 13px var(--font-ui); color: var(--accent); margin-bottom: 2px; text-shadow: 0 2px 6px #000; }
+#cine .shot.flash { animation: shotin 1s, flashfx 0.8s; }
+#cine .shot.dark { filter: brightness(0.45); }
+@keyframes flashfx { 0% { filter: brightness(4); } 100% { filter: none; } }
+@media (prefers-reduced-motion: reduce) { #banner.show { animation: none; opacity: 1; transform: translate(-50%, 0); } #cine .shot, #cine .shot.flash { animation: none; } }

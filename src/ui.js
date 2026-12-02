@@ -4,14 +4,19 @@ import { stats, maxSlots } from './state.js';
 import { isKnown, hintText } from './sim/recipeHints.js';
 import { sfx } from './audio.js';
 import { createToastQueue } from './ui/popupRules.js';
+import { typedCount, normLine } from './ui/typewriter.js';
 
 const $ = (sel) => document.querySelector(sel);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const KEYS = SLOT_KEYS;
-const TABS = [['system', '메뉴', 'Esc'], ['bag', '가방', 'I'], ['profile', '프로필', 'E'], ['skills', '스킬', 'K'], ['codex', '도감', 'U'], ['settings', '설정', '']];
+const TABS = [['system', '메뉴', 'Esc'], ['bag', '가방', 'I'], ['profile', '프로필', 'E'], ['skills', '스킬', 'K'], ['codex', '도감', 'U'], ['quests', '퀘스트', 'J'], ['settings', '설정', '']];
 
 // 아이콘: VARCO 아이콘 텍스처(icon_<id>)를 data URL로 캐시해서 쓴다. 없으면 색 도형으로 대체
 const ICONS = {};
+const PORTRAITS = {};
+const reduced = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+// 초상화: fn(who, face) → dataURL|null. null이면 이름 이니셜 배지
+export function setPortraitSource(fn) { PORTRAITS.fn = fn; }
 export function setIconSource(fn) { ICONS.fn = fn; }
 function iconUrl(key) {
   if (key in ICONS) return ICONS[key];
@@ -53,7 +58,11 @@ export class UI {
 
   bind() {
     $('#win').addEventListener('click', (e) => this.onWinClick(e));
-    $('#dialog').addEventListener('click', () => this.advance());
+    $('#dialog').addEventListener('click', (e) => {
+      const c = e.target.closest('[data-choice]');
+      if (c) return this.choose(+c.dataset.choice);
+      this.advance();
+    });
     $('#slots').addEventListener('click', (e) => {
       const el = e.target.closest('[data-slot]');
       if (!el) return;
@@ -125,14 +134,44 @@ export class UI {
 
   setArea(name, objective) {
     $('#area').textContent = name;
-    $('#objective').textContent = objective || '';
+    this.setObjective(objective || '');
     const el = $('#area-banner');
     el.textContent = name;
     el.classList.remove('show');
     void el.offsetWidth;
     el.classList.add('show');
   }
-  setObjective(text) { $('#objective').textContent = text; }
+  // 기존 호출부 호환: 제목만 있는 추적기. 빈 값이면 비움
+  setObjective(text) {
+    if (!text) { $('#objective').innerHTML = ''; return; }
+    this.setTracker({ title: text });
+  }
+  // HUD 추적기: 제목 1줄 + 단계 1줄 + 진행도. null이면 자유 탐험 문구
+  setTracker(t) {
+    const el = $('#objective');
+    if (!t) t = { title: '자유 탐험', text: '마을 사람들과 이야기해 보세요' };
+    el.classList.toggle('hidden', !!t.hidden);
+    el.innerHTML = `<b class="tr-title">${esc(t.title || '')}</b>${t.text ? `<span class="tr-text">${esc(t.text)}</span>` : ''}${t.progress ? `<em class="tr-prog">${esc(t.progress)}</em>` : ''}`;
+  }
+
+  // 배너: 화면 중앙 상단 2.4초, 큐잉. 대화·시네마틱 중엔 대기하고 끝난 뒤 이어서 표시(토스트 pauseWhile과 같은 발상)
+  banner(title, sub = '', kind = 'quest') {
+    (this.bannerQ ||= []).push({ title, sub, kind });
+    this.pumpBanner();
+  }
+  pumpBanner() {
+    if (this.bannerBusy || !this.bannerQ?.length) return;
+    if (this.mode === 'dialog' || this.mode === 'cine') return; // 모드가 끝날 때 다시 호출됨
+    const b = this.bannerQ.shift();
+    const el = $('#banner');
+    const mark = { quest: '!', clue: '?', recipe: '+', unlock: '*' }[b.kind] || '!';
+    el.className = `b-${b.kind}`;
+    el.innerHTML = `<i>${mark}</i><div><b>${esc(b.title)}</b>${b.sub ? `<small>${esc(b.sub)}</small>` : ''}</div>`;
+    void el.offsetWidth;
+    el.classList.add('show');
+    this.bannerBusy = true;
+    setTimeout(() => { el.classList.remove('show'); this.bannerBusy = false; setTimeout(() => this.pumpBanner(), 250); }, 2400);
+  }
 
   prompt(text) {
     const el = $('#prompt');
@@ -187,27 +226,75 @@ export class UI {
   }
 
   // ---------- 대화 ----------
+  // lines 원소: 문자열 | { who?, text, face?, choices?: [{label, value}] }. 선택지가 있으면 onDone(value)
   dialog(speaker, lines, onDone) {
-    this.dlg = { speaker, lines: [...lines], onDone };
+    this.dlg = { speaker, lines: lines.map(normLine), onDone };
     this.mode = 'dialog';
     $('#dialog').classList.add('show');
     this.showLine();
   }
   showLine() {
-    const d = this.dlg;
-    $('#dlg-name').textContent = d.speaker;
-    $('#dlg-text').textContent = d.lines[0];
+    const d = this.dlg, ln = d.lines[0], who = ln.who || d.speaker;
+    $('#dlg-name').textContent = who;
+    // 초상화: 소스가 있으면 이미지, 없으면 이니셜 배지
+    const url = PORTRAITS.fn ? PORTRAITS.fn(who, ln.face || 'idle') : null;
+    $('#dlg-face').innerHTML = url ? `<img src="${url}" alt="">` : `<span>${esc([...who][0] || '?')}</span>`;
+    $('#dialog').dataset.face = ln.face || 'idle';
+    $('#dlg-choices').innerHTML = '';
+    $('#dlg-hint').style.visibility = 'visible';
+    const tx = $('#dlg-text');
+    clearInterval(d.timer);
+    if (reduced()) { tx.textContent = ln.text; return this.lineDone(); }
+    const chars = [...ln.text], t0 = performance.now();
+    tx.textContent = '';
+    d.typing = true;
+    d.timer = setInterval(() => {
+      const n = typedCount(chars.length, (performance.now() - t0) / 1000);
+      tx.textContent = chars.slice(0, n).join('');
+      if (n >= chars.length) { clearInterval(d.timer); this.lineDone(); }
+    }, 33);
   }
-  advance() {
-    if (this.mode !== 'dialog') return;
+  // 한 줄 출력 완료: 선택지 표시
+  lineDone() {
+    const d = this.dlg, ln = d.lines[0];
+    d.typing = false;
+    if (!ln.choices?.length) return;
+    $('#dlg-hint').style.visibility = 'hidden';
+    $('#dlg-choices').innerHTML = ln.choices.map((c, i) => `<button data-choice="${i}"><kbd>${i + 1}</kbd> ${esc(c.label)}</button>`).join('');
+  }
+  choose(i) {
+    const d = this.dlg, c = d?.lines[0]?.choices?.[i];
+    if (!c || d.typing) return;
     sfx('ui');
-    this.dlg.lines.shift();
-    if (this.dlg.lines.length) return this.showLine();
+    this.endDialog(c.value);
+  }
+  endDialog(val) {
+    clearInterval(this.dlg.timer);
     $('#dialog').classList.remove('show');
     const cb = this.dlg.onDone;
     this.dlg = null;
     this.mode = null;
-    if (cb) cb();
+    if (cb) cb(val);
+    this.pumpBanner(); // 대화 중 밀린 배너 표시
+  }
+  // Space/클릭: 타자 중이면 즉시 완성, 아니면 다음 줄. 선택지 줄은 선택으로만 진행
+  advance() {
+    if (this.mode !== 'dialog') return;
+    const d = this.dlg;
+    if (d.typing) {
+      clearInterval(d.timer);
+      $('#dlg-text').textContent = d.lines[0].text;
+      return this.lineDone();
+    }
+    if (d.lines[0].choices?.length) return;
+    sfx('ui');
+    d.lines.shift();
+    if (d.lines.length) return this.showLine();
+    this.endDialog();
+  }
+  // 숫자키로 선택지 고르기 (World.onKey에서 호출)
+  dialogKey(k) {
+    if (/^[1-9]$/.test(k)) this.choose(+k - 1);
   }
 
   // ---------- 창 ----------
@@ -346,6 +433,21 @@ export class UI {
     return `<p class="dim">조합 ${known} / ${RECIPES.length} · 쪽지·비석·상인·퍼즐·마법서에서 힌트를 얻을 수 있다.</p><div class="grid">${rec}</div><h4>몬스터 도감</h4><div class="mobs">${mobs}</div>`;
   }
 
+  // 퀘스트 데이터 공급자: () => { main:[{id,title,desc,recLv,steps:[{text,done,current,hidden}],done}], sub:[...], clues:[{title,text}] }
+  setQuestSource(fn) { this.questFn = fn; }
+  tab_quests() {
+    const q = (this.questFn && this.questFn()) || { main: [], sub: [], clues: [] };
+    const t = this.qTab || 'main';
+    const nav = [['main', '메인'], ['sub', '서브'], ['clues', '단서']].map(([k, n]) => `<button class="${k === t ? 'on' : ''}" data-qtab="${k}">${n}<small>${(q[k] || []).length}</small></button>`).join('');
+    const list = q[t] || [];
+    let body;
+    if (!list.length) body = '<p class="empty">진행 중인 퀘스트가 없어요</p>';
+    else if (t === 'clues') body = list.map((c) => `<div class="card"><div><b>${esc(c.title)}</b><p>${esc(c.text)}</p></div></div>`).join('');
+    else body = list.map((x) => `<div class="card quest ${x.done ? 'done' : ''}"><div><b>${esc(x.title)}</b>${x.recLv ? ` <em class="h">권장 Lv.${x.recLv}</em>` : ''}${x.done ? ' <em>완료</em>' : ''}<p>${esc(x.desc || '')}</p>
+      <ul class="qsteps">${(x.steps || []).map((p) => `<li class="${p.done ? 'ok' : p.current ? 'cur' : ''}"><i>${p.done ? '✔' : p.current ? '▶' : '·'}</i>${p.hidden ? '???' : esc(p.text)}</li>`).join('')}</ul></div></div>`).join('');
+    return `<nav class="tabs qtabs">${nav}</nav><div class="qlist">${body}</div>`;
+  }
+
   tab_system() {
     const info = this.g.saveInfo();
     return `<div class="sysmenu">
@@ -358,7 +460,7 @@ export class UI {
       <p class="dim">진행은 지역 이동·연성·보스 처치·침대에서 자동 저장됩니다.</p></div>`;
   }
 
-  // 시네마틱: shots = [{ bg, sprites:[{src,x,y,s,anim}], lines:[...], dur }]
+  // 시네마틱: shots = [{ bg, img?(EMBED 키), pan?:{from:[x%,y%,scale],to:[...]}, who?, fx?, sprites:[...], lines:[...], dur }]
   cinematic(shots, onDone) {
     this.mode = 'cine';
     const el = document.querySelector('#cine');
@@ -370,16 +472,31 @@ export class UI {
       clearTimeout(timer);
       window.removeEventListener('keydown', key, true);
       el.classList.add('out');
-      setTimeout(() => { el.classList.remove('show', 'out'); el.innerHTML = ''; this.mode = null; onDone && onDone(); }, 600);
+      setTimeout(() => { el.classList.remove('show', 'out'); el.innerHTML = ''; this.mode = null; onDone && onDone(); this.pumpBanner(); }, 600);
     };
     const next = () => {
       if (i >= shots.length) return finish();
-      const sh = shots[i++];
+      const sh = shots[i++], dur = sh.dur || 4200;
       const spr = (sh.sprites || []).map((p) => `<img class="spr ${p.anim || ''}" src="${p.src}" style="left:${p.x}%;top:${p.y}%;--s:${p.s || 6};animation-delay:${p.delay || 0}s">`).join('');
-      const lines = sh.lines.map((t, k) => `<p style="animation-delay:${0.4 + k * 1.1}s">${esc(t)}</p>`).join('');
-      el.innerHTML = `<div class="shot ${sh.fx || ''}" style="${sh.bg ? `--bg:url(${sh.bg})` : ''}">${spr}<div class="cap">${lines}</div></div>
+      const who = sh.who ? `<span class="who">${esc(sh.who)}</span>` : '';
+      const lines = (sh.lines || []).map((t, k) => `<p style="animation-delay:${0.4 + k * 1.1}s">${esc(t)}</p>`).join('');
+      const uri = sh.img && window.EMBED && window.EMBED[sh.img];
+      const bg = uri ? `<div class="kb" style="background-image:url(${uri})"></div>` : '';
+      el.innerHTML = `<div class="shot ${sh.fx || ''}" style="${!uri && sh.bg ? `--bg:url(${sh.bg})` : ''}">${bg}${spr}<div class="cap">${who}${lines}</div></div>
         <div class="bars"></div><div class="skip">Space 다음 · Esc 건너뛰기</div>`;
-      timer = setTimeout(next, sh.dur || 4200);
+      // Ken Burns: 시작 변환 적용 후 도착 변환 + transition (모션 줄이기면 도착 상태로 바로 고정)
+      const kb = el.querySelector('.kb');
+      if (kb && sh.pan) {
+        const tf = ([x, y, sc]) => `transform-origin:${x}% ${y}%;transform:scale(${sc})`;
+        if (reduced()) kb.style.cssText += ';' + tf(sh.pan.to);
+        else {
+          kb.style.cssText += ';' + tf(sh.pan.from);
+          void kb.offsetWidth;
+          kb.style.transition = `transform ${dur}ms linear`;
+          kb.style.cssText += ';' + tf(sh.pan.to);
+        }
+      }
+      timer = setTimeout(next, dur);
     };
     const key = (e) => {
       if (e.key === 'Escape') { e.stopPropagation(); finish(); }
@@ -456,7 +573,8 @@ export class UI {
       return;
     }
     sfx('ui');
-    if (d.tab) { this.tab = d.tab; this.pickSkill = null; }
+    if (d.qtab) this.qTab = d.qtab;
+    else if (d.tab) { this.tab = d.tab; this.pickSkill = null; }
     else if (d.shoptab) this.shopTab = d.shoptab;
     else if (d.use) this.g.useItem(d.use);
     else if (d.quick) this.state.quick = d.quick;

@@ -3,7 +3,7 @@ import { VIEW_W, VIEW_H } from './data.js';
 import { World } from './scenes/World.js';
 
 window.GAME = new Phaser.Game({
-  type: Phaser.CANVAS,
+  type: Phaser.AUTO,
   parent: 'stage',
   width: VIEW_W,
   height: VIEW_H,

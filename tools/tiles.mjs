@@ -20,15 +20,21 @@ const T = [
   [2, 2, 0.0, 0.0, 1.0, 1.0],     // 10 성당 벽
   [3, 2, 0.0, 0.0, 1.0, 1.0],     // 11 집 벽
   [1, 3, 0.1, 0.1, 0.9, 0.9],     // 12 마을 돌길
+  [0, 3, 0.05, 0.05, 0.95, 0.95], // 13 꽃밭(풀 변형)
+  [0, 1, 0.0, 0.0, 1.0, 1.0, 90], // 14 동굴 바닥 변형
+  [3, 1, 0.25, 0.45, 0.75, 0.85, 90], // 15 광산 바닥 변형
+  [1, 2, 0.0, 0.0, 1.0, 1.0, 90], // 16 성당 바닥 변형
+  [3, 3, 0.3, 0.38, 0.7, 0.62],   // 17 다리
+  [2, 3, 0.0, 0.0, 0.5, 0.34],    // 18 울타리
 ];
 const meta = await sharp(SRC).metadata();
 const cw = meta.width / 4, ch = meta.height / 4;
 const parts = [];
 for (let i = 0; i < T.length; i++) {
-  const [c, r, x0, y0, x1, y1] = T[i];
+  const [c, r, x0, y0, x1, y1, rot = 0] = T[i];
   const left = Math.round(c * cw + x0 * cw), top = Math.round(r * ch + y0 * ch);
   const width = Math.round((x1 - x0) * cw), height = Math.round((y1 - y0) * ch);
-  const buf = await sharp(SRC).extract({ left, top, width, height }).resize(16, 16, { kernel: 'mitchell' }).png().toBuffer();
+  const buf = await sharp(SRC).extract({ left, top, width, height }).rotate(rot).resize(16, 16, { kernel: 'mitchell' }).png().toBuffer();
   parts.push({ input: buf, left: i * 16, top: 0 });
 }
 await sharp({ create: { width: 16 * T.length, height: 16, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 255 } } })

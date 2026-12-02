@@ -5,8 +5,8 @@ import { sfx } from './audio.js';
 
 const $ = (sel) => document.querySelector(sel);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const KEYS = ['1', '2', '3', '4'];
-const TABS = [['bag', '가방', 'I'], ['profile', '프로필', 'C'], ['skills', '스킬', 'K'], ['codex', '도감', 'R'], ['settings', '설정', 'Esc']];
+const KEYS = ['A', 'S', 'D', 'F'];
+const TABS = [['system', '메뉴', 'Esc'], ['bag', '가방', 'I'], ['profile', '프로필', 'E'], ['skills', '스킬', 'K'], ['codex', '도감', 'B'], ['settings', '설정', '']];
 
 function icon(id, cls = '') {
   const it = ITEMS[id];
@@ -87,7 +87,7 @@ export class UI {
     }
     const q = s.quick;
     const qn = q ? s.inv[q] || 0 : 0;
-    html += `<div class="slot quick ${qn ? '' : 'empty'}" title="퀵 물약 (Q)">${q ? icon(q) : ''}<i class="cnt">${qn || ''}</i><b class="key">Q</b></div>`;
+    html += `<div class="slot quick ${qn ? '' : 'empty'}" title="퀵 물약 (Del)">${q ? icon(q) : ''}<i class="cnt">${qn || ''}</i><b class="key">Del</b></div>`;
     $('#slots').innerHTML = html;
     const bf = [];
     if (s.buffs.rage > 0) bf.push(`<span class="buff" style="--c:#ff8c00">분노 ${Math.ceil(s.buffs.rage)}s</span>`);
@@ -110,7 +110,7 @@ export class UI {
   prompt(text) {
     const el = $('#prompt');
     if (!text) { el.classList.remove('show'); return; }
-    el.innerHTML = `<b>E</b> ${esc(text)}`;
+    el.innerHTML = `<b>Space</b> ${esc(text)}`;
     el.classList.add('show');
   }
 
@@ -205,7 +205,7 @@ export class UI {
       .map((id) => {
         const it = ITEMS[id];
         const act = it.kind === 'potion' ? '사용' : it.kind === 'equip' ? '장착' : '';
-        const quick = it.kind === 'potion' ? `<button class="mini" data-quick="${id}">${s.quick === id ? 'Q 지정됨' : 'Q 지정'}</button>` : '';
+        const quick = it.kind === 'potion' ? `<button class="mini" data-quick="${id}">${s.quick === id ? '퀵(Del) 지정됨' : '퀵(Del) 지정'}</button>` : '';
         return `<div class="card" title="${esc(it.desc)}">${icon(id)}<div><b>${esc(it.name)}</b> <i>×${s.inv[id]}</i><p>${esc(it.desc)}</p>
           ${act ? `<button class="mini" data-use="${id}">${act}</button>` : ''}${quick}</div></div>`;
       })
@@ -275,6 +275,58 @@ export class UI {
     return `<p class="dim">조합 ${known} / ${RECIPES.length} · 쪽지·비석·상인·퍼즐·마법서에서 힌트를 얻을 수 있다.</p><div class="grid">${rec}</div><h4>몬스터 도감</h4><div class="mobs">${mobs}</div>`;
   }
 
+  tab_system() {
+    const info = this.g.saveInfo();
+    return `<div class="sysmenu">
+      <button data-act="resume">계속하기 <small>Esc</small></button>
+      <button data-act="save">저장하기</button>
+      <button data-act="load" ${info ? '' : 'disabled'}>불러오기${info ? `<small>${esc(info)}</small>` : '<small>저장 없음</small>'}</button>
+      <button data-act="settings">설정</button>
+      <button data-act="title">타이틀로 나가기</button>
+      <button data-act="quit" class="danger">게임 종료</button>
+      <p class="dim">진행은 지역 이동·연성·보스 처치·침대에서 자동 저장됩니다.</p></div>`;
+  }
+
+  // 시네마틱: shots = [{ bg, sprites:[{src,x,y,s,anim}], lines:[...], dur }]
+  cinematic(shots, onDone) {
+    this.mode = 'cine';
+    const el = document.querySelector('#cine');
+    el.classList.add('show');
+    let i = 0, timer = null, done = false;
+    const finish = () => {
+      if (done) return;
+      done = true;
+      clearTimeout(timer);
+      window.removeEventListener('keydown', key, true);
+      el.classList.add('out');
+      setTimeout(() => { el.classList.remove('show', 'out'); el.innerHTML = ''; this.mode = null; onDone && onDone(); }, 600);
+    };
+    const next = () => {
+      if (i >= shots.length) return finish();
+      const sh = shots[i++];
+      const spr = (sh.sprites || []).map((p) => `<img class="spr ${p.anim || ''}" src="${p.src}" style="left:${p.x}%;top:${p.y}%;--s:${p.s || 6};animation-delay:${p.delay || 0}s">`).join('');
+      const lines = sh.lines.map((t, k) => `<p style="animation-delay:${0.4 + k * 1.1}s">${esc(t)}</p>`).join('');
+      el.innerHTML = `<div class="shot ${sh.fx || ''}" style="${sh.bg ? `--bg:url(${sh.bg})` : ''}">${spr}<div class="cap">${lines}</div></div>
+        <div class="bars"></div><div class="skip">Space 다음 · Esc 건너뛰기</div>`;
+      timer = setTimeout(next, sh.dur || 4200);
+    };
+    const key = (e) => {
+      if (e.key === 'Escape') { e.stopPropagation(); finish(); }
+      else if (e.key === ' ' || e.key === 'Enter') { e.stopPropagation(); e.preventDefault(); clearTimeout(timer); next(); }
+    };
+    window.addEventListener('keydown', key, true);
+    el.onclick = () => { clearTimeout(timer); next(); };
+    next();
+  }
+
+  // 튜토리얼 안내 상자
+  tip(text) {
+    const el = document.querySelector('#tip');
+    if (!text) { el.classList.remove('show'); return; }
+    el.innerHTML = text;
+    el.classList.add('show');
+  }
+
   tab_settings() {
     const st = this.g.settings;
     return `<div class="settings">
@@ -283,7 +335,7 @@ export class UI {
       <label><input type="checkbox" ${st.dmgNumbers ? 'checked' : ''} data-set="dmgNumbers"> 피해 숫자 표시</label>
       <label><input type="checkbox" ${st.keyHints ? 'checked' : ''} data-set="keyHints"> 키 안내 표시</label>
       <div class="row"><button data-act="save">지금 저장</button><button data-act="title">타이틀로</button></div>
-      <p class="dim">조작: WASD/방향키 이동 · J/Space 공격 · 1~4 스킬 · Q 물약 · E 상호작용 · I 가방 · C 프로필 · K 스킬 · R 도감 · Esc 메뉴</p>
+      <p class="dim">조작(메이플식): 방향키 이동 · Ctrl 공격 · A/S/D/F 스킬 · Del 물약 · Space 대화/상호작용 · I 가방 · E 장비·프로필 · K 스킬 · B 도감 · Esc 메뉴. 출입구는 밟으면 이동</p>
       <p class="dim">설정과 진행은 이 브라우저에 자동 저장됩니다 (지역 이동·연성·보스 처치·침대).</p></div>`;
   }
 
@@ -350,6 +402,10 @@ export class UI {
     else if (d.sell) this.g.sell(d.sell);
     else if (d.act === 'save') this.g.saveNow();
     else if (d.act === 'title') { this.close(); this.g.toTitle(); return; }
+    else if (d.act === 'resume') return this.close();
+    else if (d.act === 'settings') this.tab = 'settings';
+    else if (d.act === 'load') { this.close(); this.g.loadGame(); return; }
+    else if (d.act === 'quit') { this.close(); this.g.quitGame(); return; }
     if (this.mode) this.render();
   }
 
@@ -371,7 +427,7 @@ export class UI {
     const el = $('#title');
     el.innerHTML = `<div class="title-box"><h1>솥의 견습생</h1><p class="sub">CAULDRON APPRENTICE</p>
       <button data-t="new">새로 시작</button>${hasSave ? '<button data-t="load">이어하기</button>' : ''}
-      <p class="dim">WASD 이동 · J 공격 · 1~4 스킬 · E 상호작용 · 마우스로 UI</p><p class="tiny">프로토타입 v0.1 · 이펙트 pixelfx (MIT)</p></div>`;
+      <p class="dim">방향키 이동 · Ctrl 공격 · A S D F 스킬 · Space 대화 · 마우스로 UI</p><p class="tiny">프로토타입 v0.1 · 이펙트 pixelfx (MIT)</p></div>`;
     el.classList.add('show');
     el.onclick = (e) => {
       const b = e.target.closest('[data-t]');

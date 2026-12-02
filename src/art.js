@@ -165,7 +165,7 @@ function tile(ctx, i, base, dots, opt = {}) {
   }
 }
 
-export const TILE_COUNT = 13;
+export const TILE_COUNT = 19;
 function makeTiles(scene) {
   canvasTex(scene, 'tiles', 16 * TILE_COUNT, 16, (ctx) => {
     tile(ctx, 0, '#5a9e4b', ['#4d8a40', '#6cb35a', '#80c46a']);          // 풀
@@ -181,6 +181,12 @@ function makeTiles(scene) {
     tile(ctx, 10, '#1a1726', ['#241f36', '#120f1b'], { brick: '#0b0a12' }); // 성당 벽
     tile(ctx, 11, '#8d5a3b', ['#a0694a', '#6e432b'], { brick: '#5a3420' }); // 집 벽
     tile(ctx, 12, '#9a9a9a', ['#b0b0b0', '#7f7f7f'], { brick: '#6e6e6e' }); // 마을 돌길
+    tile(ctx, 13, '#5a9e4b', ['#e74c3c', '#f1c40f', '#3498db', '#6cb35a']);  // 꽃밭
+    tile(ctx, 14, '#41553d', ['#4d6848', '#34452f']);                        // 동굴 변형
+    tile(ctx, 15, '#4f3f36', ['#5a483e', '#6b2d1e']);                        // 광산 변형
+    tile(ctx, 16, '#3a3552', ['#463f60'], { brick: '#2b283d' });            // 성당 변형
+    tile(ctx, 17, '#8d6e4f', ['#a0805f'], { brick: '#6d4c35' });            // 다리
+    tile(ctx, 18, '#5a9e4b', ['#6d4c35'], { brick: '#6d4c35' });            // 울타리
   });
 }
 
@@ -244,6 +250,41 @@ function makeObjects(scene) {
     c.fillStyle = '#2c3e50'; c.fillRect(0, 0, 16, 16);
     c.fillStyle = '#95a5a6'; for (let x = 1; x < 16; x += 4) c.fillRect(x, 0, 2, 16);
     c.fillStyle = '#c39bd3'; c.fillRect(6, 6, 4, 4);
+  });
+  // 장식·상자
+  canvasTex(scene, 'deco_field', 16, 16, (c) => {
+    c.fillStyle = '#1e5631'; c.beginPath(); c.arc(8, 9, 6, 0, Math.PI * 2); c.fill();
+    c.fillStyle = '#2e7d32'; c.beginPath(); c.arc(6, 8, 4, 0, Math.PI * 2); c.fill();
+    c.fillStyle = '#e74c3c'; c.fillRect(9, 6, 2, 2); c.fillRect(5, 11, 2, 2);
+  });
+  canvasTex(scene, 'deco_cave', 16, 16, (c) => {
+    c.fillStyle = '#4a5a44'; c.beginPath(); c.moveTo(3, 15); c.lineTo(8, 1); c.lineTo(13, 15); c.fill();
+    c.fillStyle = '#6b8a5a'; c.fillRect(7, 4, 2, 9);
+    c.fillStyle = '#9be37a'; c.fillRect(4, 13, 2, 2); c.fillRect(11, 12, 2, 2);
+  });
+  canvasTex(scene, 'deco_mine', 16, 16, (c) => {
+    c.fillStyle = '#6d4c35'; c.fillRect(2, 3, 12, 12);
+    c.fillStyle = '#8d6e4f'; c.fillRect(3, 4, 10, 10);
+    c.fillStyle = '#5a3a24'; c.fillRect(2, 8, 12, 1); c.fillRect(7, 3, 1, 12);
+  });
+  canvasTex(scene, 'deco_church', 16, 16, (c) => {
+    c.fillStyle = '#2b2840'; c.fillRect(4, 0, 8, 16);
+    c.fillStyle = '#4a4466'; c.fillRect(5, 1, 2, 14); c.fillRect(3, 0, 10, 2); c.fillRect(3, 14, 10, 2);
+  });
+  canvasTex(scene, 'torch', 16, 16, (c) => {
+    c.fillStyle = '#5d4037'; c.fillRect(7, 7, 2, 9);
+    c.fillStyle = '#e67e22'; c.fillRect(6, 3, 4, 5);
+    c.fillStyle = '#f9e79f'; c.fillRect(7, 4, 2, 3);
+  });
+  canvasTex(scene, 'chest', 16, 16, (c) => {
+    c.fillStyle = '#6d4c35'; c.fillRect(2, 5, 12, 10);
+    c.fillStyle = '#8d6e4f'; c.fillRect(3, 6, 10, 3);
+    c.fillStyle = '#f1c40f'; c.fillRect(2, 9, 12, 1); c.fillRect(7, 8, 2, 3);
+  });
+  canvasTex(scene, 'chest_open', 16, 16, (c) => {
+    c.fillStyle = '#6d4c35'; c.fillRect(2, 8, 12, 7); c.fillRect(2, 2, 12, 4);
+    c.fillStyle = '#1a1208'; c.fillRect(3, 8, 10, 3);
+    c.fillStyle = '#f1c40f'; c.fillRect(2, 11, 12, 1);
   });
   // 투사체·드랍
   canvasTex(scene, 'bolt', 6, 6, (c) => { c.fillStyle = '#9ee7ff'; c.fillRect(1, 1, 4, 4); c.fillStyle = '#fff'; c.fillRect(2, 2, 2, 2); });

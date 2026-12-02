@@ -10,7 +10,7 @@ import { UI } from '../ui.js';
 import { sfx, setVolume, unlockAudio } from '../audio.js';
 
 const SOLID = new Set(['#', 'h', '~']);
-const OBJ = new Set(['P', 'F', 'T', '1', '2', '3', 'C', 'M', 'B', 'N', 'W', 'H', 'E', 'K', 'X', 'R', 'G']);
+const OBJ = new Set(['P', 'F', 'T', '1', '2', '3', 'C', 'M', 'B', 'N', 'W', 'H', 'E', 'K', 'X', 'R', 'G', 'b', 't', 'o']);
 const pad = (grid) => {
   const w = Math.max(...grid.map((r) => r.length));
   return grid.map((r) => r.padEnd(w, '#'));
@@ -28,9 +28,15 @@ export class World extends Phaser.Scene {
     this.fx = new FxLayer(this, VIEW_W, VIEW_H);
     this.ui = new UI(this);
     this.cool = {};
-    this.keys = this.input.keyboard.addKeys('W,A,S,D,UP,DOWN,LEFT,RIGHT,J,SPACE,ONE,TWO,THREE,FOUR,Q,E,I,C,K,R,TAB,ESC,ENTER');
-    this.input.keyboard.addCapture('TAB,SPACE,UP,DOWN,LEFT,RIGHT');
+    // 메이플스토리식: 방향키 이동 · Ctrl 공격 · A/S/D/F 스킬 · Del 물약 · Space 대화/상호작용
+    this.keys = this.input.keyboard.addKeys('UP,DOWN,LEFT,RIGHT,CTRL,Z,SPACE,ESC,ENTER');
+    this.input.keyboard.addCapture('SPACE,UP,DOWN,LEFT,RIGHT,CTRL');
     this.input.keyboard.on('keydown', (ev) => this.onKey(ev));
+    // Ctrl+S(저장)·Ctrl+D(북마크)·Ctrl+F(찾기) 같은 브라우저 단축키가 게임 조작과 겹치지 않게 막는다
+    window.addEventListener('keydown', (ev) => {
+      if (ev.ctrlKey && /^(a|s|d|f|e|i|k|b|z|arrow)/i.test(ev.key)) ev.preventDefault();
+      if (ev.key === 'Alt') ev.preventDefault();
+    }, { capture: true });
     this.input.on('pointerdown', unlockAudio);
     window.addEventListener('keydown', unlockAudio, { once: true });
     this.state = null;
@@ -50,15 +56,95 @@ export class World extends Phaser.Scene {
   startGame(s, fresh) {
     document.body.classList.remove('on-title');
     this.state = s;
-    this.enterMap(s.map, fresh ? 'P' : s.at || 'P');
-    if (fresh)
-      this.time.delayedCall(400, () =>
-        this.ui.dialog('뭉치', ['...어이, 꼬마. 할아범은 떠났고 이제 내가 네 솥이다.', '마계 3군주가 대륙을 더럽히고 있어. 연금술이 없으면 아무도 못 막아.', '우선 들풀과 맑은 물을 나한테 넣어 봐. 체력 물약 정도는 만들 줄 알아야지.', '솥 앞에서 E. 가방은 I, 도감은 R. 자, 가자!'], () => this.refreshObjective()));
+    this.tut = null;
+    this.ui.tip(null);
+    if (fresh) {
+      this.clearMap();
+      this.ui.cinematic(this.introShots(), () => {
+        this.enterMap(s.map, 'P');
+        this.time.delayedCall(500, () =>
+          this.ui.dialog('뭉치', ['...어이, 꼬마. 일어났어? 할아범은 떠났고, 이제 내가 네 솥이다.', '세 군주가 대륙을 더럽히는 동안 넋 놓고 있을 순 없지. 몸부터 풀어 보자.'], () => this.startTutorial()));
+      });
+    } else this.enterMap(s.map, s.at || 'P');
+  }
+
+  /** 인트로 시네마틱 장면 (스프라이트는 현재 텍스처에서 바로 뽑는다 — VARCO 이미지가 있으면 그걸 쓴다) */
+  introShots() {
+    const img = (k) => { try { return this.textures.getBase64(k); } catch { return ''; } };
+    const tile = (i) => {
+      const c = document.createElement('canvas'); c.width = c.height = 16;
+      const src = this.textures.get('tiles').getSourceImage();
+      c.getContext('2d').drawImage(src, i * 16, 0, 16, 16, 0, 0, 16, 16);
+      return c.toDataURL();
+    };
+    return [
+      { fx: 'red', bg: tile(6), dur: 4600, lines: ['백 년 전, 한 연금술사가 금지된 "검은 증류"에 손을 댔다.', '그날, 대륙 한가운데에 마계의 문이 열렸다.'],
+        sprites: [{ src: img('portal'), x: 50, y: 58, s: 9, anim: 'float' }] },
+      { fx: 'red', bg: tile(10), dur: 5200, lines: ['문을 넘어온 세 군주는 대륙을 나눠 가졌다.', '숲은 포자에, 산은 용암에, 성당은 그림자에 잠겼다.'],
+        sprites: [
+          { src: img('boss1'), x: 26, y: 62, s: 3.2, anim: 'shadow', delay: 0.2 },
+          { src: img('boss2'), x: 50, y: 64, s: 3.6, anim: 'shadow', delay: 0.8 },
+          { src: img('boss3'), x: 74, y: 62, s: 3.2, anim: 'shadow', delay: 1.4 },
+        ] },
+      { fx: 'gray', bg: tile(12), dur: 4400, lines: ['사람들은 모든 불행을 연금술 탓으로 돌렸다.', '솥은 깨지고, 책은 불타고, 연금술은 잊혔다.'],
+        sprites: [{ src: img('cauldron'), x: 50, y: 60, s: 8 }] },
+      { bg: tile(0), dur: 5200, lines: ['그리고 지금 — 변방 마을 에버브루.', '마지막 연금술사의 제자 리나에게, 말하는 솥 하나가 남겨졌다.'],
+        sprites: [
+          { src: img('pl_down0'), x: 42, y: 62, s: 7, anim: 'bob' },
+          { src: img('cauldron'), x: 58, y: 62, s: 6, anim: 'float', delay: 0.6 },
+        ] },
+    ];
+  }
+
+  // ---------- 튜토리얼: 이동 → 솥 대화 → 연성 ----------
+  startTutorial() {
+    this.tut = { step: 'move', moved: 0 };
+    this.ui.tip('<kbd>←</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>→</kbd> 방향키로 걸어 보자');
+    this.refreshObjective();
+  }
+  updateTutorial(dt) {
+    const t = this.tut;
+    if (!t || !this.player) return;
+    if (t.step === 'move') {
+      if (this.player.body.speed > 10) t.moved += dt;
+      if (t.moved > 1.2) { t.step = 'cauldron'; this.ui.tip('광장의 솥(뭉치)에게 다가가 <kbd>Space</kbd>'); }
+    } else if (t.step === 'cauldron' && this.ui.mode === 'cauldron') {
+      t.step = 'brew'; this.ui.tip('<b>들풀</b>과 <b>맑은 물</b>을 눌러 솥에 넣고 <b>연성!</b>');
+    } else if (t.step === 'brew' && this.state.flags.firstBrew) {
+      t.step = 'fight'; this.ui.tip('남쪽 출구를 밟아 들판으로. 싸울 땐 <kbd>Ctrl</kbd>, 마법은 <kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><kbd>F</kbd>');
+      this.time.delayedCall(9000, () => { if (this.tut?.step === 'fight') { this.ui.tip(null); this.tut = null; } });
+    } else if (t.step === 'fight' && this.mapId !== 'town') { this.ui.tip(null); this.tut = null; }
+  }
+
+  saveInfo() {
+    const s = load();
+    if (!s) return null;
+    const m = Math.floor((s.playTime || 0) / 60);
+    return `Lv.${s.lv} · ${MAPS[s.map]?.name || ''} · ${m}분`;
+  }
+  loadGame() {
+    const s = load();
+    if (!s) return this.ui.toast('저장된 진행이 없다', '#f5b7b1');
+    this.startGame(s, false);
+    this.ui.toast('불러왔다', '#2ad4c0');
+  }
+  quitGame() {
+    this.saveNow(true);
+    this.clearMap();
+    this.state = null;
+    this.ui.tip(null);
+    document.body.classList.add('on-title');
+    try { window.close(); } catch {}
+    const el = document.querySelector('#title');
+    el.innerHTML = `<div class="title-box"><h1>또 만나요</h1><p class="sub">진행은 저장되었습니다</p><p class="dim">이제 이 탭을 닫아도 됩니다.</p><button data-t="back">타이틀로</button></div>`;
+    el.classList.add('show');
+    this.ui.mode = 'end';
+    el.onclick = (e) => { if (e.target.closest('[data-t]')) { el.classList.remove('show'); this.ui.mode = null; this.showTitle(); } };
   }
 
   objective() {
     const f = this.state.flags;
-    if (!f.firstBrew) return '마을 솥(E)에서 체력 물약 연성하기';
+    if (!f.firstBrew) return '광장의 솥(Space)에서 체력 물약 연성하기';
     if (!f.boss1) return '들판 서쪽 이끼 동굴의 포자 군주 정화';
     if (!f.boss2) return '잿불 광산의 용암 골렘 정화 (서리 물약 필요)';
     if (!f.boss3) return '그림자 성당의 사제 정화 (빛의 물약 필요)';
@@ -86,11 +172,24 @@ export class World extends Phaser.Scene {
     this.mapId = id;
     this.M = M;
     this.grid = grid;
-    const data = grid.map((row) => [...row].map((ch) => (ch === '#' ? th.wall : ch === 'h' ? th.house : ch === '~' ? th.hazard : ch === ',' ? th.path : th.floor)));
+    // 바닥은 결정적 난수로 변형 타일을 섞어 단조로움을 줄인다
+    let seed = id.length * 7919;
+    const rnd = () => ((seed = (seed * 1103515245 + 12345) >>> 0) / 4294967296);
+    const tileOf = (ch) => {
+      if (ch === '#') return th.wall;
+      if (ch === 'h') return th.house;
+      if (ch === '~') return th.hazard;
+      if (ch === ',') return th.path;
+      if (ch === '*') return th.alt;
+      if (ch === '=') return 17;
+      if (ch === '|') return 18;
+      return rnd() < 0.12 ? th.alt : th.floor;
+    };
+    const data = grid.map((row) => [...row].map(tileOf));
     this.map = this.make.tilemap({ data, tileWidth: TILE, tileHeight: TILE });
     const ts = this.map.addTilesetImage('tiles', 'tiles', TILE, TILE, 0, 0);
     this.layer = this.map.createLayer(0, ts, 0, 0).setDepth(0);
-    this.layer.setCollision([th.wall, th.house, th.hazard]);
+    this.layer.setCollision([th.wall, th.house, th.hazard, 18]);
     const W = grid[0].length * TILE, H = grid.length * TILE;
     this.physics.world.setBounds(0, 0, W, H);
     this.cameras.main.setBounds(0, 0, W, H).setBackgroundColor('#0b0a12');
@@ -125,7 +224,7 @@ export class World extends Phaser.Scene {
       const dirs = [[0, -1], [0, 1], [1, 0], [-1, 0]];
       for (const [dx, dy] of dirs) {
         const c = grid[ty + dy]?.[tx + dx];
-        if (c && (c === '.' || c === ',')) { sx += dx * TILE; sy += dy * TILE; break; }
+        if (c && '.,*='.includes(c)) { sx += dx * TILE; sy += dy * TILE; break; }
       }
     }
     this.makePlayer(sx, sy);
@@ -178,6 +277,15 @@ export class World extends Phaser.Scene {
     else if (ch === 'W') { const o = add('water_node'); o.kind = 'gather'; o.item = 'water'; }
     else if (ch === 'H') { const o = add('herb_node', false, 1); o.kind = 'gather'; o.item = 'herb'; }
     else if (ch === 'E') this.spawnPts.push({ x: cx, y: cy });
+    else if (ch === 'b') add('deco_' + (this.M.theme === 'town' ? 'field' : this.M.theme));
+    else if (ch === 't') {
+      const o = add('torch');
+      this.tweens.add({ targets: o, alpha: 0.75, yoyo: true, repeat: -1, duration: 220 + Math.random() * 200 });
+    } else if (ch === 'o') {
+      const key = `chest_${id}_${tx}_${ty}`;
+      const o = add(s.flags[key] ? 'chest_open' : 'chest');
+      o.kind = 'chest'; o.key = key;
+    }
     else if (ch === 'K') {
       if (!s.flags[this.M.boss]) this.spawnBoss(this.M.boss, cx, cy);
     } else if (ch === 'X') {
@@ -219,19 +327,21 @@ export class World extends Phaser.Scene {
   onKey(ev) {
     if (!this.state) return;
     const k = ev.key.toLowerCase();
+    if (this.ui.mode === 'cine') return;
     const ui = this.ui;
     if (ui.mode === 'dialog') {
-      if (k === 'e' || k === ' ' || k === 'enter' || k === 'j') ui.advance();
+      if (k === ' ' || k === 'enter' || k === 'control') ui.advance();
       return;
     }
     if (ui.mode === 'title' || ui.mode === 'end') return;
-    if (k === 'escape') { if (ui.mode) ui.close(); else ui.open('settings'); return; }
-    const tabs = { i: 'bag', tab: 'bag', c: 'profile', k: 'skills', r: 'codex' };
-    if (tabs[k] && (ui.mode === null || ui.mode === 'win')) { ev.preventDefault?.(); ui.toggle(tabs[k]); return; }
+    if (k === 'escape') { if (ui.mode) ui.close(); else ui.open('system'); return; }
+    const tabs = { i: 'bag', e: 'profile', k: 'skills', b: 'codex' };
+    if (tabs[k] && !ev.ctrlKey && (ui.mode === null || ui.mode === 'win')) { ui.toggle(tabs[k]); return; }
     if (ui.mode) return;
-    if (k === 'e') this.interact();
-    else if (k === 'q') this.useItem(this.state.quick, true);
-    else if (['1', '2', '3', '4'].includes(k)) this.castSlot(+k - 1);
+    const slot = ['a', 's', 'd', 'f'].indexOf(k);
+    if (k === ' ') this.interact();
+    else if (k === 'delete' || k === 'end') this.useItem(this.state.quick, true);
+    else if (slot >= 0) this.castSlot(slot);
   }
   onUiClosed() { this.ui.hud(this.cool, true); }
 
@@ -244,6 +354,7 @@ export class World extends Phaser.Scene {
     const paused = this.ui.isBlocking();
     if (paused) {
       this.physics.world.pause();
+      this.updateTutorial(0);
       this.ui.hud(this.cool);
       return;
     }
@@ -255,7 +366,9 @@ export class World extends Phaser.Scene {
     s.mp = Math.min(st.mp, s.mp + dt * (2.2 + st.mp * 0.02));
     if (this.M.safe) s.hp = Math.min(st.hp, s.hp + dt * 4);
     this.movePlayer(dt, st);
-    if (this.keys.J.isDown || this.keys.SPACE.isDown) this.basicAttack(st);
+    if (this.keys.CTRL.isDown) this.basicAttack(st);
+    this.checkStep();
+    this.updateTutorial(dt);
     this.updateEnemies(dt);
     this.updateBoss(dt);
     this.updateZones(dt);
@@ -286,8 +399,8 @@ export class World extends Phaser.Scene {
       if (p.dash <= 0) p.setAlpha(1);
       return;
     }
-    let vx = (K.D.isDown || K.RIGHT.isDown ? 1 : 0) - (K.A.isDown || K.LEFT.isDown ? 1 : 0);
-    let vy = (K.S.isDown || K.DOWN.isDown ? 1 : 0) - (K.W.isDown || K.UP.isDown ? 1 : 0);
+    let vx = (K.RIGHT.isDown ? 1 : 0) - (K.LEFT.isDown ? 1 : 0);
+    let vy = (K.DOWN.isDown ? 1 : 0) - (K.UP.isDown ? 1 : 0);
     const v = new Phaser.Math.Vector2(vx, vy);
     if (v.lengthSq()) {
       v.normalize();
@@ -589,7 +702,7 @@ export class World extends Phaser.Scene {
     b.hp = b.maxHp = def.hp;
     b.body.setSize(30, 30).setOffset(9, 12);
     b.setImmovable(true);
-    b.t = 0; b.phase = 'idle'; b.awake = false; b.slow = 0; b.poison = 0;
+    b.t = 0; b.phase = 'idle'; b.awake = false; b.slow = 0; b.poison = 0; b.home = { x, y };
     this.boss = b;
   }
 
@@ -651,9 +764,10 @@ export class World extends Phaser.Scene {
       if (b.tp > 6) {
         b.tp = 0;
         this.fx.spawn('darkBoom', b.x, b.y);
-        const tx = Phaser.Math.Clamp(p.x + Phaser.Math.Between(-90, 90), 40, this.map.widthInPixels - 40);
-        const ty = Phaser.Math.Clamp(p.y + Phaser.Math.Between(-60, 60), 9 * TILE + 20, 13 * TILE);
-        b.setPosition(tx, ty);
+        const tx = Phaser.Math.Clamp(p.x + Phaser.Math.Between(-90, 90), b.home.x - 150, b.home.x + 150);
+        const ty = Phaser.Math.Clamp(p.y + Phaser.Math.Between(-60, 60), b.home.y - 50, b.home.y + 40);
+        const gc = this.grid[Math.floor(ty / TILE)]?.[Math.floor(tx / TILE)];
+        if (gc && '.,*'.includes(gc)) b.setPosition(tx, ty);
         for (let i = 0; i < 2; i++) this.spawnEnemy(tx + Phaser.Math.Between(-20, 20), ty + 10, 'ghost');
       }
     }
@@ -696,7 +810,7 @@ export class World extends Phaser.Scene {
     if (def.exp) this.giveExp(def.exp);
     s.gold += 50 + 50 * Number(id.slice(-1));
     const sk = SKILLS[def.skill];
-    const lines = [`${def.name}을(를) 정화했다!`, `마법서 페이지를 되찾았다: 「${sk.name}」 — ${sk.desc}`, `${ITEMS[def.drop].name}을(를) 얻었다. 마법서 여백에 새 조합 힌트가 적혀 있다. (R 도감)`];
+    const lines = [`${def.name}을(를) 정화했다!`, `마법서 페이지를 되찾았다: 「${sk.name}」 — ${sk.desc}`, `${ITEMS[def.drop].name}을(를) 얻었다. 마법서 여백에 새 조합 힌트가 적혀 있다. (B 도감)`];
     if (id === 'boss1') lines.push('들판 동쪽 잿불 광산의 봉인이 풀렸다.');
     if (id === 'boss2') lines.push('들판 남쪽 그림자 성당의 봉인이 풀렸다.');
     this.ui.dialog('뭉치', lines, () => {
@@ -711,16 +825,57 @@ export class World extends Phaser.Scene {
     const p = this.player;
     let best = null, bd = 22 * 22;
     for (const o of this.objects.getChildren()) {
-      if (!o.kind || !o.active) continue;
+      if (!o.kind || !o.active || o.kind === 'link') continue;
       const d = (o.x - p.x) ** 2 + (o.y - p.y) ** 2;
       if (d < bd) { bd = d; best = o; }
     }
     this.focus = best;
     const label = best && {
-      cauldron: '솥에서 연성', merchant: '피오나와 대화', bed: '쉬기 (회복·저장)', sign: '읽기', gather: `${ITEMS[best.item]?.name} 채집`,
+      chest: '보물상자 열기', cauldron: '솥에서 연성', merchant: '피오나와 대화', bed: '쉬기 (회복·저장)', sign: '읽기', gather: `${ITEMS[best.item]?.name} 채집`,
       link: best.locked ? '봉인됨' : `이동: ${MAPS[best.link?.to]?.name}`, puzzle: '살펴보기', rock: '바위 살펴보기', gate: '봉인문 살펴보기',
     }[best.kind];
     this.ui.prompt(label || null);
+  }
+
+  /** 출입구·포털 타일을 밟으면 바로 이동. 잠긴 곳은 토스트로 알리고 한 걸음 되돌린다. */
+  checkStep() {
+    const p = this.player;
+    if (!p || this.travelling) return;
+    const tx = Math.floor(p.x / TILE), ty = Math.floor((p.y + 6) / TILE);
+    const link = this.M.links?.[this.grid[ty]?.[tx]];
+    if (!link) { this.lastSafe = { x: p.x, y: p.y }; return; }
+    if (link.need && !this.state.flags[link.need]) {
+      const now = this.time.now;
+      if (!this.lockToast || now - this.lockToast > 2500) {
+        this.lockToast = now;
+        this.ui.toast(`🔒 ${MAPS[link.to].name}: ${BOSSES[link.need].name}을(를) 먼저 정화해야 봉인이 풀린다`, '#d2b4de');
+        sfx('fail');
+      }
+      if (this.lastSafe) p.setPosition(this.lastSafe.x, this.lastSafe.y);
+      p.setVelocity(0, 0);
+      return;
+    }
+    this.travelling = true;
+    sfx('dash');
+    this.cameras.main.fadeOut(220, 0, 0, 0);
+    this.time.delayedCall(230, () => { this.travelling = false; this.enterMap(link.to, link.at); });
+  }
+
+  openChest(o) {
+    const s = this.state;
+    s.flags[o.key] = true;
+    o.setTexture('chest_open');
+    o.kind = null;
+    const pool = (this.M.enemies || ['slime']).map((e) => ENEMIES[e].drop[0]).concat(['herb', 'water', 'glowshroom']);
+    const n = Phaser.Math.Between(2, 3);
+    for (let i = 0; i < n; i++) this.dropItem(o.x, o.y + 6, Phaser.Utils.Array.GetRandom(pool));
+    const gold = Phaser.Math.Between(15, 40) * (1 + ['field', 'd1', 'd2', 'd3'].indexOf(this.mapId));
+    this.dropItem(o.x, o.y + 6, 'gold', gold);
+    if (this.M.potionChest !== false && Math.random() < 0.5) this.dropItem(o.x, o.y + 6, 'hp_potion');
+    this.fx.spawn('collect', o.x, o.y, { palette: ['#7d6608', '#f1c40f', '#ffffff'] });
+    this.ui.toast('보물상자를 열었다!', '#f1c40f');
+    sfx('level');
+    this.saveNow(true);
   }
 
   interact() {
@@ -728,6 +883,7 @@ export class World extends Phaser.Scene {
     if (!o) return;
     const s = this.state;
     sfx('ui');
+    if (o.kind === 'chest') return this.openChest(o);
     if (o.kind === 'cauldron') this.ui.openCauldron();
     else if (o.kind === 'merchant') {
       const i = s.talk % MERCHANT_LINES.length;
@@ -869,7 +1025,7 @@ export class World extends Phaser.Scene {
       addItem(s, 'sludge');
       sfx('fail');
       this.ui.toast('펑! ...수상한 찌꺼기가 나왔다.', '#8d8d6a');
-      this.ui.dialog('뭉치', ['우웩. 이건 아니야.', '도감(R)의 힌트를 다시 봐. 상인이나 비석도 뭔가 알려 줄 거야.']);
+      this.ui.dialog('뭉치', ['우웩. 이건 아니야.', '도감(B)의 힌트를 다시 봐. 상인이나 비석도 뭔가 알려 줄 거야.']);
       this.ui.close();
       return;
     }

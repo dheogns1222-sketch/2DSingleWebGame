@@ -33,6 +33,8 @@ export const enemiesMethods = {
   spawnLoop(dt) {
     const M = this.M;
     if ((!M.enemies && !M.world) || !this.spawnPts.length) return;
+    // 보스전 중(깨어난 보스 + 플레이어가 아레나 안)에는 일반 스폰 중지 — 쫄병은 보스 패턴으로만
+    if (this.boss?.active && this.boss.awake && this.inArena(this.player.x, this.player.y)) return;
     this.spawnTimer += dt;
     const pl = this.player;
     if (M.world) for (const e of [...this.enemies.getChildren()]) if (!e.def.mini && Phaser.Math.Distance.Between(e.x, e.y, pl.x, pl.y) > 640) e.destroy();

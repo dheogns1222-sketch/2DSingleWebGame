@@ -9,9 +9,15 @@ export const interactMethods = {
   nearby() {
     const p = this.player;
     let best = null, bd = 22 * 22;
-    for (const o of this.objects.getChildren()) {
+    // 대형 솥은 solids 그룹이라 objects에 없음 → 후보에 직접 포함
+    const cands = this.objects.getChildren().concat(this.cauldronBig ? [this.cauldronBig] : []);
+    for (const o of cands) {
       if (!o.kind || !o.active || o.kind === 'link') continue;
-      const d = (o.x - p.x) ** 2 + (o.y - p.y) ** 2;
+      // 충돌체가 있으면 기준점 대신 충돌 박스까지의 최단거리(큰 오브젝트도 옆에 서면 잡힘)
+      const b = o.body;
+      const qx = b ? Phaser.Math.Clamp(p.x, b.left, b.right) : o.x;
+      const qy = b ? Phaser.Math.Clamp(p.y, b.top, b.bottom) : o.y;
+      const d = (qx - p.x) ** 2 + (qy - p.y) ** 2;
       if (d < bd) { bd = d; best = o; }
     }
     this.focus = best;

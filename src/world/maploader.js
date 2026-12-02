@@ -4,7 +4,30 @@ import { TILE, MAPS, THEMES, BOSSES } from '../data.js';
 import { sfx } from '../audio.js';
 import { OBJ, pad } from './constants.js';
 
+// 문자열 → 32비트 해시(FNV-1a)
+const hashStr = (str) => { let h = 2166136261; for (const c of str) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; };
+
 export const maploaderMethods = {
+
+  /** 위험지형 프레임 교대. 카메라에 보이는 칸만 putTile 교체. dt 초 단위 */
+  updateHazardTiles(dt) {
+    const hz = this.hazard;
+    if (!hz || !this.layer) return;
+    hz.t += dt;
+    if (hz.t < 0.5) return;
+    hz.t = 0;
+    hz.on = !hz.on;
+    const to = hz.on ? hz.b : hz.a;
+    const v = this.cameras.main.worldView;
+    const x0 = Math.max(0, Math.floor(v.x / TILE) - 1), x1 = Math.min(this.map.width - 1, Math.ceil(v.right / TILE) + 1);
+    const y0 = Math.max(0, Math.floor(v.y / TILE) - 1), y1 = Math.min(this.map.height - 1, Math.ceil(v.bottom / TILE) + 1);
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+      const t = this.layer.getTileAt(x, y);
+      // 화면 밖이던 칸이 다른 프레임에 머물 수 있어 두 프레임 모두 목표 프레임으로 맞춘다
+      if (t && (t.index === hz.a || t.index === hz.b) && t.index !== to) t.index = to;
+    }
+  },
+
 
   clearMap() {
     if (this.colliders) { this.colliders.forEach((c) => c.destroy()); this.colliders = null; }
@@ -29,24 +52,35 @@ export const maploaderMethods = {
     this.mapId = id;
     this.M = M;
     this.grid = grid;
-    // 바닥은 결정적 난수로 변형 타일을 섞어 단조로움을 줄인다
-    let seed = id.length * 7919;
-    const rnd = () => ((seed = (seed * 1103515245 + 12345) >>> 0) / 4294967296);
-    const tileOf = (ch) => {
-      if (ch === '#') return th.wall;
-      if (ch === 'h') return th.house;
-      if (ch === '~') return th.hazard;
-      if (ch === ',') return th.path;
-      if (ch === '*') return th.altStar ?? th.alt;
-      if (ch === '=') return 17;
-      if (ch === '|') return 18;
-      return rnd() < (th.altChance ?? 0.12) ? th.alt : th.floor;
+    // 변형 타일은 (맵 id 해시, x, y)로 결정 — 맵 크기·길이와 무관하게 늘 같은 무늬
+    const seed = hashStr(id);
+    const rnd = (x, y) => (Math.imul(seed ^ Math.imul(x + 1, 73856093) ^ Math.imul(y + 1, 19349663), 2654435761) >>> 0) / 4294967296;
+    const isWall = (c) => c === '#' || c === 'h';
+    const tileOf = (ch, x, y) => {
+      const r = rnd(x, y);
+      if (ch === '#' || ch === 'h') {
+        const base = ch === 'h' ? th.house : th.wall;
+        // 자연스러운 경계: 아래 칸이 벽이 아니면 앞면(wall), 벽 덩어리 안쪽이면 윗면(wallTop)
+        if (th.wallTop === th.wall) return base;
+        if (ch === 'h') return base;
+        if (isWall(grid[y + 1]?.[x] ?? '#')) return r < 0.2 && th.wallVar != null ? th.wallVar : th.wallTop;
+        return th.wall;
+      }
+      if (ch === '~') return th.hazA;
+      if (ch === ',') return th.pathVar != null && r < 0.2 ? th.pathVar : th.path;
+      if (ch === '*') return th.star;
+      if (ch === '=') return th.bridge;
+      if (ch === '|') return th.fence;
+      for (const [p, t] of th.vars) if (r < p) return t;
+      return th.floor;
     };
-    const data = grid.map((row) => [...row].map(tileOf));
+    const data = grid.map((row, y) => [...row].map((ch, x) => tileOf(ch, x, y)));
     this.map = this.make.tilemap({ data, tileWidth: TILE, tileHeight: TILE });
-    const ts = this.map.addTilesetImage('tiles', 'tiles', TILE, TILE, 0, 0);
+    const ts = this.map.addTilesetImage(th.atlas, th.atlas, TILE, TILE, 0, 0);
     this.layer = this.map.createLayer(0, ts, 0, 0).setDepth(0);
-    this.layer.setCollision([th.wall, th.house, th.hazard, 18]);
+    this.layer.setCollision(th.solid);
+    // 위험지형 2프레임 교대(500ms): 보이는 영역만 갱신
+    this.hazard = th.hazA !== th.hazB ? { a: th.hazA, b: th.hazB, t: 0, on: false } : null;
     const W = grid[0].length * TILE, H = grid.length * TILE;
     this.physics.world.setBounds(0, 0, W, H);
     this.cameras.main.setBounds(0, 0, W, H).setBackgroundColor('#0b0a12');

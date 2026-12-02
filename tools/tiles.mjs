@@ -40,3 +40,52 @@ for (let i = 0; i < T.length; i++) {
 await sharp({ create: { width: 16 * T.length, height: 16, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 255 } } })
   .composite(parts).png().toFile(join(ROOT, 'assets/sprites/tiles.png'));
 console.log('tiles.png', T.length, '칸');
+
+// ================= Phase 3: 테마별 타일셋 (tiles_<theme>.png, 16칸 고정 인덱스 규약) =================
+// 인덱스: 0 바닥 1 바닥A 2 바닥B 3 길 4 길변형 5 벽(앞면) 6 벽윗면 7 벽변형 8 위험A 9 위험B(애니) 10 다리 11 울타리 12 장식바닥 13 절벽가장자리 14 풀숲 15 예비
+// 원본 시트 4×4 칸 배치(공통): 1행 바닥·바닥A·바닥B·길 / 2행 길변형·벽윗면·벽앞면·벽변형 / 3행 위험A·위험B·다리·울타리 / 4행 장식·절벽·풀숲·민바닥
+// 기본: 칸 번호 순서대로 인덱스에 대응하되 5↔6(앞면/윗면)만 서로 바꿔 5=앞면. [열,행,x0,y0,x1,y1,회전,좌우반전]
+const full = [0.03, 0.03, 0.97, 0.97];
+const mid = [0.3, 0.3, 0.7, 0.7];
+const BASE = [
+  [0, 0, ...full], [1, 0, ...full], [2, 0, ...full], [3, 0, ...mid],
+  [0, 1, ...mid], [2, 1, ...full], [1, 1, ...full], [3, 1, ...full],
+  [0, 2, 0.12, 0.15, 0.88, 0.95], [1, 2, 0.12, 0.15, 0.88, 0.95], [2, 2, ...full], [3, 2, ...full],
+  [0, 3, ...full], [1, 3, ...full], [2, 3, ...full], [3, 3, ...full],
+];
+const over = (o) => BASE.map((b, i) => o[i] ?? b);
+const P3 = {
+  forest: over({}),
+  town: over({
+    3: [3, 0, 0.1, 0.1, 0.9, 0.9], 4: [0, 1, 0.05, 0.05, 0.7, 0.7],
+    5: [2, 1, 0.1, 0.27, 0.7, 0.87], 6: [1, 1, 0.1, 0.27, 0.7, 0.87], 7: [3, 1, 0.1, 0.27, 0.7, 0.87],
+    8: [0, 2, 0.15, 0.15, 0.85, 0.85], 9: [1, 2, 0.15, 0.15, 0.85, 0.85],
+  }),
+  cathedral: over({
+    3: [3, 0, 0.3, 0.0, 0.7, 0.6], 4: [0, 1, 0.05, 0.05, 0.95, 0.95],
+    6: [1, 1, 0.05, 0.4, 0.65, 1.0], 8: [0, 2, 0.1, 0.1, 0.9, 0.9], 9: [1, 2, 0.1, 0.1, 0.9, 0.9],
+  }),
+  volcano: over({
+    1: [0, 0, ...full, 90], 2: [2, 0, ...full], 3: [1, 0, 0.3, 0.3, 0.7, 0.7],
+    5: [2, 1, 0.05, 0.2, 0.85, 1.0], 6: [1, 1, 0.3, 0.1, 0.98, 0.78], 7: [3, 1, 0.05, 0.15, 0.85, 0.95],
+    8: [0, 2, 0.08, 0.08, 0.92, 0.92], 9: [1, 2, 0.1, 0.1, 0.9, 0.9],
+  }),
+};
+const METHOD = process.env.TILE_KERNEL || 'lanczos3'; // nearest | lanczos3 | mitchell
+for (const [theme, defs] of Object.entries(P3)) {
+  const src = join(ROOT, `assets/varco_raw/p3_tiles_${theme}_raw.png`);
+  const m = await sharp(src).metadata();
+  const cw = m.width / 4, ch = m.height / 4;
+  const parts = [];
+  for (let i = 0; i < 16; i++) {
+    const [c, r, x0, y0, x1, y1, rot = 0] = defs[i];
+    const left = Math.round(c * cw + x0 * cw), top = Math.round(r * ch + y0 * ch);
+    const width = Math.round((x1 - x0) * cw), height = Math.round((y1 - y0) * ch);
+    let img = sharp(src).extract({ left, top, width, height });
+    if (rot) img = img.rotate(rot);
+    parts.push({ input: await img.resize(16, 16, { kernel: METHOD, fit: 'fill' }).png().toBuffer(), left: i * 16, top: 0 });
+  }
+  const out = process.env.TILE_OUT ? join(process.env.TILE_OUT, `tiles_${theme}.png`) : join(ROOT, `assets/sprites/tiles_${theme}.png`);
+  await sharp({ create: { width: 256, height: 16, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 255 } } }).composite(parts).png().toFile(out);
+  console.log(out);
+}

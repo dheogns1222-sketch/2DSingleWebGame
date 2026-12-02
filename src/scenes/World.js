@@ -198,6 +198,7 @@ export class World extends Phaser.Scene {
     this.updateZones(dt);
     this.updateBullets();
     this.updateTraps(dt);
+    this.updateHazardTiles(dt);
     this.updateRecall(dt);
     this.updateDrops();
     this.updateAmbient(dt);

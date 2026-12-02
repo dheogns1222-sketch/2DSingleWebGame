@@ -4,7 +4,7 @@ import { newState, stats, save, load, hasSave, loadSettings, saveSettings } from
 import { buildArt, queueEmbedded } from '../art.js';
 import { FxLayer } from '../fxlayer.js';
 import { UI, setIconSource, setPortraitSource, embedPortrait } from '../ui.js';
-import { setVolume, unlockAudio } from '../audio.js';
+import { setVolume, setBus, unlockAudio, duck, cauldronBubble } from '../audio.js';
 import { installExtras } from '../world/extras.js';
 import { installDecor } from '../world/decor.js';
 import { maploaderMethods } from '../world/maploader.js';
@@ -29,7 +29,7 @@ export class World extends Phaser.Scene {
     setIconSource((k) => { try { return this.textures.exists(k) ? this.textures.getBase64(k) : ''; } catch { return ''; } });
     setPortraitSource(embedPortrait);
     this.settings = loadSettings();
-    setVolume(this.settings.volume);
+    setVolume(this.settings.volume); setBus('music', this.settings.musicVol ?? 0.6); setBus('amb', this.settings.ambVol ?? 0.6);
     this.fx = new FxLayer(this, VIEW_W, VIEW_H);
     this.ui = new UI(this);
     this.ui.setQuestSource(() => this.questSource());
@@ -180,6 +180,9 @@ export class World extends Phaser.Scene {
     const dt = Math.min(delta, 50) / 1000;
     this.fx.update(dt);
     if (!this.state || !this.player) return;
+    // 오디오: 대화·컷신 중 음악 덕킹 + 솥 근처 끓는 소리
+    duck(!!this.cutscene || this.ui.mode === 'dialog' || this.ui.mode === 'cine');
+    cauldronBubble(this.cauldronBig ? Math.max(0, 1 - Math.hypot(this.cauldronBig.x - this.player.x, this.cauldronBig.y - this.player.y) / 220) : 0);
     if (this.cutscene) return;
     // 각성 히트스톱: 잠깐 물리를 멈춘다(다음 프레임에 아래에서 재개)
     if (this.time.now < (this.hitstopUntil || 0)) { this.physics.world.pause(); return; }
@@ -235,6 +238,8 @@ export class World extends Phaser.Scene {
   setSetting(k, v) {
     this.settings[k] = v;
     if (k === 'volume') setVolume(v);
+    else if (k === 'musicVol') setBus('music', v);
+    else if (k === 'ambVol') setBus('amb', v);
     saveSettings(this.settings);
   }
   saveNow(silent = false) {

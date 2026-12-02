@@ -2,7 +2,7 @@
 import { resolveStart } from './startpos.js';
 import Phaser from 'phaser';
 import { TILE, MAPS, THEMES, BOSSES } from '../data.js';
-import { sfx } from '../audio.js';
+import { sfx, setRegion } from '../audio.js';
 import { OBJ, pad } from './constants.js';
 import { makeTileOf } from './tilepick.js';
 
@@ -50,6 +50,7 @@ export const maploaderMethods = {
     const th = THEMES[M.theme];
     const s = this.state;
     s.map = id;
+    setRegion(id); // 지역 음악·앰비언스 크로스페이드
     this.mapId = id;
     this.M = M;
     this.grid = grid;

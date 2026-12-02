@@ -151,7 +151,7 @@ export function wipe() {
   try { localStorage.removeItem(SAVE_KEY); } catch {}
 }
 
-export const DEFAULT_SETTINGS = { volume: 0.5, shake: true, keyHints: true, dmgNumbers: true, hints: true };
+export const DEFAULT_SETTINGS = { volume: 0.5, musicVol: 0.6, ambVol: 0.6, shake: true, keyHints: true, dmgNumbers: true, hints: true };
 export function loadSettings() {
   try {
     return Object.assign({}, DEFAULT_SETTINGS, JSON.parse(safeGet(SET_KEY) || '{}'));

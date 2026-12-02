@@ -22,6 +22,13 @@ if (existsSync(dir))
   for (const f of readdirSync(dir).filter((f) => extname(f).toLowerCase() === '.png'))
     embed[basename(f, '.png')] = 'data:image/png;base64,' + readFileSync(join(dir, f)).toString('base64');
 
+// assets/audio/*.ogg → window.EMBED_AUDIO (효과음·지역 음악, base64)
+const embedAudio = {};
+const adir = join(ROOT, 'assets/audio');
+if (existsSync(adir))
+  for (const f of readdirSync(adir).filter((f) => extname(f).toLowerCase() === '.ogg'))
+    embedAudio[basename(f, '.ogg')] = 'data:audio/ogg;base64,' + readFileSync(join(adir, f)).toString('base64');
+
 // 폰트 4종 → @font-face (base64 woff2 인라인). 경로·가중치는 설치된 패키지 기준
 const FONTS = [
   ['Galmuri11', 400, 'galmuri/dist/Galmuri11.woff2'],
@@ -36,7 +43,7 @@ let html = readFileSync(join(ROOT, 'src/index.template.html'), 'utf8');
 const safe = (s) => s.replace(/<\/script/gi, '<\\/script');
 html = html
   .replace('/*__CSS__*/', () => fontCss + '\n' + css)
-  .replace('/*__EMBED__*/', () => `window.EMBED=${JSON.stringify(embed)};`)
+  .replace('/*__EMBED__*/', () => `window.EMBED=${JSON.stringify(embed)};window.EMBED_AUDIO=${JSON.stringify(embedAudio)};`)
   .replace('/*__JS__*/', () => safe(js));
 writeFileSync(join(ROOT, 'index.html'), html);
 console.log(`index.html ${(html.length / 1024).toFixed(0)} KB · 이미지 ${Object.keys(embed).length}장`);

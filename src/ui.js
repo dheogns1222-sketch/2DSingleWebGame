@@ -598,6 +598,8 @@ export class UI {
     const st = this.g.settings;
     return `<div class="settings">
       <label>효과음 <input type="range" min="0" max="1" step="0.05" value="${st.volume}" data-set="volume"></label>
+      <label>음악 <input type="range" min="0" max="1" step="0.05" value="${st.musicVol ?? 0.6}" data-set="musicVol"></label>
+      <label>환경음 <input type="range" min="0" max="1" step="0.05" value="${st.ambVol ?? 0.6}" data-set="ambVol"></label>
       <label><input type="checkbox" ${st.shake ? 'checked' : ''} data-set="shake"> 화면 흔들림</label>
       <label><input type="checkbox" ${st.dmgNumbers ? 'checked' : ''} data-set="dmgNumbers"> 피해 숫자 표시</label>
       <label><input type="checkbox" ${st.keyHints ? 'checked' : ''} data-set="keyHints"> 키 안내 표시</label>

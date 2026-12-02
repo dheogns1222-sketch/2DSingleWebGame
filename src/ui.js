@@ -1,7 +1,7 @@
 // DOM UI: HUD · 창(가방/프로필/스킬/도감/설정) · 솥 · 상점 · 대화 · 타이틀
 import { ITEMS, RECIPES, SKILLS, SKILL_TYPES, SKILL_SOURCES, SLOT_KEYS, SLOT_LEVELS, ENEMIES, SHOP, BOSSES, expToNext } from './data.js';
 import { stats, maxSlots } from './state.js';
-import { isKnown } from './sim/recipeHints.js';
+import { isKnown, hintText } from './sim/recipeHints.js';
 import { sfx } from './audio.js';
 import { createToastQueue } from './ui/popupRules.js';
 
@@ -424,8 +424,8 @@ export class UI {
     const pot = [0, 1, 2]
       .map((i) => (this.pot[i] ? `<button class="potslot full" data-unpot="${i}">${icon(this.pot[i])}<small>${esc(ITEMS[this.pot[i]].name)}</small></button>` : '<div class="potslot"><small>비어 있음</small></div>'))
       .join('<span class="plus">+</span>');
-    const hints = RECIPES.filter((r) => isKnown(s, r))
-      .map((r) => `<button class="mini" data-fill="${r.id}" title="재료 자동 채우기">${esc(ITEMS[r.id].name)}</button>`)
+    const hints = RECIPES.filter((r) => isKnown(s, r) || (s.recipes[r.id] || 0) >= 1)
+      .map((r) => `<button class="mini" data-fill="${r.id}" title="재료 자동 채우기">${esc(ITEMS[r.id].name)}${isKnown(s, r) ? '' : ` <small>${esc(hintText(r, s.recipes[r.id]))}</small>`}</button>`)
       .join('');
     return `<div class="cauldron"><div class="pot-row">${pot}<button class="brew" data-brew ${this.pot.length >= 2 ? '' : 'disabled'}>연성!</button></div>
       <p class="dim">재료를 2~3개 골라 솥에 넣으세요. 모르는 조합도 실험할 수 있어요. 실패하면 찌꺼기가 나옵니다.</p>

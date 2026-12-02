@@ -48,7 +48,7 @@ export function installDecor(World) {
     const s = solid ? this.solids.create(cx, by, key) : this.add.image(cx, by, key);
     s.setOrigin(0.5, 1).setDepth(solid ? by - 8 : 2);
     if (solid) {
-      const bw = o.bw || Math.min(s.width - 6, 24), bh = o.bh || 8;
+      const bw = o.bw || Math.min(s.width - 6, 14), bh = Math.min(o.bh || 8, 8); // 1칸 통로를 막지 않게 발치만
       s.body.setSize(bw, bh, false);
       s.body.position.set(cx - bw / 2, by - bh);
       s.body.updateCenter();
@@ -154,13 +154,14 @@ export function installDecor(World) {
       this.anims.create({ key: 'cauldron_s' + st, frames: [0, 1, 2, 3].map((i) => ({ key: 'cauldron_big', frame: 'f' + (st * 4 + i) })), frameRate: 6, repeat: -1 });
     }
     const by = cy + 12;
-    const o = this.solids.create(cx, by, 'cauldron_big', 'f0').setOrigin(0.5, 1).setDepth(by - 8);
-    o.body.setSize(24, 10, false);
-    o.body.position.set(cx - 12, by - 10);
+    const o = this.solids.create(cx, by, 'cauldron_big', 'f0').setOrigin(0.5, 1).setDepth(by - 8).setScale(1.6);
+    o.body.setSize(36, 12, false);
+    o.body.position.set(cx - 18, by - 12);
     o.body.updateCenter();
     o.stage = -1;
     this.cauldronBig = o;
-    this.cauldronSteam = this.textures.exists('amb_firefly') ? this.add.particles(cx, by - 30, 'amb_firefly', {
+    this.pillar = this.add.rectangle(cx, by - 40, 14, 40, 0x9ff5ea).setOrigin(0.5, 1).setBlendMode(Phaser.BlendModes.ADD).setDepth(by + 1).setAlpha(0);
+    this.cauldronSteam = this.textures.exists('amb_firefly') ? this.add.particles(cx, by - 60, 'amb_firefly', {
       lifespan: 1600, frequency: 340, quantity: 1, speedY: { min: -26, max: -14 }, speedX: { min: -6, max: 6 },
       scale: { start: 1, end: 2 }, alpha: { start: 0.55, end: 0 }, tint: 0xd8f5f0,
     }).setDepth(by) : null;
@@ -172,6 +173,9 @@ export function installDecor(World) {
     this.nameLabels = [];
     if (this.cauldronSteam) { this.cauldronSteam.destroy(); this.cauldronSteam = null; }
     this.cauldronBig = null;
+    if (this.pillar) { this.pillar.destroy(); this.pillar = null; }
+    // 파괴된 오브젝트를 겨냥한 트윈 정리
+    for (const t of this.tweens.getTweens()) if (t.targets.some((x) => !x.active)) t.stop();
   };
 
   /** 매 프레임: 솥 단계(story.stage) 반영 + 이름표 페이드(48px 이내) */
@@ -180,6 +184,13 @@ export function installDecor(World) {
     if (c && c.active) {
       const st = Math.min(3, this.state.story?.stage || 0);
       if (c.stage !== st) { c.stage = st; c.play('cauldron_s' + st); }
+      // 빛기둥 오버레이: 단계별 알파·높이 + 은은한 맥동
+      const pl = this.pillar;
+      if (pl) {
+        const A = [0, 0.35, 0.6, 0.9][st], H = [0, 60, 90, 130][st];
+        pl.setSize(14 + st * 3, H).setDisplaySize(14 + st * 3, H || 1).setAlpha(A * (0.8 + 0.2 * Math.sin(this.time.now / 400)) * 0.5);
+        pl.y = c.y - 30;
+      }
     }
     const p = this.player;
     if (!p) return;

@@ -3,6 +3,9 @@ K-뉴딜 NC AI 교육_2D Web game 개인 프로젝트 저장소
 
 견습 연금술사 리나가 말하는 솥 "뭉치"와 함께 마계 3군주를 정화하는 탑다운 액션 RPG. 프로토타입 v0.1.
 
+## 플레이
+- 웹: https://cauldron-apprentice.onrender.com/ (Render Static Site)
+
 ## 실행
 - `index.html` 더블클릭 (모든 코드·이미지가 한 파일에 들어 있음)
 - 수정 후 다시 빌드: `npm install` → `npm run build` (로컬 서버: `npm run dev` → http://localhost:5173)

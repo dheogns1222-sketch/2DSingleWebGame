@@ -1,8 +1,11 @@
 // World 씬 믹스인: enemies
 import Phaser from 'phaser';
-import { ITEMS, ENEMIES, SLOT_LEVELS, MINI_SKILL } from '../data.js';
+import { ITEMS, ENEMIES, SLOT_LEVELS, MINI_SKILL, TILE } from '../data.js';
 import { stats, addItem, gainExp } from '../state.js';
 import { sfx } from '../audio.js';
+import { AI_DEFAULTS, newAI, nextMobState, wanderStep } from '../sim/mobAI.js';
+import { createSpawner, normalizePoints, MIN_PLAYER_DIST } from '../sim/spawner.js';
+import { separationVectors } from '../sim/separation.js';
 
 export const enemiesMethods = {
 
@@ -30,28 +33,91 @@ export const enemiesMethods = {
     return e;
   },
 
+  // 지점 목록(E 문자 + 맵 spawns[] 타일좌표)으로 스포너 생성 + 초기 배치 (맵 진입 시 1회)
+  initSpawner(sx, sy) {
+    const M = this.M;
+    const extra = (M.spawns || []).map((q) => ({ ...q, x: q.x * TILE + TILE / 2, y: q.y * TILE + TILE / 2 }));
+    this.spawnPts = normalizePoints([...this.spawnPts, ...extra]);
+    this.spawner = createSpawner(this.spawnPts, { mapCap: M.cap, elite: M.elite || 0.08 });
+    if (!M.enemies && !M.world) return;
+    const near = (p) => !M.world || Phaser.Math.Distance.Between(p.x, p.y, sx, sy) < 520;
+    for (const o of this.spawner.initial(near)) this.spawnAt(o);
+  },
+
+  // 스포너 명령 1건 실행 — 몹에 소속 지점(sp)·AI 상태를 붙인다
+  spawnAt(o) {
+    const pt = this.spawnPts[o.i];
+    const e = this.spawnEnemy(o.x, o.y, o.type, o.elite);
+    if (e) { e.sp = { i: o.i, x: pt.x, y: pt.y, radius: pt.radius }; e.ai = newAI(); e.wan = { tx: null, ty: null, pause: Math.random() * 2 }; e.sep = { x: 0, y: 0 }; }
+    return e;
+  },
+
   spawnLoop(dt) {
     const M = this.M;
-    if ((!M.enemies && !M.world) || !this.spawnPts.length) return;
+    if ((!M.enemies && !M.world) || !this.spawnPts.length || !this.spawner) return;
     // 보스전 중(깨어난 보스 + 플레이어가 아레나 안)에는 일반 스폰 중지 — 쫄병은 보스 패턴으로만
     if (this.boss?.active && this.boss.awake && this.inArena(this.player.x, this.player.y)) return;
-    this.spawnTimer += dt;
     const pl = this.player;
     if (M.world) for (const e of [...this.enemies.getChildren()]) if (!e.def.mini && Phaser.Math.Distance.Between(e.x, e.y, pl.x, pl.y) > 640) e.destroy();
-    const n = this.enemies.getChildren().filter((e) => !e.isBoss && !e.def.mini).length;
-    if (this.spawnTimer < M.spawnEvery || n >= M.cap) return;
-    this.spawnTimer = 0;
+    // 지점별 생존 목록(최소 간격 계산용) + 전체 활성 수
+    const alive = this.spawnPts.map(() => []);
+    let total = 0;
+    for (const e of this.enemies.getChildren()) {
+      if (!e.active || e.isBoss || e.def.mini) continue;
+      total++;
+      if (e.sp) alive[e.sp.i].push({ x: e.x, y: e.y, elite: !!e.elite });
+    }
     const view = this.cameras.main.worldView;
-    let pts = this.spawnPts.filter((p) => !Phaser.Geom.Rectangle.Contains(view, p.x, p.y));
-    if (M.world) pts = pts.filter((p) => Phaser.Math.Distance.Between(p.x, p.y, pl.x, pl.y) < 420);
-    if (M.world && !pts.length) return;
-    const p = Phaser.Utils.Array.GetRandom(pts.length ? pts : this.spawnPts);
-    const count = Phaser.Math.Between(M.pack?.[0] || 2, M.pack?.[1] || 4);
-    for (let i = 0; i < count; i++) this.spawnEnemy(p.x + Phaser.Math.Between(-20, 20), p.y + Phaser.Math.Between(-20, 20), null, i === 0 && Math.random() < (M.elite || 0.08));
+    // 화면 밖 + 플레이어와 160px 이상(월드 맵은 컬링 거리 안쪽만)
+    const canSpawn = (p) => !Phaser.Geom.Rectangle.Contains(view, p.x, p.y)
+      && Phaser.Math.Distance.Between(p.x, p.y, pl.x, pl.y) >= MIN_PLAYER_DIST
+      && (!M.world || Phaser.Math.Distance.Between(p.x, p.y, pl.x, pl.y) < 600);
+    for (const o of this.spawner.tick(dt, { alive, total, canSpawn })) this.spawnAt(o);
+  },
+
+  // 느낌표 표시 0.35s
+  noticeMark(e) {
+    const t = this.add.text(e.x, e.y - 18, '!', { fontSize: '12px', color: '#ffd166', fontStyle: 'bold', stroke: '#000', strokeThickness: 3 }).setOrigin(0.5).setDepth(900);
+    this.tweens.add({ targets: t, y: t.y - 4, duration: 350, onComplete: () => t.destroy() });
+  },
+
+  // 지점 소속 일반몹 AI: idle 배회 → notice → chase → return. 이동 속도 벡터를 돌려준다
+  mobAI(e, dt, d, ang, spd) {
+    const p = this.player, A = AI_DEFAULTS, sp = e.sp;
+    const aggro = e.def.aggro ?? A.aggro;
+    const homeDist = Phaser.Math.Distance.Between(e.x, e.y, sp.x, sp.y);
+    const n = nextMobState(e.ai, { dist: d, canSee: d < aggro * 1.8, homeDist, aggro, leash: e.def.leash }, dt);
+    if (n.event === 'notice') this.noticeMark(e);
+    e.ai = n;
+    let vx = 0, vy = 0;
+    if (n.state === 'idle') {
+      const t = wanderStep(e.wan, e, sp, sp.radius, dt);
+      if (t) { const a = Math.atan2(t.y - e.y, t.x - e.x); vx = Math.cos(a) * spd * A.wanderSpd; vy = Math.sin(a) * spd * A.wanderSpd; }
+    } else if (n.state === 'return') {
+      const a = Math.atan2(sp.y - e.y, sp.x - e.x); vx = Math.cos(a) * spd; vy = Math.sin(a) * spd;
+      e.hp = Math.min(e.maxHp, e.hp + e.maxHp * A.healRate * dt); // 귀환 중 서서히 회복
+    } else if (n.state === 'chase') {
+      if (e.def.ranged) {
+        const want = d < 70 ? -1 : d > 110 ? 1 : 0;
+        vx = Math.cos(ang) * spd * want; vy = Math.sin(ang) * spd * want;
+        e.shot -= dt;
+        if (e.shot <= 0 && d < 180) { e.shot = 2.2; this.enemyShot(e.x, e.y, ang, 95, e.def.dmg, 'ebullet'); }
+      } else {
+        const wob = e.def.flyer ? Math.sin(this.time.now / 200 + e.x) * 0.6 : 0;
+        vx = Math.cos(ang + wob) * spd; vy = Math.sin(ang + wob) * spd;
+      }
+    }
+    if (n.state === 'chase' || n.state === 'notice') e.setFlipX(p.x < e.x);
+    // notice 는 정지(vx=vy=0)
+    return { x: vx, y: vy };
   },
 
   updateEnemies(dt) {
     const p = this.player;
+    // 분리 조향: 지점 소속 일반몹끼리 겹치지 않게 밀어냄(공간 해시 O(n))
+    const crowd = this.enemies.getChildren().filter((m) => m.active && m.sp && !m.isBoss);
+    const sepV = separationVectors(crowd, 14);
+    crowd.forEach((m, i) => { m.sep = sepV[i]; });
     for (const e of this.enemies.getChildren()) {
       if (!e.active || e.isBoss) continue;
       if (!this.state.seen[e.type] && Phaser.Math.Distance.Between(e.x, e.y, p.x, p.y) < 120) {
@@ -66,6 +132,14 @@ export const enemiesMethods = {
       let spd = e.def.spd * (e.slow > 0 ? 0.45 : 1);
       if (e.hitT > 0) spd *= 0.3;
       const ang = Math.atan2(p.y - e.y, p.x - e.x);
+      if (e.sp && !e.def.mini) { // 신규 AI 경로 (미니보스·보스 소환몹은 아래 기존 로직)
+        const v = this.mobAI(e, dt, d, ang, spd);
+        e.setVelocity(v.x + e.sep.x * 40, v.y + e.sep.y * 40);
+        e.setDepth(e.y);
+        if (e.slow > 0) e.setTint(0x9ee7ff); else if (e.poison > 0) e.setTint(0xd2b4de); else if (e.hitT <= 0) { if (e.eliteTint) e.setTint(e.eliteTint); else e.clearTint(); }
+        if (!e.morphing) { e.phaseT += dt * (e.def.flyer ? 9 : 5); const k = Math.sin(e.phaseT) * 0.07; e.setScale(e.baseScale * (1 + k), e.baseScale * (1 - k)); }
+        continue;
+      }
       if (e.home && Phaser.Math.Distance.Between(e.x, e.y, e.home.x, e.home.y) > 150) { this.physics.moveTo(e, e.home.x, e.home.y, e.def.spd); continue; }
       if (e.def.mini && d < 160) this.ui.bossBar(e.def.name, e.hp / e.maxHp);
       if (d > 260) { e.setVelocity(0, 0); continue; }

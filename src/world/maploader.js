@@ -109,8 +109,8 @@ export const maploaderMethods = {
       this.dark = this.add.image(sx, sy, 'dark_small').setDepth(800);
     }
     this.spawnTimer = 0;
-    // 처음 들어올 때 적 배치
-    if (M.enemies || M.world) for (const p of this.spawnPts) if (!M.world || Phaser.Math.Distance.Between(p.x, p.y, sx, sy) < 520) for (let i = 0; i < 2; i++) this.spawnEnemy(p.x + Phaser.Math.Between(-20, 20), p.y + Phaser.Math.Between(-20, 20));
+    // 처음 들어올 때 지점별 스포너 생성 + 초기 배치
+    this.initSpawner(sx, sy);
     this.ui.setArea(M.name);
     this.ui.setMinimap(grid, true, !!M.world);
     this.setupAmbient();

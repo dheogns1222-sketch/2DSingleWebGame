@@ -15,7 +15,7 @@ export function resolveSkill(id, lv = 1) {
   if (!sk) return null;
   const L = Math.max(1, Math.min(sk.levels.length, lv | 0 || 1));
   const { levels, pal, ...base } = sk;
-  const out = { ...base, id, lv: L, vis: {} };
+  const out = { ...base, id, slv: L, vis: {} };
   for (let i = 0; i < L; i++) {
     Object.assign(out, levels[i]);
     Object.assign(out.vis, VIS_STEPS[i]);

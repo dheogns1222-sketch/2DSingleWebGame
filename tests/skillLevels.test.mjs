@@ -24,9 +24,10 @@ test('해석: 누적 병합·범위 고정·모르는 id', () => {
   assert.equal(resolveSkill('ember', 3).shots, 3);           // 이전 단계 유지
   assert.equal(resolveSkill('ember', 3).vis.scale, 1.25);
   assert.ok(resolveSkill('ember', 3).vis.palette);
-  assert.equal(resolveSkill('ember', 99).lv, 5);
-  assert.equal(resolveSkill('ember', 0).lv, 1);
-  assert.equal(resolveSkill('recall', 5).lv, 1);
+  assert.equal(resolveSkill('ember', 99).slv, 5);
+  assert.equal(resolveSkill('ember', 0).slv, 1);
+  assert.equal(resolveSkill('recall', 5).slv, 1);
+  assert.equal(resolveSkill('meteor', 3).lv, 9);                // 해금 레벨 보존
   assert.equal(resolveSkill('wind', 1), null);
   assert.equal(SKILLS.ember.levels[0].shots, 2);             // 원본 불변
 });

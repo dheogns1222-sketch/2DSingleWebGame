@@ -115,7 +115,7 @@ export const QUESTS = {
     ],
   },
   s4: {
-    id: 's4', kind: 'sub', title: '현상수배', recLv: [4, 10], giver: 'town:0',
+    id: 's4', kind: 'sub', title: '현상수배', recLv: [4, 10], giver: 'town:1',
     desc: '게시판에 붙은 누런 종이 넉 장.',
     offer: ['마을 게시판', '"현상수배: 숲·화산·성당 지구의 큰 놈 넷."', '"잡으면 장로에게. 보상 두둑."'],
     doneSay: ['장로 오르반', '넷 다? 혼자서?', '……게시판 종이는 내가 떼마.'],

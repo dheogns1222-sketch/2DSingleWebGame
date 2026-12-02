@@ -66,7 +66,7 @@ export default {
     ['제단의 쪽지', '"물과 젤, 그리고 날개."', '"찬 것끼리 섞으면 얼음이 된다."'],
   ],
   spawns: [
-    {x: 68, y: 29, types: ['slime', 'bat'], cap: 3},
+    {x: 66, y: 29, types: ['slime', 'bat'], cap: 3},
     {x: 57, y: 26, types: ['slime', 'wolf'], cap: 3},
     {x: 55, y: 15, types: ['toad', 'bat'], cap: 3},
     {x: 45, y: 25, types: ['vine', 'wolf'], cap: 3},

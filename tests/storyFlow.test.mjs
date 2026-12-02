@@ -63,7 +63,7 @@ test('giver 의뢰: after 전에는 없음, 같은 giver는 첫 것 하나만', 
   assert.deepEqual(offersFor(s, { type: 'talk', target: 'merchant' }, QUESTS), []);
   s.quests.done.push('m1', 'm3');
   assert.deepEqual(offersFor(s, { type: 'talk', target: 'merchant' }, QUESTS), ['s3']);
-  assert.deepEqual(offersFor(s, { type: 'read', target: 'town:0' }, QUESTS), ['s4']);
+  assert.deepEqual(offersFor(s, { type: 'read', target: 'town:1' }, QUESTS), ['s4']);
 });
 
 test('nextChunk: 이어진 say는 하나의 대화로, scene/fn에서 끊김', () => {

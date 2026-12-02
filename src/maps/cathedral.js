@@ -66,7 +66,7 @@ export default {
     ['성당 정문 비문', '"빛을 들고 들어오라. 그림자는 빛을 먹지 못한다."'],
   ],
   spawns: [
-    {x: 41, y: 9, types: ['bandit', 'wisp'], cap: 3},
+    {x: 40, y: 13, types: ['bandit', 'wisp'], cap: 3},
     {x: 14, y: 12, types: ['wisp'], cap: 2},
     {x: 24, y: 27, types: ['skeleton', 'ghost'], cap: 3},
     {x: 22, y: 32, types: ['ghost', 'skeleton'], cap: 3},

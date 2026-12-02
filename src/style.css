@@ -90,8 +90,9 @@ body.nohints small, body.nohints .key { display: none; }
 .bar.boss span { background: linear-gradient(90deg, #a61e4d, #e5484d); }
 
 #toasts { position: absolute; left: 14px; top: 110px; display: flex; flex-direction: column; gap: 4px; }
-.toast { background: var(--panel); border-left: 3px solid var(--c); padding: 3px 10px; border-radius: 2px; font-size: 12px; animation: toast 2.6s forwards; }
-@keyframes toast { 0% { opacity: 0; transform: translateX(-8px); } 8%, 80% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+.toast { background: var(--panel); border-left: 3px solid var(--c); padding: 3px 10px; border-radius: 2px; font-size: 12px; animation: toast-in .2s; transition: opacity .25s; }
+.toast.out { opacity: 0; }
+@keyframes toast-in { from { opacity: 0; transform: translateX(-8px); } to { opacity: 1; transform: none; } }
 
 #area-banner { position: absolute; left: 50%; top: 28%; transform: translateX(-50%); font-size: 26px; font-weight: 800; letter-spacing: 2px; text-shadow: 0 2px 8px #000; opacity: 0; }
 #area-banner.show { animation: banner 2.2s; }

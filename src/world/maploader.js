@@ -3,9 +3,7 @@ import Phaser from 'phaser';
 import { TILE, MAPS, THEMES, BOSSES } from '../data.js';
 import { sfx } from '../audio.js';
 import { OBJ, pad } from './constants.js';
-
-// 문자열 → 32비트 해시(FNV-1a)
-const hashStr = (str) => { let h = 2166136261; for (const c of str) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; };
+import { makeTileOf } from './tilepick.js';
 
 export const maploaderMethods = {
 
@@ -52,28 +50,8 @@ export const maploaderMethods = {
     this.mapId = id;
     this.M = M;
     this.grid = grid;
-    // 변형 타일은 (맵 id 해시, x, y)로 결정 — 맵 크기·길이와 무관하게 늘 같은 무늬
-    const seed = hashStr(id);
-    const rnd = (x, y) => (Math.imul(seed ^ Math.imul(x + 1, 73856093) ^ Math.imul(y + 1, 19349663), 2654435761) >>> 0) / 4294967296;
-    const isWall = (c) => c === '#' || c === 'h' || c === 'U';
-    const tileOf = (ch, x, y) => {
-      const r = rnd(x, y);
-      if (ch === '#' || ch === 'h' || ch === 'U') { // U = 건물 앵커: 그림은 Task 5, 지금은 집벽 타일
-        const base = ch === '#' ? th.wall : th.house;
-        // 자연스러운 경계: 아래 칸이 벽이 아니면 앞면(wall), 벽 덩어리 안쪽이면 윗면(wallTop)
-        if (th.wallTop === th.wall) return base;
-        if (ch !== '#') return base;
-        if (isWall(grid[y + 1]?.[x] ?? '#')) return r < 0.2 && th.wallVar != null ? th.wallVar : th.wallTop;
-        return th.wall;
-      }
-      if (ch === '~') return th.hazA;
-      if (ch === ',') return th.pathVar != null && r < 0.2 ? th.pathVar : th.path;
-      if (ch === '*') return th.star;
-      if (ch === '=') return th.bridge;
-      if (ch === '|') return th.fence;
-      for (const [p, t] of th.vars) if (r < p) return t;
-      return th.floor;
-    };
+    // 변형 타일은 (맵 id 해시, x, y)로 결정 — 저주파 노이즈로 덩어리지게 (src/world/tilepick.js)
+    const tileOf = makeTileOf(grid, th, id);
     const data = grid.map((row, y) => [...row].map((ch, x) => tileOf(ch, x, y)));
     this.map = this.make.tilemap({ data, tileWidth: TILE, tileHeight: TILE });
     const ts = this.map.addTilesetImage(th.atlas, th.atlas, TILE, TILE, 0, 0);

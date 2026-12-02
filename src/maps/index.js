@@ -19,10 +19,11 @@ export const MAPS = { town, forest, volcano, cathedral, d1, d2, d3 };
 // 테마 정의. atlas = 타일 텍스처 키.
 // 새 테마(conv): 16칸 고정 인덱스 규약 — 0 바닥 1 바닥A 2 바닥B 3 길 4 길변형 5 벽(앞면) 6 벽윗면 7 벽변형 8 위험A 9 위험B(애니) 10 다리 11 울타리 12 장식바닥 13 절벽 14 풀숲 15 예비
 // 공통 필드: floor path wall(벽 아래가 바닥일 때) wallTop(그 외) wallVar house hazA hazB bridge fence star
-//           vars: [누적확률, 타일][] 바닥 변형 / pathVar·wallVarChance 선택 / solid: 충돌 타일 목록
+//           cluster: [타일, 임계값, 솔트][] 덩어리 바닥 변형(conv) / vars: [누적확률, 타일][] 낱개 변형(legacy) / pathVar·wallVarChance 선택 / solid: 충돌 타일 목록
 const conv = (atlas, o = {}) => ({
   atlas, floor: 0, path: 3, pathVar: 4, wall: 5, wallTop: 6, wallVar: 7, house: 7,
-  hazA: 8, hazB: 9, bridge: 10, fence: 11, star: 12, vars: [[0.1, 1], [0.2, 2], [0.22, 12]],
+  hazA: 8, hazB: 9, bridge: 10, fence: 11, star: 12,
+  cluster: [[1, 0.8, 2], [2, 0.82, 3]], // 바닥 변형 A·B: 저주파 노이즈 임계값(덩어리) — 12(장식)는 '*' 전용
   solid: [5, 6, 7, 8, 9, 11], ...o,
 });
 // 기존 tiles.png(19칸)는 규약 대신 인덱스를 직접 지정 (던전 모습 유지)
@@ -34,7 +35,7 @@ export const THEMES = {
   town:      conv('tiles_town'),
   forest:    conv('tiles_forest'),
   volcano:   conv('tiles_volcano'),
-  cathedral: conv('tiles_cathedral'),
+  cathedral: conv('tiles_cathedral', { cluster: [[1, 0.8, 2], [2, 0.92, 3]] }), // 이끼 바닥(2)은 밝아서 드물게
   cave:   legacy({ floor: 4, path: 4, wall: 5, hazard: 3, house: 5, alt: 14, altChance: 0.02, altStar: 4 }),
   mine:   legacy({ floor: 7, path: 7, wall: 8, hazard: 6, house: 8, alt: 15 }),
   church: legacy({ floor: 9, path: 9, wall: 10, hazard: 3, house: 10, alt: 16 }),

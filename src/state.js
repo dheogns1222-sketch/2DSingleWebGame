@@ -108,7 +108,9 @@ export function migrate(raw) {
     else s[k] = v;
   }
   if (!isObj(raw) || !raw.ver) {
-    for (const [id, lv] of Object.entries(s.recipes)) {
+    // 저장본의 옛 값만 변환(기본값 hp_potion=2는 제외)
+    const old = isObj(raw) && isObj(raw.recipes) ? raw.recipes : {};
+    for (const [id, lv] of Object.entries(old)) {
       if (lv !== 2) continue;
       s.brewed[id] = true;
       const r = RECIPES.find((x) => x.id === id);

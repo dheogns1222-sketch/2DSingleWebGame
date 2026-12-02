@@ -124,3 +124,17 @@ export function rebuildQuests(s, DATA) {
   settle(s, chain[qi], QUESTS, out);
   return out.filter((c) => c.kind === 'reward');
 }
+
+// 불러오기 시 진행 중 퀘스트 전부 재정산: 단계가 삽입돼 인덱스가 밀린 세이브(v2)도 flags 충족 단계는 앞으로 감는다.
+// talk/enter 단계는 flags로 판정 불가라 그대로 남는다. 단계가 안 움직인 퀘스트는 'step' 알림을 내지 않는다.
+export function resettle(s, QUESTS) {
+  const out = [];
+  for (const id of Object.keys(s.quests.active)) {
+    if (!QUESTS[id] || !s.quests.active[id]) continue;
+    const before = s.quests.active[id].step, tmp = [];
+    settle(s, id, QUESTS, tmp);
+    const moved = !s.quests.active[id] || s.quests.active[id].step !== before;
+    out.push(...tmp.filter((c) => moved || c.kind !== 'step'));
+  }
+  return out;
+}

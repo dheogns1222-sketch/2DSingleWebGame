@@ -116,3 +116,29 @@ test('데이터에 없는 저장 퀘스트는 무시', () => {
   assert.equal(trackedLine(s, DATA), null);
   assert.deepEqual(questEvent(s, { type: 'talk', target: 'a' }, DATA), []);
 });
+
+// ── resettle: 단계 삽입 전 v2 세이브 호환 ──
+import { resettle } from '../src/sim/quests.js';
+import { QUESTS as REAL } from '../src/story/quests.js';
+
+test('resettle: m2 step4(옛 인덱스)+boss1+lt1 → 마을 솥 대화 단계로', () => {
+  const s = newState();
+  s.quests.rebuilt = true;
+  s.quests.active.m2 = { step: 4, n: 0 };
+  s.flags.boss1 = 1; s.flags.lt1 = 1;
+  resettle(s, REAL);
+  assert.equal(s.quests.active.m2.step, REAL.m2.steps.length - 1);
+  assert.equal(REAL.m2.steps[s.quests.active.m2.step].goal.type, 'talk');
+});
+
+test('resettle: m4 boss3 처치 → m4 완료 + 보상 + m5 시작(enter 단계 유지)', () => {
+  const s = newState();
+  s.quests.rebuilt = true;
+  s.quests.active.m4 = { step: 4, n: 0 };
+  s.flags.boss3 = 1;
+  const out = resettle(s, REAL);
+  assert.ok(s.quests.done.includes('m4'));
+  assert.ok(out.some((c) => c.kind === 'reward' && c.quest === 'm4'));
+  assert.equal(s.quests.active.m5.step, 0);
+  assert.equal(resettle(s, REAL).filter((c) => c.kind === 'reward').length, 0); // 멱등
+});

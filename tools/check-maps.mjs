@@ -1,8 +1,8 @@
 // 맵 도달 가능성 검사: 시작점에서 모든 출구·포털·상호작용 대상에 갈 수 있는지 (봉인문 G·바위 R은 열린 것으로 간주)
 import { MAPS } from '../src/maps.js';
 
-const WALK = new Set('.,*=PFT123EKHG R'.split('').concat([' ']));
-const TARGET = 'FT123CMBNWHXKoR'; // 닿아야 하는 것(인접 칸 포함)
+const WALK = new Set('.,*=PFT123EKHG RxQ4567egsf'.split(''));
+const TARGET = 'FT123CMBNWHXKoRVQefgs'; // 닿아야 하는 것(인접 칸 포함)
 let fail = 0;
 for (const [id, M] of Object.entries(MAPS)) {
   const w = Math.max(...M.grid.map((r) => r.length));

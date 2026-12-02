@@ -1,5 +1,5 @@
 // DOM UI: HUD · 창(가방/프로필/스킬/도감/설정) · 솥 · 상점 · 대화 · 타이틀
-import { ITEMS, RECIPES, SKILLS, ENEMIES, SHOP, expToNext } from './data.js';
+import { ITEMS, RECIPES, SKILLS, SKILL_TYPES, ENEMIES, SHOP, expToNext } from './data.js';
 import { stats, maxSlots } from './state.js';
 import { sfx } from './audio.js';
 
@@ -8,11 +8,30 @@ const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&l
 const KEYS = ['A', 'S', 'D', 'F'];
 const TABS = [['system', '메뉴', 'Esc'], ['bag', '가방', 'I'], ['profile', '프로필', 'E'], ['skills', '스킬', 'K'], ['codex', '도감', 'B'], ['settings', '설정', '']];
 
+// 아이콘: VARCO 아이콘 텍스처(icon_<id>)를 data URL로 캐시해서 쓴다. 없으면 색 도형으로 대체
+const ICONS = {};
+export function setIconSource(fn) { ICONS.fn = fn; }
+function iconUrl(key) {
+  if (key in ICONS) return ICONS[key];
+  return (ICONS[key] = ICONS.fn ? ICONS.fn(key) : '');
+}
 function icon(id, cls = '') {
   const it = ITEMS[id];
   if (!it) return '';
+  const url = iconUrl('icon_' + id);
+  if (url) return `<img class="ico-img ${cls}" src="${url}" alt="">`;
   const shape = it.kind === 'potion' || it.kind === 'key' ? 'potion' : it.kind === 'equip' ? 'equip' : 'mat';
   return `<span class="ico ${shape} ${cls}" style="--c:${it.color}"></span>`;
+}
+function skillIcon(id, cls = '') {
+  const sk = SKILLS[id];
+  const url = iconUrl('icon_' + id);
+  if (url) return `<img class="sk-img ${cls}" src="${url}" alt="" style="--c:${sk.color}">`;
+  return `<span class="sk ${cls}" style="--c:${sk.color}">${esc(sk.name.slice(0, 2))}</span>`;
+}
+function typeBadge(type) {
+  const t = SKILL_TYPES[type];
+  return t ? `<em class="stype" style="--c:${t.color}" title="${esc(t.desc)}">${t.name}</em>` : '';
 }
 
 export class UI {
@@ -40,7 +59,7 @@ export class UI {
     });
     $('#menu-btns').addEventListener('click', (e) => {
       const b = e.target.closest('[data-open]');
-      if (b) { sfx('ui'); this.toggle(b.dataset.open); }
+      if (b) { sfx('ui'); if (b.dataset.open === 'map') this.g.openMap(); else this.toggle(b.dataset.open); }
     });
     // 스킬 슬롯 드래그 지정
     $('#win').addEventListener('dragstart', (e) => {
@@ -81,7 +100,7 @@ export class UI {
       const pct = sk ? Math.min(1, c / sk.cd) : 0;
       const lowmp = sk && s.mp < sk.mp;
       html += `<div class="slot ${locked ? 'locked' : ''} ${lowmp ? 'lowmp' : ''}" data-slot="${i}" title="${sk ? esc(sk.name + ' — ' + sk.desc) : ''}">
-        ${sk ? `<span class="sk" style="--c:${sk.color}">${esc(sk.name.slice(0, 2))}</span>` : locked ? '<span class="lock">Lv4</span>' : ''}
+        ${sk ? skillIcon(id) : locked ? '<span class="lock">Lv4</span>' : ''}${sk ? `<i class="tdot" style="--c:${SKILL_TYPES[sk.type].color}"></i>` : ''}
         ${pct > 0 ? `<span class="cd" style="--p:${pct}"></span>` : ''}
         <b class="key">${KEYS[i]}</b></div>`;
     }
@@ -171,7 +190,7 @@ export class UI {
     this.render();
   }
   openCauldron() { this.mode = 'cauldron'; this.pot = []; $('#win').classList.add('show'); this.render(); }
-  openShop() { this.mode = 'shop'; this.shopTab = 'buy'; $('#win').classList.add('show'); this.render(); }
+  openShop(list = SHOP, title = '피오나의 물약 가게') { this.mode = 'shop'; this.shopTab = 'buy'; this.shopList = list; this.shopTitle = title; $('#win').classList.add('show'); this.render(); }
   close() {
     if (this.mode === 'cauldron' && this.pot.length) this.pot = [];
     $('#win').classList.remove('show');
@@ -189,7 +208,7 @@ export class UI {
       head = '<h2>연금술 솥 · 뭉치</h2>';
       body = this.cauldronView();
     } else if (this.mode === 'shop') {
-      head = `<h2>피오나의 물약 가게</h2><nav class="tabs"><button class="${this.shopTab === 'buy' ? 'on' : ''}" data-shoptab="buy">사기</button><button class="${this.shopTab === 'sell' ? 'on' : ''}" data-shoptab="sell">팔기</button></nav>`;
+      head = `<h2>${esc(this.shopTitle || '상점')}</h2><nav class="tabs"><button class="${this.shopTab === 'buy' ? 'on' : ''}" data-shoptab="buy">사기</button><button class="${this.shopTab === 'sell' ? 'on' : ''}" data-shoptab="sell">팔기</button></nav>`;
       body = this.shopView();
     }
     $('#win').innerHTML = `<div class="panel"><header>${head}<button class="x" data-close>✕</button></header><div class="body">${body}</div><footer>골드 <b>${s.gold} G</b></footer></div>`;
@@ -244,18 +263,24 @@ export class UI {
         const id = s.slots[i];
         const locked = i >= n;
         return `<div class="aslot ${locked ? 'locked' : ''} ${this.pickSkill ? 'ready' : ''}" data-assign="${locked ? '' : i}">
-          <b>${KEYS[i]}</b>${locked ? '<small>Lv4 해금</small>' : id ? `<span style="color:${SKILLS[id].color}">${esc(SKILLS[id].name)}</span>` : '<small>비어 있음</small>'}</div>`;
+          <b class="k">${KEYS[i]}</b>${locked ? '<small>Lv4 해금</small>' : id ? `${skillIcon(id, 'sm')}<span>${esc(SKILLS[id].name)}</span>` : '<small>비어 있음</small>'}</div>`;
       })
       .join('');
+    const legend = Object.entries(SKILL_TYPES).map(([k, t]) => `<span>${typeBadge(k)} ${esc(t.desc)}</span>`).join('');
     const all = Object.entries(SKILLS)
       .map(([id, sk]) => {
         const has = s.skills.includes(id);
-        return `<div class="card skill ${has ? '' : 'locked'} ${this.pickSkill === id ? 'picked' : ''}" ${has ? `draggable="true" data-skill="${id}"` : ''}>
-          <span class="sk" style="--c:${has ? sk.color : '#444'}">${has ? esc(sk.name.slice(0, 2)) : '?'}</span>
-          <div><b>${has ? esc(sk.name) : '봉인된 마법서'}</b><p>${has ? `${esc(sk.desc)} · 마력 ${sk.mp} · 재사용 ${sk.cd}s` : '군주를 정화하면 페이지를 되찾는다.'}</p></div></div>`;
+        if (!has) return `<div class="scard locked"><div class="sicon"><span class="sk" style="--c:#333">?</span></div><div class="sbody"><b>봉인된 마법서</b><p>군주를 정화하면 페이지를 되찾는다.</p></div></div>`;
+        const stat = [
+          ['마력', sk.mp], ['재사용', sk.cd + '초'], ['위력', '×' + sk.mult],
+          sk.range ? ['사거리', sk.range] : null, sk.radius ? ['범위', '반경 ' + sk.radius] : null, sk.dur ? ['지속', sk.dur + '초'] : null, sk.max ? ['최대 매설', sk.max] : null,
+        ].filter(Boolean).map(([k, v]) => `<span><small>${k}</small>${v}</span>`).join('');
+        return `<div class="scard ${this.pickSkill === id ? 'picked' : ''}" draggable="true" data-skill="${id}">
+          <div class="sicon">${skillIcon(id)}</div>
+          <div class="sbody"><div class="shead"><b>${esc(sk.name)}</b>${typeBadge(sk.type)}</div><p>${esc(sk.desc)}</p><div class="sstat">${stat}</div></div></div>`;
       })
       .join('');
-    return `<p class="dim">스킬을 클릭(또는 끌어서)한 뒤 슬롯을 클릭해 지정하세요.</p><div class="aslots">${slots}</div><div class="grid">${all}</div>`;
+    return `<p class="dim">스킬 카드를 클릭(또는 끌어서)한 뒤 위 슬롯을 클릭해 지정하세요.</p><div class="aslots">${slots}</div><div class="legend">${legend}</div><div class="sgrid">${all}</div>`;
   }
 
   tab_codex() {
@@ -365,7 +390,7 @@ export class UI {
   shopView() {
     const s = this.state;
     if (this.shopTab === 'buy')
-      return `<div class="grid">${SHOP.map((id) => `<div class="card">${icon(id)}<div><b>${esc(ITEMS[id].name)}</b> <i>${ITEMS[id].price} G</i><p>${esc(ITEMS[id].desc)}</p>
+      return `<div class="grid">${(this.shopList || SHOP).map((id) => `<div class="card">${icon(id)}<div><b>${esc(ITEMS[id].name)}</b> <i>${ITEMS[id].price} G</i><p>${esc(ITEMS[id].desc)}</p>
         <button class="mini" data-buy="${id}" ${s.gold >= ITEMS[id].price ? '' : 'disabled'}>사기</button></div></div>`).join('')}</div>`;
     const ids = Object.keys(s.inv).filter((k) => s.inv[k] > 0 && ITEMS[k].kind !== 'key');
     if (!ids.length) return '<p class="empty">팔 물건이 없다.</p>';
@@ -427,7 +452,7 @@ export class UI {
     const el = $('#title');
     el.innerHTML = `<div class="title-box"><h1>솥의 견습생</h1><p class="sub">CAULDRON APPRENTICE</p>
       <button data-t="new">새로 시작</button>${hasSave ? '<button data-t="load">이어하기</button>' : ''}
-      <p class="dim">방향키 이동 · Ctrl 공격 · A S D F 스킬 · Space 대화 · 마우스로 UI</p><p class="tiny">프로토타입 v0.1 · 이펙트 pixelfx (MIT)</p></div>`;
+      <p class="dim">방향키 이동 · Ctrl 공격 · A S D F 스킬 · Space 대화 · 마우스로 UI</p><p class="tiny">v${__VERSION__} · 이펙트 pixelfx (MIT) · 그래픽 VARCO</p></div>`;
     el.classList.add('show');
     el.onclick = (e) => {
       const b = e.target.closest('[data-t]');
@@ -455,30 +480,103 @@ export class UI {
   }
 
   // ---------- 미니맵 ----------
-  setMinimap(grid, show) {
+  setMinimap(grid, show, world = false) {
     const cv = $('#minimap');
     cv.style.display = show ? 'block' : 'none';
-    if (!show) { this.mini = null; return; }
+    this.mini = null;
+    if (!show) return;
     const w = grid[0].length, h = grid.length, k = 3;
-    cv.width = w * k; cv.height = h * k;
     const base = document.createElement('canvas');
-    base.width = cv.width; base.height = cv.height;
+    base.width = w * k; base.height = h * k;
     const c = base.getContext('2d');
+    const col = { '#': '#1d2b1d', h: '#5a3a2a', '~': '#2e86c1', '=': '#a0785a', ',': '#c9a66b', '|': '#6d4c35' };
     for (let y = 0; y < h; y++)
       for (let x = 0; x < w; x++) {
-        const ch = grid[y][x];
-        c.fillStyle = ch === '#' || ch === 'h' ? 'rgba(0,0,0,0)' : ch === '~' ? '#2e86c1aa' : '#ffffff30';
+        c.fillStyle = col[grid[y][x]] || '#4f7f45';
         c.fillRect(x * k, y * k, k, k);
       }
-    this.mini = { base, k, ctx: cv.getContext('2d') };
+    this.mini = { base, k, world, grid, ctx: cv.getContext('2d'), cv };
+    // 큰 월드는 플레이어 주변 창만, 작은 맵은 전체
+    cv.width = world ? 150 : Math.min(150, base.width);
+    cv.height = world ? 100 : Math.round((cv.width / base.width) * base.height);
   }
   drawMinimap(px, py, marks) {
     const m = this.mini;
     if (!m) return;
-    m.ctx.clearRect(0, 0, m.base.width, m.base.height);
-    m.ctx.drawImage(m.base, 0, 0);
-    for (const [x, y, col] of marks) { m.ctx.fillStyle = col; m.ctx.fillRect(x * m.k - 1, y * m.k - 1, 3, 3); }
-    m.ctx.fillStyle = '#2ad4c0';
-    m.ctx.fillRect(px * m.k - 1, py * m.k - 1, 4, 4);
+    const { ctx, cv, base, k } = m;
+    ctx.imageSmoothingEnabled = false;
+    ctx.clearRect(0, 0, cv.width, cv.height);
+    let sx = 0, sy = 0, sw = base.width, sh = base.height, sc = cv.width / base.width;
+    if (m.world) { sc = 1; sw = cv.width; sh = cv.height; sx = Math.max(0, Math.min(base.width - sw, px * k - sw / 2)); sy = Math.max(0, Math.min(base.height - sh, py * k - sh / 2)); }
+    ctx.drawImage(base, sx, sy, sw, sh, 0, 0, cv.width, cv.height);
+    const pt = (x, y) => [(x * k - sx) * sc, (y * k - sy) * sc];
+    for (const [x, y, col, r = 2] of marks) { const [a, b] = pt(x, y); if (a < 0 || b < 0 || a > cv.width || b > cv.height) continue; ctx.fillStyle = col; ctx.fillRect(a - r / 2, b - r / 2, r, r); }
+    const [a, b] = pt(px, py);
+    ctx.fillStyle = '#fff'; ctx.fillRect(a - 2.5, b - 2.5, 5, 5);
+    ctx.fillStyle = '#2ad4c0'; ctx.fillRect(a - 1.5, b - 1.5, 3, 3);
   }
+  setCoords(text) { const el = $('#coords'); if (el && el.textContent !== text) el.textContent = text; }
+
+  /** 전체 지도 (M) */
+  worldMap(name, marks, px, py) {
+    const m = this.mini;
+    if (!m) return;
+    this.mode = 'win';
+    $('#win').classList.add('show');
+    const k = Math.min(6, Math.floor(Math.min(window.innerWidth * 0.8 / (m.base.width / 3), window.innerHeight * 0.62 / (m.base.height / 3))));
+    $('#win').innerHTML = `<div class="panel wide"><header><h2>${esc(name)} 지도</h2><button class="x" data-close>✕</button></header><div class="body mapbody"><canvas id="bigmap"></canvas>
+      <div class="maplegend"><span style="--c:#2ad4c0">나</span><span style="--c:#ff3b3b">보스</span><span style="--c:#ff8a8a">몬스터</span><span style="--c:#c39bd3">출입구</span><span style="--c:#f7dc6f">NPC</span><span style="--c:#f1c40f">보물상자</span><span style="--c:#5dade2">갇힌 사람</span></div></div><footer>M / Esc 닫기</footer></div>`;
+    const cv = $('#bigmap'), sc = k / 3;
+    cv.width = m.base.width * sc; cv.height = m.base.height * sc;
+    const c = cv.getContext('2d');
+    c.imageSmoothingEnabled = false;
+    c.drawImage(m.base, 0, 0, cv.width, cv.height);
+    for (const [x, y, col, r = 2] of marks) { c.fillStyle = col; c.fillRect(x * k - r, y * k - r, r * 2, r * 2); }
+    c.fillStyle = '#fff'; c.fillRect(px * k - 4, py * k - 4, 8, 8);
+    c.fillStyle = '#2ad4c0'; c.fillRect(px * k - 3, py * k - 3, 6, 6);
+  }
+
+  /** 보스 등장 카드 (레터박스) */
+  bossCard(name, sub) {
+    const el = $('#bosscard');
+    if (!name) { el.classList.remove('show'); return; }
+    el.innerHTML = `<div class="lb top"></div><div class="lb bot"></div><div class="bc"><small>${esc(sub || '')}</small><b>${esc(name)}</b></div>`;
+    el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');
+  }
+
+  /** 낚시 미니게임: 찌가 초록 칸에 있을 때 Space */
+  fishing(lake, done) {
+    this.mode = 'fish';
+    const el = $('#fish');
+    const zoneW = lake ? 18 : 24, zone = 15 + Math.random() * (70 - zoneW);
+    el.innerHTML = `<div class="fbox"><b>${lake ? '거울 호수' : '물가'} 낚시</b><div class="fbar"><i class="zone" style="left:${zone}%;width:${zoneW}%"></i><i class="gold" style="left:${zone + zoneW / 2 - 2}%"></i><i class="bob"></i></div><small>Space — 찌가 초록 칸에 왔을 때! (Esc 포기)</small></div>`;
+    el.classList.add('show');
+    const bob = el.querySelector('.bob');
+    let t = 0, dir = 1, pos = 0, raf = 0, finished = false;
+    const speed = lake ? 95 : 70;
+    let last = performance.now();
+    const tick = (now) => {
+      const dt = (now - last) / 1000; last = now; t += dt;
+      pos += dir * speed * dt * (1 + Math.sin(t * 3) * 0.35);
+      if (pos > 100) { pos = 100; dir = -1; } else if (pos < 0) { pos = 0; dir = 1; }
+      bob.style.left = pos + '%';
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    const end = (ok, q) => {
+      if (finished) return;
+      finished = true;
+      cancelAnimationFrame(raf);
+      window.removeEventListener('keydown', key, true);
+      el.classList.remove('show');
+      this.mode = null;
+      done(ok, q);
+    };
+    const key = (e) => {
+      if (e.key === ' ') { e.preventDefault(); e.stopImmediatePropagation(); const ok = pos >= zone && pos <= zone + zoneW; const center = 1 - Math.abs(pos - (zone + zoneW / 2)) / (zoneW / 2); end(ok, ok ? center : 0); }
+      else if (e.key === 'Escape') { e.stopImmediatePropagation(); end(false, 0); }
+    };
+    setTimeout(() => window.addEventListener('keydown', key, true), 150);
+  }
+
 }

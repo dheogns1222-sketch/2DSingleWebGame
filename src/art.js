@@ -286,6 +286,25 @@ function makeObjects(scene) {
     c.fillStyle = '#1a1208'; c.fillRect(3, 8, 10, 3);
     c.fillStyle = '#f1c40f'; c.fillRect(2, 11, 12, 1);
   });
+  // 스킬 설치물
+  canvasTex(scene, 'mine', 12, 12, (c) => {
+    c.fillStyle = '#4a235a'; c.beginPath(); c.arc(6, 7, 5, 0, Math.PI * 2); c.fill();
+    c.fillStyle = '#c39bd3'; c.fillRect(3, 5, 2, 2); c.fillRect(7, 3, 2, 2); c.fillRect(8, 7, 2, 2);
+    c.fillStyle = '#f5eef8'; c.fillRect(5, 1, 2, 2);
+  });
+  canvasTex(scene, 'totem', 14, 18, (c) => {
+    c.fillStyle = '#3b2f29'; c.fillRect(3, 6, 8, 12);
+    c.fillStyle = '#ff5733'; c.fillRect(4, 8, 6, 2); c.fillRect(4, 12, 6, 2);
+    c.fillStyle = '#f39c12'; c.beginPath(); c.moveTo(7, 0); c.lineTo(11, 7); c.lineTo(3, 7); c.fill();
+  });
+  canvasTex(scene, 'brazier', 14, 16, (c) => {
+    c.fillStyle = '#2c3e50'; c.fillRect(2, 8, 10, 6); c.fillRect(4, 14, 2, 2); c.fillRect(8, 14, 2, 2);
+    c.fillStyle = '#7f8c8d'; c.fillRect(1, 7, 12, 2);
+    c.fillStyle = '#ffb347'; c.fillRect(4, 3, 6, 5); c.fillStyle = '#fff3a0'; c.fillRect(6, 4, 2, 3);
+  });
+  // 환경 입자 대체(VARCO 이미지가 없을 때)
+  for (const [k, col] of [['amb_leaf', '#d35400'], ['amb_firefly', '#fff3a0'], ['amb_ember', '#ff8c42'], ['amb_petal', '#f5b7b1']])
+    canvasTex(scene, k, 4, 4, (c) => { c.fillStyle = col; c.fillRect(1, 0, 2, 4); c.fillRect(0, 1, 4, 2); });
   // 투사체·드랍
   canvasTex(scene, 'bolt', 6, 6, (c) => { c.fillStyle = '#9ee7ff'; c.fillRect(1, 1, 4, 4); c.fillStyle = '#fff'; c.fillRect(2, 2, 2, 2); });
   canvasTex(scene, 'ember', 8, 8, (c) => { c.fillStyle = '#e74c3c'; c.fillRect(1, 1, 6, 6); c.fillStyle = '#f39c12'; c.fillRect(2, 2, 4, 4); c.fillStyle = '#fff3a0'; c.fillRect(3, 3, 2, 2); });

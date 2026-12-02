@@ -10,6 +10,7 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const out = await build({
   entryPoints: [join(ROOT, 'src/main.js')],
   bundle: true, minify: true, format: 'iife', write: false, target: 'es2020', legalComments: 'none',
+  define: { __VERSION__: JSON.stringify(JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')).version) },
 });
 const js = out.outputFiles[0].text;
 const css = readFileSync(join(ROOT, 'src/style.css'), 'utf8');

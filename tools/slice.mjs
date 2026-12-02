@@ -23,6 +23,30 @@ const LAYOUT = {
     ['crystal', 16, 16], ['crystal_on', 16, 16], [['flower0', 'flower1', 'flower2'], 16, 16], ['gate', 16, 16],
     [null], [null], [null], [null],
   ],
+  iconsA: [
+    ['icon_ember', 24, 24], ['icon_frost', 24, 24], ['icon_wind', 24, 24], ['icon_spore', 24, 24],
+    ['icon_lava', 24, 24], ['icon_chain', 24, 24], ['icon_herb', 24, 24], ['icon_water', 24, 24],
+    ['icon_slime_gel', 24, 24], ['icon_bat_wing', 24, 24], ['icon_glowshroom', 24, 24], ['icon_ember_dust', 24, 24],
+    ['icon_hard_shell', 24, 24], ['icon_ghost_ess', 24, 24], ['icon_spore_core', 24, 24], ['icon_lava_heart', 24, 24],
+  ],
+  iconsB: [
+    ['icon_shadow_gem', 24, 24], ['icon_sludge', 24, 24], ['icon_hp_potion', 24, 24], ['icon_mp_potion', 24, 24],
+    ['icon_hp_potion2', 24, 24], ['icon_rage_potion', 24, 24], ['icon_light_potion', 24, 24], ['icon_frost_potion', 24, 24],
+    ['icon_moss_robe', 24, 24], ['icon_shell_robe', 24, 24], ['icon_ember_staff', 24, 24], ['icon_spore_staff', 24, 24],
+    ['icon_wing_charm', 24, 24], ['icon_ghost_ring', 24, 24], ['icon_lava_charm', 24, 24], ['icon_fish_trout', 24, 24],
+  ],
+  npc: [
+    ['npc_elder', 16, 20], ['npc_girl', 16, 20], ['npc_smith', 16, 20], ['npc_fisher', 16, 20],
+    ['cage', 16, 18], ['cage_open', 16, 18], ['icon_rod', 24, 24], ['icon_fish_carp', 24, 24],
+    ['icon_fish_silver', 24, 24], ['icon_fish_gold', 24, 24], ['big_tree', 32, 32], ['ruin_pillar', 16, 24],
+    ['well', 16, 20], ['blue_shrooms', 16, 16], ['campfire', 16, 16], ['crack', 16, 16],
+  ],
+  mobs: [
+    ['wolf', 16, 16], ['toad', 16, 16], ['skeleton', 16, 18], ['crab', 16, 16],
+    ['wisp', 16, 16], ['mudgolem', 18, 18], ['vine', 16, 18], ['bandit', 16, 18],
+    ['king_slime', 28, 28], ['alpha_wolf', 24, 24], ['knight', 24, 26], ['mimic', 20, 20],
+    ['amb_leaf', 6, 6], ['amb_firefly', 6, 6], ['amb_ember', 6, 6], ['amb_petal', 6, 6],
+  ],
 };
 const COPIES = { pl_down0: ['pl_down1'], pl_up0: ['pl_up1'], pl_side0: ['pl_side1'] };
 const COLS = 4, ROWS = 4;

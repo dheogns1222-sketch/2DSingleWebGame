@@ -93,7 +93,11 @@ const LAYOUT = {
     ['amb_leaf', 6, 6], ['amb_firefly', 6, 6], ['amb_ember', 6, 6], ['amb_petal', 6, 6],
   ],
 };
-const COPIES = { pl_down0: ['pl_down1'], pl_up0: ['pl_up1'], pl_side0: ['pl_side1'] };
+// Phase 5 보스 시트: 1행 idle×4 / 2행 move×4 / 3행 windup×2 attack×2 / 4행 hurt·enraged·defeat×2
+const bossSheet = (id, sz) => ['idle0', 'idle1', 'idle2', 'idle3', 'move0', 'move1', 'move2', 'move3', 'windup0', 'windup1', 'attack0', 'attack1', 'hurt0', 'enraged0', 'defeat0', 'defeat1']
+  .map((a) => [`boss_${id}_${a}`, sz, sz]);
+for (const [id, sz] of [['lava_knight', 48], ['bell_wraith', 48], ['mimic2', 48], ['distill_final', 64]]) LAYOUT['p5_' + id] = bossSheet(id, sz);
+const COPIES = { boss_lava_knight_idle0: ['boss_lava_knight'], boss_bell_wraith_idle0: ['boss_bell_wraith'], boss_mimic2_idle0: ['boss_mimic2'], boss_distill_final_idle0: ['boss_distill_final'], pl_down0: ['pl_down1'], pl_up0: ['pl_up1'], pl_side0: ['pl_side1'] };
 const COLS = 4, ROWS = 4;
 
 const [file, which] = process.argv.slice(2);

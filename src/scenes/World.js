@@ -94,7 +94,7 @@ export class World extends Phaser.Scene {
         sprites: [{ src: img('cauldron'), x: 50, y: 60, s: 8 }] },
       { bg: tile(0), dur: 5200, lines: ['그리고 지금 — 변방 마을 에버브루.', '마지막 연금술사의 제자 리나에게, 말하는 솥 하나가 남겨졌다.'],
         sprites: [
-          { src: img('pl_down0'), x: 42, y: 62, s: 7, anim: 'bob' },
+          { src: img('pl_down0'), x: 42, y: 62, s: 5, anim: 'bob' },
           { src: img('cauldron'), x: 58, y: 62, s: 6, anim: 'float', delay: 0.6 },
         ] },
     ];
@@ -341,13 +341,13 @@ export class World extends Phaser.Scene {
   bob(o) { this.tweens.add({ targets: o, y: o.y - 1, yoyo: true, repeat: -1, duration: 600, ease: 'Sine.easeInOut' }); }
 
   makePlayer(x, y) {
-    this.pshadow = this.add.image(x, y + 7, 'shadow').setDepth(1);
+    this.pshadow = this.add.image(x, y + 10, 'shadow').setDepth(1);
     const p = this.physics.add.sprite(x, y, 'pl_down0');
     p.body.setSize(8, 6).setOffset(p.width / 2 - 4, p.height - 6);
     p.setCollideWorldBounds(true);
     p.face = 'down';
     p.dir = new Phaser.Math.Vector2(0, 1);
-    p.inv = 0; p.dash = 0; p.atkCd = 0; p.anim = 0;
+    p.inv = 0; p.dash = 0; p.atkCd = 0; p.anim = 0; p.castT = 0; p.hurtT = 0;
     this.player = p;
     this.cameras.main.startFollow(p, true, 0.15, 0.15);
   }
@@ -416,7 +416,7 @@ export class World extends Phaser.Scene {
       this.dark.setTexture(s.buffs.light > 0 ? 'dark_big' : 'dark_small');
       this.dark.setPosition(this.player.x, this.player.y);
     }
-    this.pshadow.setPosition(this.player.x, this.player.y + 7);
+    this.pshadow.setPosition(this.player.x, this.player.y + 10);
     this.ui.hud(this.cool);
     if ((this.mmT = (this.mmT || 0) + dt) > 0.1) {
       this.mmT = 0;
@@ -443,10 +443,15 @@ export class World extends Phaser.Scene {
       p.dir.copy(v);
       p.face = Math.abs(vx) > Math.abs(vy) ? 'side' : vy < 0 ? 'up' : 'down';
       if (vx) p.setFlipX(vx < 0);
-      p.anim += dt * 8;
+      p.anim += dt * 9;
     } else p.anim = 0;
     p.setVelocity(v.x * st.spd, v.y * st.spd);
-    p.setTexture(`pl_${p.face}${Math.floor(p.anim) % 2}`);
+    p.castT = Math.max(0, p.castT - dt);
+    p.hurtT = Math.max(0, p.hurtT - dt);
+    // 우선순위: 피격 > 시전 > 걷기(4프레임) > 대기
+    if (p.hurtT > 0) p.setTexture('pl_hurt0');
+    else if (p.castT > 0) p.setTexture(`pl_cast${p.face}${p.castT > 0.14 ? 0 : 1}`);
+    else p.setTexture(`pl_${p.face}${Math.floor(p.anim) % 4}`);
     p.setDepth(p.y + 4);
     if (p.inv > 0) p.setAlpha(Math.floor(p.inv * 20) % 2 ? 0.4 : 1);
     else p.setAlpha(1);
@@ -470,10 +475,18 @@ export class World extends Phaser.Scene {
     return p.dir.clone();
   }
 
+  /** 시전 방향으로 몸을 돌린다(시전 모션용) */
+  faceToward(d) {
+    const p = this.player;
+    p.face = Math.abs(d.x) > Math.abs(d.y) ? 'side' : d.y < 0 ? 'up' : 'down';
+    if (Math.abs(d.x) > 0.01) p.setFlipX(d.x < 0);
+  }
+
   basicAttack(st) {
     const p = this.player;
     if (p.atkCd > 0 || this.M.safe) return;
     p.atkCd = 0.3;
+    p.castT = 0.22;
     const d = this.aimDir();
     this.shoot('bolt', d, 240, st.atk, 0.9);
     this.morph(p, 1.12, 0.9, 70);
@@ -662,6 +675,7 @@ export class World extends Phaser.Scene {
     }
     s.mp -= sk.mp;
     this.cool[id] = sk.cd;
+    if (id !== 'recall') { p.castT = 0.28; this.faceToward(this.aimDir(sk.range || 160)); }
   }
 
   castChain(t, sk, dmg) {
@@ -961,6 +975,7 @@ export class World extends Phaser.Scene {
     }
     s.hp -= amt;
     p.inv = 0.7;
+    p.hurtT = 0.22;
     this.floatText(p.x, p.y - 6, amt, '#ff6b6b');
     this.shake(90, 0.006);
     sfx('hurt');

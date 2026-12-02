@@ -6,7 +6,7 @@
   "scripts": {
     "build": "node tools/build.mjs",
     "dev": "node tools/build.mjs --serve",
-    "assets": "node tools/slice.mjs assets/varco_raw/sheetA_raw.png sheetA && node tools/slice.mjs assets/varco_raw/sheetB_raw.png sheetB && node tools/walk.mjs"
+    "assets": "node tools/slice.mjs assets/varco_raw/sheetA_raw.png sheetA && node tools/slice.mjs assets/varco_raw/sheetB_raw.png sheetB && node tools/walk.mjs && node tools/tiles.mjs"
   },
   "dependencies": {
     "phaser": "^3.90.0"

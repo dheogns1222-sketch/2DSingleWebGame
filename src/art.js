@@ -165,7 +165,7 @@ function tile(ctx, i, base, dots, opt = {}) {
   }
 }
 
-export const TILE_COUNT = 12;
+export const TILE_COUNT = 13;
 function makeTiles(scene) {
   canvasTex(scene, 'tiles', 16 * TILE_COUNT, 16, (ctx) => {
     tile(ctx, 0, '#5a9e4b', ['#4d8a40', '#6cb35a', '#80c46a']);          // 풀
@@ -180,6 +180,7 @@ function makeTiles(scene) {
     tile(ctx, 9, '#34304a', ['#3e3957', '#2b283d'], { brick: '#29253a' }); // 성당 바닥
     tile(ctx, 10, '#1a1726', ['#241f36', '#120f1b'], { brick: '#0b0a12' }); // 성당 벽
     tile(ctx, 11, '#8d5a3b', ['#a0694a', '#6e432b'], { brick: '#5a3420' }); // 집 벽
+    tile(ctx, 12, '#9a9a9a', ['#b0b0b0', '#7f7f7f'], { brick: '#6e6e6e' }); // 마을 돌길
   });
 }
 

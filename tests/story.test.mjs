@@ -51,12 +51,15 @@ test('퀘스트: id 일치·중복 없음, 목표·nav 유효, 메인 전 단계
     assert.ok(q.title && q.desc && q.recLv?.length === 2, id);
     if (q.next) assert.ok(QUESTS[q.next], `${id}.next`);
     if (q.after) assert.ok(QUESTS[q.after], `${id}.after`);
+    if (q.trigger) assert.ok(targetOk(q.trigger), `${id}.trigger`);
+    if (q.kind === 'sub') assert.ok(q.giver && q.offer && q.reward, `${id} 의뢰인·대사·보상`);
     q.steps.forEach((st, i) => {
       assert.ok(st.text, `${id}[${i}] text`);
       assert.ok(targetOk(st.goal), `${id}[${i}] goal ${JSON.stringify(st.goal)}`);
       if (q.kind === 'main') assert.ok(st.nav, `${id}[${i}] nav 없음`);
       if (st.nav) assert.equal(navOk(st.nav), null, `${id}[${i}] nav ${JSON.stringify(st.nav)}`);
       if (st.scene) assert.ok(SCENES[st.scene], `${id}[${i}] scene`);
+      if (st.hidden) assert.ok(st.hint, `${id}[${i}] hidden인데 hint 없음`);
     });
   }
 });
@@ -111,9 +114,9 @@ function* allLines() {
   for (const q of Object.values(QUESTS)) {
     yield q.title; yield q.desc;
     for (const a of [q.offer, q.doneSay]) if (a) yield* a;
-    for (const st of q.steps) { yield st.text; if (st.say) yield* st.say; }
+    for (const st of q.steps) { yield st.text; if (st.say) yield* st.say; if (st.hint) yield st.hint; }
   }
-  for (const c of Object.values(CLUES)) { yield c.title; yield c.desc; }
+  for (const c of Object.values(CLUES)) { yield c.title; yield c.desc; if (c.say) yield* c.say; }
   for (const shots of Object.values(SCENES)) for (const sh of shots) yield* sh.lines;
   yield ENDING_CHOICE.q; yield* ENDING_CHOICE.lead; for (const o of ENDING_CHOICE.options) yield o.label;
   for (const st of Object.values(NPC_LINES)) for (const a of st) yield* a;
@@ -146,39 +149,49 @@ function world() {
   return { s, DATA, fire };
 }
 
-test('시뮬레이션: M1 → M4 끝까지, 조합이 숨은 단계를 드러낸다', () => {
+// 숨은 단계: 단서 전엔 '?'·nav 없음, 조합 뒤 점등
+function hiddenUntil(s, DATA, collect) {
+  assert.equal(trackedLine(s, DATA).text, '?');
+  assert.equal(navTarget(s, DATA), null);
+  collect();
+  assert.equal(trackedLine(s, DATA).hidden, false);
+  assert.ok(navTarget(s, DATA));
+}
+
+test('시뮬레이션: M1 → M4 끝까지, 길 밖 단서로 숨은 단계가 드러난다', () => {
   const { s, DATA, fire } = world();
   startQuest(s, 'm1', QUESTS);
   const at = (q, i) => assert.equal(s.quests.active[q]?.step, i, `${q} step ${i}`);
   fire('talk', 'cauldron'); fire('brew', 'hp_potion'); fire('talk', 'e');
   at('m2', 0); fire('enter', 'field');
-  at('m2', 1); fire('read', 'field:0');
-  at('m2', 2); assert.ok(navTarget(s, DATA), 'm2 동굴 nav 점등');
+  at('m2', 1); hiddenUntil(s, DATA, () => fire('read', 'field:0'));
   fire('enter', 'd1'); fire('rescue', 'd1'); fire('solve', 'd1'); fire('killBoss', 'boss1'); fire('talk', 'cauldron');
   assert.ok(s.quests.done.includes('m2'));
   at('m3', 0); fire('talk', 's');
-  at('m3', 1); fire('talk', 'rd1');
-  at('m3', 2); assert.equal(trackedLine(s, DATA).hidden, false); assert.ok(navTarget(s, DATA));
+  at('m3', 1); hiddenUntil(s, DATA, () => fire('talk', 'rd1'));
   assert.ok(s.clues.includes('mine_route'));
   fire('enter', 'd2'); fire('rescue', 'd2'); fire('solve', 'd2'); fire('killBoss', 'boss2'); fire('talk', 'cauldron');
-  at('m4', 0); fire('talk', 'rd2');
-  at('m4', 1); fire('read', 'field:4');
-  at('m4', 2); assert.ok(navTarget(s, DATA), 'm4 성당 nav 점등');
+  at('m4', 0); hiddenUntil(s, DATA, () => { fire('talk', 'rd2'); assert.equal(navTarget(s, DATA), null); fire('read', 'field:4'); });
+  assert.ok(s.clues.includes('cathedral_way'));
   fire('enter', 'd3'); fire('rescue', 'd3'); fire('solve', 'd3'); fire('killBoss', 'boss3');
   assert.deepEqual(['m1', 'm2', 'm3', 'm4'].filter((q) => s.quests.done.includes(q)), ['m1', 'm2', 'm3', 'm4']);
-  for (const k of ['reveal_m2_2', 'reveal_m3_2', 'reveal_m4_2']) assert.ok(s.flags[k], k);
+  for (const k of ['reveal_m2_1', 'reveal_m3_1', 'reveal_m4_0']) assert.ok(s.flags[k], k);
 });
 
-test('조합 전에는 숨은 단계 nav 꺼짐 (레아 단서 없이 광산)', () => {
+test('지도 단서는 레아 대신 숲의 비석으로도 (m2 이후)', () => {
   const { s, DATA, fire } = world();
   for (const q of ['m1', 'm2']) s.quests.done.push(q);
   startQuest(s, 'm3', QUESTS);
   fire('talk', 's');
-  s.quests.active.m3.step = 2; // 레아 단계를 건너뛴 상황 가정
-  assert.equal(navTarget(s, DATA), null);
-  assert.equal(trackedLine(s, DATA).text, '?');
-  fire('read', 'field:0'); // 다른 경로의 지도 단서
-  assert.ok(navTarget(s, DATA));
+  hiddenUntil(s, DATA, () => fire('read', 'field:0'));
+});
+
+test('m3 중 토르와 말해도 증언은 m3 뒤에만', () => {
+  const { s, fire } = world();
+  s.quests.done.push('m1', 'm2');
+  startQuest(s, 'm3', QUESTS);
+  fire('talk', 'rd2');
+  assert.ok(!s.clues.includes('thor_testimony'));
 });
 
 test('서브: 양조 의뢰는 첫 양조 기록만으로 자동 완료되지 않는다', () => {

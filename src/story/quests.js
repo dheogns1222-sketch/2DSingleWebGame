@@ -1,9 +1,11 @@
 // 퀘스트(B안 "봉인의 그릇"). 엔진 계약은 src/sim/quests.js 참고.
 // 엔진 밖 필드(월드가 읽음):
 //   step.say    = [화자, ...대사] — 그 단계를 마쳤을 때 띄울 대화
+//   step.hint   = hidden 단계가 아직 안 드러났을 때 추적기에 '??? — hint'로 보일 귀띔
 //   step.scene  = SCENES 키 — 그 단계를 마쳤을 때 재생할 컷 (say보다 먼저)
 //   quest.stage = 완료 시 story.stage 값 (마을 변화)
 //   quest.giver = 의뢰인 키(talk 대상 또는 표지판 'map:idx'), quest.after = 이 퀘스트를 끝내야 의뢰 가능
+//   quest.trigger = {type,target} 이 이벤트(예: 던전 첫 진입)가 오면 giver 대사와 함께 자동 의뢰
 //   quest.offer = 의뢰 수락 대사, quest.doneSay = 완료 대사
 //   reward      = { gold?, exp?, items?: {id: n}, skill?, hints?: [레시피 id] }
 // 좌표 메모: 마을 솥 [16,8]·장로 [6,9]·브론 [3,5]·피오나 [23,4]·어부 [30,14]·미아 [22,16]·레아 [13,17]·토르 [20,17]
@@ -11,6 +13,7 @@ const POT = { map: 'town', tile: [16, 8] };
 
 export const QUESTS = {
   // ───────── 메인 ─────────
+  // 숨은 단계(hidden)는 단서 조합 전까지 '???' + hint만 보인다. 단서는 길 밖(표지판·마을 사람)에서 찾는다.
   m1: {
     id: 'm1', kind: 'main', title: '말하는 솥', recLv: [1, 2], giver: 'cauldron', next: 'm2',
     desc: '스승이 남긴 솥이 말을 걸어 왔다.',
@@ -21,7 +24,7 @@ export const QUESTS = {
       { text: '체력 물약을 끓이자', goal: { type: 'brew', target: 'hp_potion' }, nav: POT,
         say: ['뭉치', '오, 된다! 맛은 별로지만.', '장로 할배한테 보여 줘. 놀랄걸.'] },
       { text: '장로 오르반을 찾아가자', goal: { type: 'talk', target: 'e' }, nav: { map: 'town', tile: [6, 9] },
-        say: ['장로 오르반', '……그 솥, 아직 남아 있었나.', '연금술은 이 마을에서 금지다.', '허나 숲이 썩어 가는 건 사실이지.', '숲의 비석까지만 보고 와라.'] },
+        say: ['장로 오르반', '……그 솥, 아직 남아 있었나.', '연금술은 이 마을에서 금지다.', '허나 숲이 썩어 가는 건 사실이지.', '숲 어딘가 비석이 있다. 거기까지만 봐라.'] },
     ],
   },
   m2: {
@@ -30,33 +33,31 @@ export const QUESTS = {
     reward: { exp: 60, gold: 50 },
     steps: [
       { text: '남쪽 길로 들판에 나가자', goal: { type: 'enter', target: 'field' }, nav: { map: 'town', tile: [17, 20] } },
-      { text: '숲의 비석을 읽자', goal: { type: 'read', target: 'field:0' }, nav: { map: 'field', tile: [42, 9] },
-        say: ['뭉치', '이끼 동굴…… 아는 냄새야.', '싫은 쪽으로.'] },
-      { text: '이끼 동굴로 들어가자', hidden: true, goal: { type: 'enter', target: 'd1' }, nav: { map: 'field', tile: [12, 12] },
-        say: ['뭉치', '공기가 끈적해. 숨 참아.', '안쪽에서 철창 소리 들려.'] },
+      { text: '이끼 동굴로 들어가자', hidden: true, hint: '숲의 비석이 길을 안다던데. (들판 북쪽)',
+        goal: { type: 'enter', target: 'd1' }, nav: { map: 'field', tile: [12, 12] },
+        say: ['뭉치', '공기가 끈적해. 숨 참아.', '안에 있는 거, 원래 내 거야.', '다시 담아야 해. 그래야 숨이 돌아와.'] },
       { text: '갇힌 약초꾼을 구하자', goal: { type: 'rescue', target: 'd1' }, nav: { map: 'd1', tile: [2, 16] } },
       { text: '꽃 세 송이에 불을 밝히자', goal: { type: 'solve', target: 'd1' }, nav: { map: 'd1', find: 'puzzle' } },
       { text: '포자 군주를 쓰러뜨리자', goal: { type: 'killBoss', target: 'boss1' }, nav: { map: 'd1', tile: [35, 17] } },
       { text: '마을로 돌아가 뭉치를 보자', goal: { type: 'talk', target: 'cauldron' }, nav: POT, scene: 'MEMORY_1',
-        say: ['뭉치', '에버렌. 내 주인 이름이야.', '조각 하나 찾았어. 숨.', '나머지도 그놈들 안에 있어.'] },
+        say: ['뭉치', '조각 하나 찾았어. 숨.', '근데 바람에 쇠 타는 냄새가 섞였어.', '광산 쪽이야. 브론한테 물어봐.'] },
     ],
   },
   m3: {
     id: 'm3', kind: 'main', title: '잿불의 심장', recLv: [5, 9], next: 'm4', stage: 2,
-    desc: '광산의 불이 멎지 않는다. 뭉치의 심장도.',
+    desc: '광산 불이 석 달째 꺼지지 않는다.',
     reward: { exp: 150, gold: 100 },
     steps: [
       { text: '대장장이 브론을 찾아가자', goal: { type: 'talk', target: 's' }, nav: { map: 'town', tile: [3, 5] },
-        say: ['대장장이 브론', '광산? 내 일지에 적어 뒀다.', '불이 번진 날, 쇠가 다 녹았지.', '길은 레아가 안다. 약초 캐러 다녔거든.'] },
-      { text: '약초꾼 레아에게 길을 묻자', goal: { type: 'talk', target: 'rd1' }, nav: { map: 'town', tile: [13, 17] },
-        say: ['약초꾼 레아', '광산 뒤쪽에 용암 틈이 있어요.', '거기로 돌면 안 막혀요. 그려 드릴게요.'] },
-      { text: '잿불 광산으로 들어가자', hidden: true, goal: { type: 'enter', target: 'd2' }, nav: { map: 'field', tile: [104, 40] },
-        say: ['뭉치', '뜨거워. 근데 낯설지가 않아.'] },
+        say: ['대장장이 브론', '광산? 내 일지에 적어 뒀다.', '불이 번진 날부터 갱도가 막혔지.', '샛길은 레아가 안다. 약초 캐러 다녔거든.'] },
+      { text: '잿불 광산으로 들어가자', hidden: true, hint: '레아가 광산 샛길을 안다고 했다. (마을)',
+        goal: { type: 'enter', target: 'd2' }, nav: { map: 'field', tile: [104, 40] },
+        say: ['뭉치', '뜨거워. 근데 낯설지가 않아.', '여기 있는 놈도 내 안에 있던 거야.'] },
       { text: '갇힌 광부를 구하자', goal: { type: 'rescue', target: 'd2' }, nav: { map: 'd2', tile: [22, 14] } },
       { text: '달궈진 바위를 얼려 깨자', goal: { type: 'solve', target: 'd2' }, nav: { map: 'd2', find: 'rock' } },
       { text: '용암 골렘을 쓰러뜨리자', goal: { type: 'killBoss', target: 'boss2' }, nav: { map: 'd2', tile: [44, 6] } },
       { text: '마을로 돌아가 뭉치를 보자', goal: { type: 'talk', target: 'cauldron' }, nav: POT, scene: 'MEMORY_2',
-        say: ['뭉치', '심장이 돌아왔는데, 무거워.', '그 그림자가 날 만졌어.', '……이번엔 무서워, 리나.'] },
+        say: ['뭉치', '심장이 돌아왔는데, 무거워.', '토르가 뭘 봤다고 했지? 검은 옷자락.', '……이번엔 무서워, 리나.'] },
     ],
   },
   m4: {
@@ -64,10 +65,8 @@ export const QUESTS = {
     desc: '성당 종은 백 년째 울리지 않는다.',
     reward: { exp: 300 },
     steps: [
-      { text: '광부 토르의 이야기를 듣자', goal: { type: 'talk', target: 'rd2' }, nav: { map: 'town', tile: [20, 17] },
-        say: ['광부 토르', '갇혀 있을 때 봤소. 검은 옷자락.', '성당 쪽으로 가더이다.', '그런데 종은 안 울렸소. 이상하지.'] },
-      { text: '종지기의 쪽지를 찾아 읽자', goal: { type: 'read', target: 'field:4' }, nav: { map: 'field', tile: [92, 57] } },
-      { text: '그림자 성당으로 들어가자', hidden: true, goal: { type: 'enter', target: 'd3' }, nav: { map: 'field', tile: [30, 66] },
+      { text: '그림자 성당으로 들어가자', hidden: true, hint: '토르의 기억, 그리고 종지기의 쪽지. (들판 남동쪽)',
+        goal: { type: 'enter', target: 'd3' }, nav: { map: 'field', tile: [30, 66] },
         say: ['뭉치', '여긴 들어오기 싫어.', '……그래도 가. 내가 같이 있잖아.'] },
       { text: '수도사 엘린을 구하자', goal: { type: 'rescue', target: 'd3' }, nav: { map: 'd3', tile: [10, 10] } },
       { text: '빛 결정 넷을 깨우자', goal: { type: 'solve', target: 'd3' }, nav: { map: 'd3', find: 'puzzle' } },
@@ -75,7 +74,8 @@ export const QUESTS = {
     ],
   },
 
-  // ───────── 서브 (마을 2~3개 → 들판 진입 즈음 2개) ─────────
+  // ───────── 서브 ─────────
+  // 노출: 마을(s5·s1·s3) → 들판(s2·s4·s5 채집) → 이끼 동굴(s6·s1) → 잿불 광산(s7·s8·s1) → 그림자 성당(s9·s10·s1)
   s1: {
     id: 's1', kind: 'sub', title: '장로의 부탁', recLv: [1, 12], giver: 'e', after: 'm1',
     desc: '돌아오지 못한 이웃 셋.',
@@ -114,7 +114,7 @@ export const QUESTS = {
     ],
   },
   s4: {
-    id: 's4', kind: 'sub', title: '현상수배', recLv: [4, 10], giver: 'town:0', after: 'm2',
+    id: 's4', kind: 'sub', title: '현상수배', recLv: [4, 10], giver: 'town:0',
     desc: '게시판에 붙은 누런 종이 넉 장.',
     offer: ['마을 게시판', '"현상수배: 들판의 큰 놈 넷."', '"잡으면 장로에게. 보상 두둑."'],
     doneSay: ['장로 오르반', '넷 다? 혼자서?', '……게시판 종이는 내가 떼마.'],
@@ -138,11 +138,63 @@ export const QUESTS = {
       { text: '미아에게 건네자', goal: { type: 'talk', target: 'g' }, nav: { map: 'town', tile: [22, 16] } },
     ],
   },
+  s6: {
+    id: 's6', kind: 'sub', title: '포자 걷어 내기', recLv: [2, 5], giver: 'cauldron', trigger: { type: 'enter', target: 'd1' },
+    desc: '독버섯이 포자를 뿜어 댄다.',
+    offer: ['뭉치', '저 버섯들, 포자 뿜는 거 보여?', '여섯만 꺾어 줘. 숨 좀 쉬게.'],
+    doneSay: ['뭉치', '훨씬 낫다. 빛버섯은 챙겼지?'],
+    reward: { exp: 40, items: { glowshroom: 2 } },
+    steps: [
+      { text: '독버섯 처치', goal: { type: 'kill', target: 'shroom', count: 6 }, nav: { map: 'd1', find: 'puzzle' } },
+    ],
+  },
+  s7: {
+    id: 's7', kind: 'sub', title: '불꽃 임프 사냥', recLv: [5, 9], giver: 'cauldron', trigger: { type: 'enter', target: 'd2' },
+    desc: '임프들이 갱도 불씨를 퍼뜨린다.',
+    offer: ['뭉치', '저 꼬마 불덩이들이 불을 옮기고 다녀.', '여덟 마리. 불씨 가루는 덤이고.'],
+    doneSay: ['뭉치', '불길이 좀 잦아들었어.'],
+    reward: { exp: 90, items: { ember_dust: 3 } },
+    steps: [
+      { text: '불꽃 임프 처치', goal: { type: 'kill', target: 'imp', count: 8 }, nav: { map: 'd2', tile: [33, 9] } },
+    ],
+  },
+  s8: {
+    id: 's8', kind: 'sub', title: '브론의 껍질', recLv: [5, 9], giver: 's', after: 'm2',
+    desc: '쇳돌 대신 쓸 단단한 껍질이 필요하다.',
+    offer: ['대장장이 브론', '쇳돌이 없으면 껍질이라도 써야지.', '광산 딱정벌레 껍질, 다섯 장.'],
+    doneSay: ['대장장이 브론', '좋아, 단단하군.', '이걸로 네 로브부터 덧대 주마.'],
+    reward: { gold: 80, items: { shell_robe: 1 } },
+    steps: [
+      { text: '단단한 껍질 모으기', goal: { type: 'collect', target: 'hard_shell', count: 5 }, nav: { map: 'd2', tile: [16, 4] } },
+      { text: '브론에게 가져가자', goal: { type: 'talk', target: 's' }, nav: { map: 'town', tile: [3, 5] } },
+    ],
+  },
+  s9: {
+    id: 's9', kind: 'sub', title: '떠도는 유령', recLv: [9, 12], giver: 'cauldron', trigger: { type: 'enter', target: 'd3' },
+    desc: '성당을 맴도는 유령들.',
+    offer: ['뭉치', '저 유령들…… 다 여기 살던 사람들이야.', '보내 주자. 여섯.'],
+    doneSay: ['뭉치', '조용해졌다.', '……고맙다고 하는 것 같았어.'],
+    reward: { exp: 160, items: { ghost_ess: 2 } },
+    steps: [
+      { text: '성당 유령 보내기', goal: { type: 'kill', target: 'ghost', count: 6 }, nav: { map: 'd3', tile: [22, 9] } },
+    ],
+  },
+  s10: {
+    id: 's10', kind: 'sub', title: '피오나의 정수', recLv: [9, 12], giver: 'merchant', after: 'm3',
+    desc: '피오나가 유령 정수를 찾는다.',
+    offer: ['피오나', '유령 정수, 세 병만 구해 줄래?', '왜냐고? 장사 비밀.'],
+    doneSay: ['피오나', '속삭이네. 좋은 물건이야.', '반지 하나 덤으로 줄게.'],
+    reward: { gold: 120, items: { ghost_ring: 1 } },
+    steps: [
+      { text: '유령 정수 모으기', goal: { type: 'collect', target: 'ghost_ess', count: 3 }, nav: { map: 'd3', tile: [22, 9] } },
+      { text: '피오나에게 건네자', goal: { type: 'talk', target: 'merchant' }, nav: { map: 'town', tile: [23, 4] } },
+    ],
+  },
 };
 
 // 단서 조합 → 숨은 단계 드러내기(네비 점등) + 합쳐진 단서
 export const COMBOS = [
-  { need: ['forest_stone'], reveal: { quest: 'm2', step: 2 } },
-  { need: ['smith_journal', 'lava_map'], reveal: { quest: 'm3', step: 2 }, clue: 'mine_route' },
-  { need: ['thor_testimony', 'bell_record'], reveal: { quest: 'm4', step: 2 }, clue: 'cathedral_way' },
+  { need: ['forest_stone'], reveal: { quest: 'm2', step: 1 } },
+  { need: ['smith_journal', 'lava_map'], reveal: { quest: 'm3', step: 1 }, clue: 'mine_route' },
+  { need: ['thor_testimony', 'bell_record'], reveal: { quest: 'm4', step: 0 }, clue: 'cathedral_way' },
 ];

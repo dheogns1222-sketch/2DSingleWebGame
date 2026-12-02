@@ -5,7 +5,7 @@
 
 export const INTRO = [
   { img: 'cine_intro_1', pan: { from: [50, 40, 1.15], to: [50, 55, 1] }, dur: 5200, bgTile: 12,
-    lines: ['백 년 전, 대연금술사 에버렌.', '그의 솥은 마계의 독을 걸러 냈다.'],
+    lines: ['백 년 전, 대연금술사 에버렌.', '그 솥은 마계의 독을 걸러 냈다.'],
     sprites: [{ key: 'npc_elder', x: 40, y: 60, s: 5 }, { key: 'cauldron', x: 58, y: 62, s: 6, anim: 'float' }] },
   { img: 'cine_intro_2', pan: { from: [50, 50, 1], to: [55, 45, 1.2] }, fx: 'red', dur: 5000, bgTile: 6,
     lines: ['어느 밤, 제자가 솥 앞에 섰다.', '걸러 낸 것을 마시려고.'],
@@ -15,7 +15,7 @@ export const INTRO = [
     sprites: [
       { key: 'boss1', x: 26, y: 62, s: 3.2, anim: 'shadow', delay: 0.2 },
       { key: 'boss2', x: 50, y: 64, s: 3.6, anim: 'shadow', delay: 0.8 },
-      { key: 'boss3', x: 74, y: 62, s: 3.2, anim: 'shadow', delay: 1.4 },
+      { key: 'portal', x: 74, y: 60, s: 6, anim: 'shadow', delay: 1.4 }, // 셋째는 형체 없는 연기 (정체는 TRUTH까지 숨김)
     ] },
   { img: 'cine_intro_4', pan: { from: [30, 50, 1.1], to: [70, 50, 1.1] }, fx: 'gray', dur: 5000, bgTile: 0,
     lines: ['백 년 뒤, 변방 마을 에버브루.', '연금술은 금지된 지 오래다.', '결계는 얇아지고, 숲은 썩어 간다.'],
@@ -43,12 +43,12 @@ export const MEMORY_1 = [
 export const MEMORY_2 = [
   { img: 'cine_memory2_1', pan: { from: [50, 50, 1], to: [50, 50, 1.2] }, fx: 'dark', dur: 4600, bgTile: 12,
     lines: ['밤. 공방엔 등불 하나뿐.', '누군가 솥 앞에 서 있다.'],
-    sprites: [{ key: 'boss3', x: 46, y: 60, s: 3, anim: 'shadow' }, { key: 'cauldron', x: 62, y: 64, s: 6 }] },
+    sprites: [{ key: 'pl_up0', x: 46, y: 60, s: 5, anim: 'shadow' }, { key: 'cauldron', x: 62, y: 64, s: 6 }] },
   { img: 'cine_memory2_2', pan: { from: [40, 45, 1.2], to: [50, 45, 1.3] }, who: '그림자', fx: 'dark', dur: 4800, bgTile: 12,
     lines: ['선생님은 왜 버리기만 하세요?', '이 힘이면, 아무도 안 죽어요.'],
-    sprites: [{ key: 'boss3', x: 50, y: 58, s: 4, anim: 'shadow' }] },
+    sprites: [{ key: 'pl_castup0', x: 50, y: 58, s: 6, anim: 'shadow' }] },
   { img: 'cine_memory2_3', pan: { from: [50, 60, 1.3], to: [50, 50, 1] }, who: '뭉치', fx: 'red', dur: 4400, bgTile: 6,
-    lines: ['뜨거워. 안에서 뭐가 깨져.', '얼굴이…… 안 보여.'],
+    lines: ['뜨거워. 안에서 뭐가 깨져.', '걔 손, 따뜻했어. 그래서……', '……몰라. 기억 안 나.'],
     sprites: [{ key: 'cauldron', x: 50, y: 60, s: 8, anim: 'shadow' }] },
 ];
 
@@ -57,10 +57,10 @@ export const TRUTH = [
     lines: ['그 솥 냄새…… 아직 살아 있었나.', '선생님은 끝내 안 오셨지.'],
     sprites: [{ key: 'boss3', x: 50, y: 58, s: 4 }] },
   { img: 'cine_truth_2', pan: { from: [50, 45, 1], to: [50, 42, 1.35] }, fx: 'gray', dur: 4800, bgTile: 10,
-    lines: ['깨진 가면 아래, 앳된 얼굴.', '기억 속 그 실루엣이다.'],
+    lines: ['깨진 가면 아래, 앳된 얼굴.', '백 년을 늙지 못한 얼굴.'],
     sprites: [{ key: 'boss3', x: 50, y: 60, s: 4, anim: 'shadow' }] },
   { img: 'cine_truth_3', pan: { from: [50, 55, 1.1], to: [50, 55, 1.3] }, who: '뭉치', dur: 6000, bgTile: 0,
-    lines: ['그날 밤, 걔를 막을 수 있었어.', '근데 난 그냥 받아 마셨어.', '군주들을 풀어 준 건…… 나야.'],
+    lines: ['걔가 울면서 부탁했어. 열어 달라고.', '그래서 열어 줬어. 셋이 거기로 나갔어.', '군주들을 풀어 준 건…… 나야.'],
     sprites: [{ key: 'cauldron', x: 50, y: 60, s: 8 }] },
 ];
 
@@ -79,7 +79,7 @@ export const ENDING_RESEAL = [
     lines: ['졸려. 이번엔 좀 오래 잘게.', '……깨우면 배고프다고 할 거야.'],
     sprites: [{ key: 'cauldron', x: 50, y: 60, s: 8 }] },
   { img: 'cine_reseal_2', pan: { from: [30, 50, 1.1], to: [60, 50, 1.1] }, dur: 4800, bgTile: 0,
-    lines: ['에버브루에 봄이 왔다.', '광장 한가운데, 식은 솥 하나.'],
+    lines: ['에버브루에 봄이 왔다.', '성당 종이 백 년 만에 울렸다.', '광장 한가운데, 식은 솥 하나.'],
     sprites: [{ key: 'npc_girl', x: 36, y: 64, s: 4, anim: 'bob' }, { key: 'cauldron', x: 56, y: 62, s: 6 }] },
   { img: 'cine_reseal_3', pan: { from: [50, 55, 1], to: [50, 55, 1.2] }, dur: 5200, bgTile: 0,
     lines: ['리나는 매일 아침 솥을 닦는다.', '뚜껑은 늘, 조금 열어 둔다.'],
@@ -94,7 +94,7 @@ export const ENDING_PURIFY = [
     lines: ['야, 손! 손 시커메졌잖아!', '……고마워. 진짜로.'],
     sprites: [{ key: 'cauldron', x: 50, y: 60, s: 8, anim: 'bob' }] },
   { img: 'cine_purify_3', pan: { from: [30, 50, 1.1], to: [60, 50, 1.1] }, dur: 5200, bgTile: 0,
-    lines: ['에버브루에 공방이 다시 열렸다.', '리나는 장갑을 벗지 않는다.', '솥은 여전히 시끄럽다.'],
+    lines: ['성당 종이 다시 울렸다.', '리나는 장갑을 벗지 않는다.', '솥은 여전히 시끄럽다.'],
     sprites: [{ key: 'pl_down0', x: 44, y: 62, s: 5 }, { key: 'cauldron', x: 58, y: 62, s: 6, anim: 'float' }] },
 ];
 
@@ -104,23 +104,23 @@ export const SCENES = { INTRO, MEMORY_1, MEMORY_2, TRUTH, ENDING_RESEAL, ENDING_
 export const CINE_PROMPTS = {
   cine_intro_1: 'old bearded alchemist in a stone workshop, large bronze cauldron glowing teal, purple mist being drawn into it, candlelight',
   cine_intro_2: 'young apprentice silhouette leaning over a cracked cauldron at night, black smoke rising, red glow from inside, forbidden ritual',
-  cine_intro_3: 'cauldron splitting open, three dark shapes escaping: a giant mushroom lord, a lava golem, a hooded shadow priest, red sky',
+  cine_intro_3: 'cauldron splitting open, three dark shapes escaping: a giant mushroom lord, a lava golem, and a shapeless mass of black smoke, red sky',
   cine_intro_4: 'small fantasy village at dusk a century later, wooden fence, faded protective barrier shimmering, rotting forest beyond',
   cine_intro_5: 'young girl apprentice alchemist with satchel standing beside an old dented cauldron in a village square, morning light',
   cine_intro_6: 'close-up of an old cauldron with two faint glowing eyes in the steam, girl leaning in surprised, playful mood',
   cine_memory1_1: 'kind old alchemist face seen through warm steam, white beard, soot-stained sleeves, soft golden memory haze',
   cine_memory1_2: 'old alchemist patting a glowing cauldron fondly in a cozy workshop, shelves of bottles, warm lamplight',
   cine_memory1_3: 'old cauldron alone in a moonlit village square, faint teal glow, quiet nostalgic mood',
-  cine_memory2_1: 'dark workshop at night, single oil lamp, hooded figure standing before a cauldron, long shadow on the wall',
-  cine_memory2_2: 'silhouette of a young apprentice reaching into a cauldron of black liquid, face hidden in shadow, red rim light',
-  cine_memory2_3: 'cauldron interior view, cracks of red light spreading, black smoke swirling, sense of pain and panic',
+  cine_memory2_1: 'dark workshop at night, single oil lamp, slim young apprentice seen from behind before a cauldron, plain work clothes, long shadow on the wall',
+  cine_memory2_2: 'silhouette of a young apprentice in tears pressing both hands on a cauldron, face hidden in shadow, no mask, no robe, red rim light',
+  cine_memory2_3: 'cauldron lid opening from inside, cracks of red light spreading, three streams of black smoke pouring out, small warm handprint on the rim',
   cine_truth_1: 'shadow priest in a ruined dark cathedral kneeling, cracked mask, stopped church bell above, cold purple light',
   cine_truth_2: 'broken mask on the floor, young gaunt face of the priest revealed, tired eyes, dust in a beam of light',
   cine_truth_3: 'girl apprentice kneeling beside the old cauldron in the village square at night, cauldron dim and sorrowful',
   cine_reseal_1: 'cauldron lid slowly closing, steam fading, teal glow dimming, girl hand resting on the lid',
-  cine_reseal_2: 'village square in spring, blossoms, children playing, a cold quiet cauldron in the center',
+  cine_reseal_2: 'village square in spring, blossoms, distant cathedral bell swinging, a cold quiet cauldron in the center',
   cine_reseal_3: 'girl polishing the old cauldron at dawn, lid left slightly open, gentle hopeful mood',
   cine_purify_1: 'girl plunging her hand into a glowing cauldron, black ink-like corruption crawling up her fingers, teal light',
   cine_purify_2: 'cauldron bursting with bright teal light, girl wincing with blackened hand, cauldron looking alarmed and grateful',
-  cine_purify_3: 'reopened alchemy shop in the village, girl wearing a glove at the counter, lively cauldron steaming beside her',
+  cine_purify_3: 'reopened alchemy shop in the village, distant cathedral bell ringing, girl wearing a glove at the counter, lively cauldron steaming beside her',
 };

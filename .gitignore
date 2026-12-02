@@ -1,3 +1,4 @@
 node_modules/
 .claude/settings.local.json
 assets/varco_raw/cine/
+.superpowers/

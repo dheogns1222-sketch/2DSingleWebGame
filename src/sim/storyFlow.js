@@ -51,7 +51,7 @@ export function planStory(changes, DATA) {
     else if (c.kind === 'clue') {
       banners.push(['단서 발견', c.text, 'clue']);
       if (CLUES[c.clue]?.say) beats.push({ say: CLUES[c.clue].say });
-    } else if (c.kind === 'reveal') banners.push(['길이 드러났다', q.steps[c.step].text, 'unlock']);
+    } else if (c.kind === 'reveal') banners.push(['길이 드러났다', q.steps[c.step]?.text ?? q.title, 'unlock']);
   }
   return { beats, banners, rewards, stage };
 }

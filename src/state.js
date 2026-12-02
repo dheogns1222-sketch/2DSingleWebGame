@@ -108,14 +108,15 @@ export function migrate(raw) {
     else s[k] = v;
   }
   if (!isObj(raw) || !raw.ver) {
-    // 저장본의 옛 값만 변환(기본값 hp_potion=2는 제외)
+    // v1 레시피 값: 1=알고 있음(힌트) → 재료 전부 공개, 2=제작함 → brewed도. recipes가 통째로 교체되므로 기본 hp_potion은 보장
     const old = isObj(raw) && isObj(raw.recipes) ? raw.recipes : {};
     for (const [id, lv] of Object.entries(old)) {
-      if (lv !== 2) continue;
-      s.brewed[id] = true;
       const r = RECIPES.find((x) => x.id === id);
+      if (!(lv >= 1)) continue;
       if (r) s.recipes[id] = r.in.length;
+      if (lv === 2) s.brewed[id] = true;
     }
+    s.recipes.hp_potion = Math.max(s.recipes.hp_potion || 0, RECIPES.find((x) => x.id === 'hp_potion').in.length);
   }
   // 퀘스트가 이미 진행 중인 v2 세이브는 rebuild(v1 복원) 대상이 아니다 → 중복 방지
   if (Object.keys(s.quests.active).length || s.quests.done.length) s.quests.rebuilt = true;

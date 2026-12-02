@@ -11,12 +11,19 @@ test('v1 세이브 → v2 마이그레이션', () => {
   assert.equal(s.ver, 2);
   assert.equal(s.brewed.hp_potion, true);
   assert.equal(s.recipes.hp_potion, n('hp_potion'));
-  assert.equal(s.recipes.frost_potion, 1);
+  assert.equal(s.recipes.frost_potion, n('frost_potion')); // v1 1(알고 있음) → 완전 공개
+  assert.equal(s.brewed.frost_potion, undefined);
   assert.equal(s.flags.boss1, true);
   assert.equal(s.inv.gold_x, 1);
   assert.equal(s.inv.herb, undefined); // inv는 저장본 그대로(소모품 부활 방지)
   assert.ok(s.quests.active && Array.isArray(s.quests.done));
   assert.equal(s.kills, 0);
+});
+
+test('v1 세이브에 hp_potion 없어도 기본 공개 보장', () => {
+  const s = migrate({ recipes: { frost_potion: 2 } });
+  assert.equal(s.recipes.hp_potion, n('hp_potion'));
+  assert.equal(s.brewed.frost_potion, true);
 });
 
 test('migrate 멱등', () => {

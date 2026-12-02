@@ -104,9 +104,10 @@ export function satisfiedByFlags(goal, s) {
 
 // v1 세이브: 메인 체인을 flags로 앞으로 감기. s.quests.rebuilt 가 없을 때 1회만.
 // flags로 충족된 가장 뒤 단계(체인 전체 기준)까지는 모두 완료로 본다 (talk/enter 등 판정 불가 단계 포함).
+// 반환: 복원 중 완료된 퀘스트의 보상 Change[] (호출자가 1회 지급 — rebuilt 표식으로 멱등)
 export function rebuildQuests(s, DATA) {
   const { QUESTS } = DATA;
-  if (s.quests.rebuilt) return;
+  if (s.quests.rebuilt) return [];
   s.quests.rebuilt = true;
   const nexts = new Set(Object.values(QUESTS).map((q) => q.next).filter(Boolean));
   let id = Object.keys(QUESTS).find((k) => QUESTS[k].kind === 'main' && !nexts.has(k));
@@ -117,7 +118,9 @@ export function rebuildQuests(s, DATA) {
     if (satisfiedByFlags(st.goal, s)) { qi = i; si = j + 1; }
   }));
   for (let i = 0; i < qi; i++) s.quests.done.push(chain[i]);
-  if (!chain.length) return;
+  if (!chain.length) return [];
   s.quests.active[chain[qi]] = { step: si, n: 0, advanced: true };
-  settle(s, chain[qi], QUESTS, []);
+  const out = [];
+  settle(s, chain[qi], QUESTS, out);
+  return out.filter((c) => c.kind === 'reward');
 }

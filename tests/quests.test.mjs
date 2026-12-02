@@ -92,6 +92,15 @@ test('v1: boss1 처치 + talk/kill 단계 미충족 → 앞 단계 완료로 간
   assert.equal(s.quests.done.length, 2);
 });
 
+test('rebuildQuests: 복원 중 완료된 퀘스트 보상을 반환(1회만)', () => {
+  const s = newState();
+  s.flags.boss1 = 1;
+  const Q = { ...QUESTS, m3: { ...QUESTS.m3, reward: { gold: 5 }, steps: [{ text: '끝', goal: { type: 'killBoss', target: 'boss1' } }] } };
+  const ch = rebuildQuests(s, { QUESTS: Q, COMBOS });
+  assert.ok(ch.some((c) => c.kind === 'reward' && c.quest === 'm3' && c.reward.gold === 5));
+  assert.deepEqual(rebuildQuests(s, { QUESTS: Q, COMBOS }), []); // rebuilt 표식 → 중복 지급 없음
+});
+
 test('sub만 활성이어도 trackedLine/navTarget 동작, 없으면 null', () => {
   const s = newState();
   assert.equal(trackedLine(s, DATA), null);

@@ -36,7 +36,8 @@ export const maploaderMethods = {
     this.boss = null;
     this.arena = null;
     this.cutscene = false;
-    if (this.ambient) { this.ambient.destroy(); this.ambient = null; }
+    for (const em of this.ambients || []) em.destroy();
+    this.ambients = [];
     this.clearDecor();
     for (const t of this.traps?.getChildren() || []) t.area && t.area.destroy();
   },

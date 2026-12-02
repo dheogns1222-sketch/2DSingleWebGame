@@ -17,14 +17,33 @@ const RESCUE = {
   d2: { spot: '5', key: 'npc_smith', name: '광부 토르', reward: ['hard_shell', 3], line: '살았구려! 여기서 검은 옷자락을 봤소.' },
   d3: { spot: '6', key: 'npc_elder', name: '수도사 엘린', reward: ['ghost_ess', 2], line: '종이 다시 울릴까요? 당신이라면, 어쩌면.' },
 };
+// 맵 테마별 분위기 레이어(배열). qty=초당 개수/10, big=드문 포자 퍼프용 크기·수명
+// alpha는 0.6 이하 유지: 적·탄환 가독성 우선
 const AMBIENT = {
-  town: { tex: 'amb_petal', tint: 0xffc0cb, qty: 0.25, gravityY: 6, speedX: [8, 18] },
-  forest: { tex: 'amb_leaf', tint: 0xffffff, qty: 0.35, gravityY: 8, speedX: [10, 24], extra: { tex: 'amb_firefly', tint: 0xfff3a0, qty: 0.2 } },
-  cave: { tex: 'amb_firefly', tint: 0x9be37a, qty: 0.3, gravityY: -4, speedX: [-6, 6] },
-  mine: { tex: 'amb_ember', tint: 0xffa040, qty: 0.5, gravityY: -18, speedX: [-8, 8] },
-  church: { tex: 'amb_firefly', tint: 0xb0a8d0, qty: 0.25, gravityY: -2, speedX: [-4, 4] },
-  volcano: { tex: 'amb_ember', tint: 0xff8c40, qty: 0.45, gravityY: -16, speedX: [-6, 10] },
-  cathedral: { tex: 'amb_firefly', tint: 0xb0a8d0, qty: 0.2, gravityY: -2, speedX: [-4, 4] },
+  town: [{ tex: 'amb_petal', tint: 0xffc0cb, qty: 0.2, gravityY: 6, speedX: [8, 18] }],
+  forest: [
+    { tex: 'amb_leaf', tint: 0xffffff, qty: 0.3, gravityY: 8, speedX: [10, 24] },
+    { tex: 'amb_firefly', tint: 0x9cff7a, qty: 0.2, gravityY: -2, speedX: [-5, 5] },
+    { tex: 'amb_firefly', tint: 0xb6e07a, qty: 0.03, gravityY: -3, speedX: [-3, 3], scale: [2.6, 3.6], alpha: 0.25, life: 3500 }, // 포자 퍼프
+  ],
+  volcano: [
+    { tex: 'amb_ember', tint: 0xff8c40, qty: 0.4, gravityY: -16, speedX: [-6, 10] },
+    { tex: 'amb_leaf', tint: 0x555555, qty: 0.25, gravityY: 12, speedX: [-8, 8], alpha: 0.45 }, // 낙하하는 재
+  ],
+  cathedral: [
+    { tex: 'amb_firefly', tint: 0xcfc8e8, qty: 0.25, gravityY: -1, speedX: [-3, 3], alpha: 0.35 }, // 먼지
+    { tex: 'amb_firefly', tint: 0xb070ff, qty: 0.08, gravityY: -3, speedX: [-8, 8], scale: [1.6, 1.2] }, // 보라 도깨비불
+  ],
+  cave: [{ tex: 'amb_firefly', tint: 0x9be37a, qty: 0.3, gravityY: -4, speedX: [-6, 6] }],
+  mine: [{ tex: 'amb_ember', tint: 0xffa040, qty: 0.5, gravityY: -18, speedX: [-8, 8] }],
+  church: [{ tex: 'amb_firefly', tint: 0xb0a8d0, qty: 0.25, gravityY: -2, speedX: [-4, 4] }],
+};
+// 화면 가장자리 색조(비네트). 없으면 해제
+const VIGNETTE = { volcano: 'rgba(160,30,10,.38)', cathedral: 'rgba(40,70,160,.32)' };
+// 첫 방문 타이틀카드 부제
+const SUBTITLE = {
+  town: '모든 길이 시작되는 곳', forest: '숨이 막히는 곳', volcano: '식지 않는 불의 땅',
+  cathedral: '종이 멈춘 그림자의 거리', cave: '축축한 포자의 둥지', mine: '꺼지지 않는 잿불', church: '마지막 기도가 끊긴 곳',
 };
 
 export function installExtras(World) {
@@ -164,26 +183,31 @@ export function installExtras(World) {
 
   // ---------- 환경 FX ----------
   P.setupAmbient = function () {
-    if (this.ambient) { this.ambient.destroy(); this.ambient = null; }
-    if (this.ambient2) { this.ambient2.destroy(); this.ambient2 = null; }
-    const A = AMBIENT[this.M.theme];
-    if (!A) return;
-    const mk = (cfg) => {
-      if (!this.textures.exists(cfg.tex)) return null;
-      return this.add.particles(0, 0, cfg.tex, {
+    for (const em of this.ambients || []) em.destroy();
+    this.ambients = [];
+    this.ui.setVignette(VIGNETTE[this.M.theme] || '');
+    for (const cfg of AMBIENT[this.M.theme] || []) {
+      if (!this.textures.exists(cfg.tex)) continue;
+      const sc = cfg.scale || [1, 0.6];
+      const a0 = cfg.alpha ?? 0.55;
+      this.ambients.push(this.add.particles(0, 0, cfg.tex, {
         emitZone: { type: 'random', source: new Phaser.Geom.Rectangle(-20, -20, 520, 310) },
-        lifespan: 5000, frequency: 1000 / (cfg.qty * 10), quantity: 1,
+        lifespan: cfg.life || 5000, frequency: 1000 / (cfg.qty * 10), quantity: 1,
         speedX: { min: (cfg.speedX || [-5, 5])[0], max: (cfg.speedX || [-5, 5])[1] }, speedY: { min: -4, max: 4 },
-        gravityY: cfg.gravityY || 0, scale: { start: 1, end: 0.6 }, alpha: { start: 0.9, end: 0 },
+        gravityY: cfg.gravityY || 0, scale: { start: sc[0], end: sc[1] }, alpha: { start: a0, end: 0 },
         rotate: { min: 0, max: 360 }, tint: cfg.tint, blendMode: cfg.tex === 'amb_leaf' || cfg.tex === 'amb_petal' ? 'NORMAL' : 'ADD',
-      }).setDepth(790);
-    };
-    this.ambient = mk(A);
-    if (A.extra) this.ambient2 = mk(A.extra);
+      }).setDepth(790));
+    }
   };
   P.updateAmbient = function () {
     const v = this.cameras.main.worldView;
-    for (const em of [this.ambient, this.ambient2]) if (em) em.setPosition(v.x, v.y);
+    for (const em of this.ambients || []) em.setPosition(v.x, v.y);
+  };
+  /** 지역명 타이틀카드: 첫 방문은 크게+부제, 재방문은 작게 */
+  P.showAreaTitle = function () {
+    const k = 'visited_' + this.mapId, first = !this.state.flags[k];
+    this.state.flags[k] = true;
+    this.ui.setArea(this.M.name, undefined, first ? SUBTITLE[this.M.theme] || '' : null);
   };
 
   // ---------- 좌표·지도 ----------

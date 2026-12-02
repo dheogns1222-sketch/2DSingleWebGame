@@ -126,7 +126,7 @@ export const maploaderMethods = {
     this.spawnTimer = 0;
     // 처음 들어올 때 지점별 스포너 생성 + 초기 배치
     this.initSpawner(sx, sy);
-    this.ui.setArea(M.name);
+    this.showAreaTitle();
     this.ui.setMinimap(grid, true, !!M.world);
     this.setupAmbient();
     this.ui.bossBar(null);

@@ -104,6 +104,10 @@ body.nohints small, body.nohints .key { display: none; }
 
 #area-banner { position: absolute; left: 50%; top: 28%; transform: translateX(-50%); font-size: 26px; font-weight: 800; letter-spacing: 2px; text-shadow: 0 2px 8px #000; opacity: 0; }
 #area-banner.show { animation: banner 2.2s; }
+#vignette { position: absolute; inset: 0; pointer-events: none; }
+#area-banner small { display: block; margin-top: 4px; font-size: 14px; font-weight: 600; letter-spacing: 1px; opacity: .85; }
+#area-banner.first { top: 38%; font-size: 40px; text-align: center; animation-duration: 2.2s; }
+#area-banner.small { top: 64px; font-size: 16px; animation-duration: 1.2s; }
 @keyframes banner { 0% { opacity: 0; } 15%, 70% { opacity: 1; } 100% { opacity: 0; } }
 
 /* ---------- 창 ---------- */

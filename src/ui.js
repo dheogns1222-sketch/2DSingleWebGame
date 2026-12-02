@@ -179,14 +179,21 @@ export class UI {
     document.body.classList.toggle('nohints', !this.g.settings.keyHints);
   }
 
-  setArea(name, objective) {
+  // sub: 문자열이면 첫 방문 큰 카드(부제 포함), null이면 재방문 작은 카드, undefined면 기본
+  setArea(name, objective, sub) {
     $('#area').textContent = name;
     this.setObjective(objective || '');
     const el = $('#area-banner');
     el.textContent = name;
-    el.classList.remove('show');
+    if (sub) { const i = document.createElement('small'); i.textContent = `— ${sub}`; el.append(i); }
+    el.classList.remove('show', 'first', 'small');
     void el.offsetWidth;
-    el.classList.add('show');
+    el.classList.add('show', ...(sub !== undefined ? [sub === null ? 'small' : 'first'] : []));
+  }
+  // 화면 가장자리 색조(비네트). 빈 값이면 해제
+  setVignette(color) {
+    const el = $('#vignette');
+    el.style.background = color ? `radial-gradient(ellipse at center, transparent 55%, ${color} 100%)` : '';
   }
   // 기존 호출부 호환: 제목만 있는 추적기. 빈 값이면 비움
   setObjective(text) {

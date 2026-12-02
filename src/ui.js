@@ -785,8 +785,11 @@ export class UI {
     let seen = 0;
     const w = m.grid[0].length, h = m.grid.length;
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (fogHas(m.fog, x, y)) seen++;
-    const node = (id, label, area, lock) => `<i class="hub${m.id === id ? ' here' : ''}${lock ? ' lock' : ''}" style="grid-area:${area}">${label}${lock ? ' 🔒' : ''}</i>`;
-    const hub = `<div class="maphub">${node('d0', '증류소', '1/2', true)}${node('forest', '포자 숲', '2/1')}${node('town', '마을', '2/2')}${node('volcano', '화산', '2/3')}${node('cathedral', '성당', '3/2')}</div>`;
+    // 던전 안이면 부모 지역을 강조하고 던전 이름을 표시
+    const PARENT = { d1: 'forest', d2: 'volcano', d3: 'cathedral' };
+    const at = PARENT[m.id] || m.id, fl = this.state.flags || {};
+    const node = (id, label, area, lock) => `<i class="hub${at === id ? ' here' : ''}${lock ? ' lock' : ''}" style="grid-area:${area}">${label}${lock ? ' 🔒' : ''}</i>`;
+    const hub = `<div class="maphub"><i class="hub seal" style="grid-area:1/2">봉인 · 미개방</i>${node('forest', '포자 숲', '2/1')}${node('town', '마을', '2/2')}${node('volcano', '화산', '2/3', !fl.boss1)}${node('cathedral', '성당', '3/2', !fl.boss2)}</div>${PARENT[m.id] ? `<small class="dim">현재 위치: ${esc(MAPS[m.id].name)}</small>` : ''}`;
     $('#win').innerHTML = `<div class="panel wide"><header><h2>${esc(name)} 지도 <small>탐험 ${Math.round((seen / (w * h)) * 100)}%</small></h2><button class="x" data-close>✕</button></header><div class="body mapbody">${hub}<canvas id="bigmap" class="mapframe"></canvas>
       <div class="maplegend"><span class="lg" data-g="▲" style="--c:#2ad4c0">나</span><span class="lg" data-g="☠" style="--c:#ff3b3b">보스</span><span class="lg" data-g="■" style="--c:#ff8a8a">몬스터</span><span class="lg" data-g="◆" style="--c:#c39bd3">출입구</span><span class="lg" data-g="●" style="--c:#f7dc6f">NPC</span><span class="lg" data-g="▣" style="--c:#f1c40f">보물상자</span><span class="lg" data-g="⚑" style="--c:#5dade2">갇힌 사람</span><span class="lg" data-g="♨" style="--c:#2ad4c0">솥</span><span class="lg" data-g="★" style="--c:#ffd166">목표</span></div></div><footer>M / Esc 닫기</footer></div>`;
     const cv = $('#bigmap'), sc = k / 3;

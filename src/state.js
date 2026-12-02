@@ -1,5 +1,5 @@
 // 플레이어 상태 · 저장/불러오기
-import { PLAYER_BASE, LEVEL_GAIN, ITEMS, START_SKILLS, expToNext, slotsForLevel } from './data.js';
+import { PLAYER_BASE, RECIPES, LEVEL_GAIN, ITEMS, START_SKILLS, expToNext, slotsForLevel } from './data.js';
 
 const SAVE_KEY = 'cauldron_apprentice_save_v1';
 const SET_KEY = 'cauldron_apprentice_settings_v1';
@@ -19,6 +19,13 @@ export function newState() {
     talk: 0,
     buffs: {},
     playTime: 0,
+    ver: 2,
+    kills: 0,
+    quests: { active: {}, done: [] }, // id → { step, n } (복원은 rebuildQuests)
+    clues: [],
+    story: { stage: 0, memories: [], ending: null },
+    brewed: {},                       // 실제 제작해 본 레시피
+    seenHints: {},
   };
 }
 
@@ -91,11 +98,30 @@ export function save(s) {
 export function hasSave() {
   return !!safeGet(SAVE_KEY);
 }
+/** 세이브 → v2. ver 없으면 v1: 제작함(2) → brewed + 재료 전부 공개. 멱등. */
+export function migrate(raw) {
+  const s = newState();
+  for (const [k, v] of Object.entries(raw || {})) {
+    // equip·flags는 기본값과 깊은 병합. inv는 기본 지급품이 되살아나지 않게 저장본 그대로 사용
+    if ((k === 'equip' || k === 'flags') && v && typeof v === 'object') Object.assign(s[k], v);
+    else s[k] = v;
+  }
+  if (!raw || !raw.ver) {
+    for (const [id, lv] of Object.entries(s.recipes)) {
+      if (lv !== 2) continue;
+      s.brewed[id] = true;
+      const r = RECIPES.find((x) => x.id === id);
+      if (r) s.recipes[id] = r.in.length;
+    }
+  }
+  s.ver = 2;
+  return s;
+}
 export function load() {
   const raw = safeGet(SAVE_KEY);
   if (!raw) return null;
   try {
-    return Object.assign(newState(), JSON.parse(raw));
+    return migrate(JSON.parse(raw));
   } catch {
     return null;
   }

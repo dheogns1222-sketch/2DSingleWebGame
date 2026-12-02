@@ -93,7 +93,7 @@ export function installExtras(World) {
         const gold = 80 * (rescued - paid);
         s.gold += gold; f.rescue_paid = rescued;
         lines.push(`${rescued}명이나 돌아왔군! 마을의 감사를 받게. (${gold} G)`);
-        if (rescued === 3 && !f.rescue_done) { f.rescue_done = true; addItem(s, 'lava_charm'); lines.push('모두 돌아왔어! 옛 연금술사가 남긴 부적을 주지. (용암 부적)'); }
+        if (rescued === 3 && !f.rescue_done) { f.rescue_done = true; addItem(s, 'lava_charm'); this.grantSkill('blessing', '구출 퀘스트'); lines.push('모두 돌아왔어! 옛 연금술사가 남긴 부적과, 마을의 축복 주문을 주지.'); }
       } else if (f.quest_rescue) lines.push(`아직 ${3 - rescued}명이 남아 있네. 던전 곁방의 철창을 살펴보게.`);
       return this.ui.dialog('장로 오르반', lines);
     }

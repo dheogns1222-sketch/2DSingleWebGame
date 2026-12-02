@@ -261,3 +261,15 @@ input[type=range] { accent-color: var(--accent); }
 #fish .gold { position: absolute; top: 0; bottom: 0; width: 4%; background: rgba(241, 196, 15, 0.8); }
 #fish .bob { position: absolute; top: -2px; width: 6px; height: 22px; background: #fff; border-radius: 3px; box-shadow: 0 0 6px #fff; transform: translateX(-50%); }
 #fish small { color: var(--dim); }
+
+/* ---------- v0.4: 6슬롯·귀환·시전 바 ---------- */
+.slot.recall { margin-left: 10px; }
+.ssrc { font-style: normal; font-size: 10px; color: var(--dim); margin-left: auto; white-space: nowrap; }
+.scard.locked .sicon img { filter: grayscale(1) brightness(0.5); }
+#castbar { position: fixed; left: 50%; bottom: 120px; transform: translateX(-50%); width: 180px; text-align: center; display: none; pointer-events: none; }
+#castbar.show { display: block; }
+#castbar small { font-size: 11px; text-shadow: 0 1px 2px #000; }
+#castbar .cb { height: 6px; background: rgba(0,0,0,0.6); border: 1px solid var(--line); border-radius: 3px; overflow: hidden; margin-top: 2px; }
+#castbar .cb i { display: block; height: 100%; width: 0; background: #5dade2; animation: castfill linear forwards; }
+@keyframes castfill { to { width: 100%; } }
+@media (max-width: 900px) { .slot { width: 38px; height: 38px; } .slot .sk-img { width: 30px; height: 30px; } }

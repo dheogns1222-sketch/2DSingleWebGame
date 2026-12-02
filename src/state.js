@@ -11,7 +11,7 @@ export function newState() {
     inv: { herb: 2, water: 2, hp_potion: 1 },
     equip: { staff: null, robe: null, charm: null },
     skills: [...START_SKILLS],
-    slots: ['ember', 'frost', 'wind', null],
+    slots: ['ember', 'frost', 'brazier', null, null, null],
     quick: 'hp_potion',
     recipes: { hp_potion: 1 }, // 0/없음=???, 1=힌트, 2=제작함
     seen: {},                  // 만난 몬스터
@@ -35,6 +35,8 @@ export function stats(s) {
     for (const [k, v] of Object.entries(ITEMS[id].stats || {})) out[k] += v;
   }
   if (s.buffs.rage > 0) out.atk = Math.round(out.atk * 1.5);
+  if (s.buffs.bless > 0) { out.atk = Math.round(out.atk * 1.3); out.def = Math.round(out.def * 1.3); }
+  if (s.buffs.sprint > 0) out.spd = Math.round(out.spd * 1.6);
   return out;
 }
 

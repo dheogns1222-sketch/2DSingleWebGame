@@ -23,6 +23,12 @@ const LAYOUT = {
     ['crystal', 16, 16], ['crystal_on', 16, 16], [['flower0', 'flower1', 'flower2'], 16, 16], ['gate', 16, 16],
     [null], [null], [null], [null],
   ],
+  skillsB: [
+    ['icon_ice_shard', 24, 24], ['icon_heal_mist', 24, 24], ['icon_poison_pool', 24, 24], ['icon_shock_trap', 24, 24],
+    ['icon_mana_shield', 24, 24], ['icon_fire_ring', 24, 24], ['icon_golem', 24, 24], ['icon_meteor', 24, 24],
+    ['icon_time_stop', 24, 24], ['icon_sprint', 24, 24], ['icon_slime_mine', 24, 24], ['icon_spirit', 24, 24],
+    ['icon_gold_bomb', 24, 24], ['icon_rune_circle', 24, 24], ['icon_blessing', 24, 24], ['icon_recall', 24, 24],
+  ],
   iconsA: [
     ['icon_ember', 24, 24], ['icon_frost', 24, 24], ['icon_wind', 24, 24], ['icon_spore', 24, 24],
     ['icon_lava', 24, 24], ['icon_chain', 24, 24], ['icon_herb', 24, 24], ['icon_water', 24, 24],
@@ -61,6 +67,8 @@ const W = info.width, H = info.height;
 for (let i = 0; i < data.length; i += 4) {
   const r = data[i], g = data[i + 1], b = data[i + 2];
   if (r > 170 && b > 170 && r - g > 80 && b - g > 80) data[i + 3] = 0;
+  // 시트에 따라 배경이 진보라로 나오는 경우
+  else if (which === 'skillsB' && r > 100 && b > 110 && g < 70 && Math.abs(r - b) < 70) data[i + 3] = 0;
 }
 const img = sharp(data, { raw: { width: W, height: H, channels: 4 } });
 

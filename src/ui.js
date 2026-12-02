@@ -1,12 +1,12 @@
 // DOM UI: HUD · 창(가방/프로필/스킬/도감/설정) · 솥 · 상점 · 대화 · 타이틀
-import { ITEMS, RECIPES, SKILLS, SKILL_TYPES, ENEMIES, SHOP, expToNext } from './data.js';
+import { ITEMS, RECIPES, SKILLS, SKILL_TYPES, SKILL_SOURCES, SLOT_KEYS, SLOT_LEVELS, ENEMIES, SHOP, BOSSES, expToNext } from './data.js';
 import { stats, maxSlots } from './state.js';
 import { sfx } from './audio.js';
 
 const $ = (sel) => document.querySelector(sel);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const KEYS = ['A', 'S', 'D', 'F'];
-const TABS = [['system', '메뉴', 'Esc'], ['bag', '가방', 'I'], ['profile', '프로필', 'E'], ['skills', '스킬', 'K'], ['codex', '도감', 'B'], ['settings', '설정', '']];
+const KEYS = SLOT_KEYS;
+const TABS = [['system', '메뉴', 'Esc'], ['bag', '가방', 'I'], ['profile', '프로필', 'E'], ['skills', '스킬', 'K'], ['codex', '도감', 'U'], ['settings', '설정', '']];
 
 // 아이콘: VARCO 아이콘 텍스처(icon_<id>)를 data URL로 캐시해서 쓴다. 없으면 색 도형으로 대체
 const ICONS = {};
@@ -92,7 +92,7 @@ export class UI {
     $('#gold').textContent = `${s.gold} G`;
     const n = maxSlots(s);
     let html = '';
-    for (let i = 0; i < 4; i++) {
+    for (let i = 0; i < 6; i++) {
       const id = s.slots[i];
       const locked = i >= n;
       const sk = id && SKILLS[id];
@@ -100,16 +100,19 @@ export class UI {
       const pct = sk ? Math.min(1, c / sk.cd) : 0;
       const lowmp = sk && s.mp < sk.mp;
       html += `<div class="slot ${locked ? 'locked' : ''} ${lowmp ? 'lowmp' : ''}" data-slot="${i}" title="${sk ? esc(sk.name + ' — ' + sk.desc) : ''}">
-        ${sk ? skillIcon(id) : locked ? '<span class="lock">Lv4</span>' : ''}${sk ? `<i class="tdot" style="--c:${SKILL_TYPES[sk.type].color}"></i>` : ''}
+        ${sk ? skillIcon(id) : locked ? `<span class="lock">Lv${SLOT_LEVELS[i]}</span>` : ''}${sk ? `<i class="tdot" style="--c:${SKILL_TYPES[sk.type].color}"></i>` : ''}
         ${pct > 0 ? `<span class="cd" style="--p:${pct}"></span>` : ''}
         <b class="key">${KEYS[i]}</b></div>`;
     }
+    const rc = cool.recall || 0;
+    html += `<div class="slot recall" title="마을 귀환 (B)">${skillIcon('recall')}${rc > 0 ? `<span class="cd" style="--p:${Math.min(1, rc / SKILLS.recall.cd)}"></span>` : ''}<b class="key">B</b></div>`;
     const q = s.quick;
     const qn = q ? s.inv[q] || 0 : 0;
     html += `<div class="slot quick ${qn ? '' : 'empty'}" title="퀵 물약 (Del)">${q ? icon(q) : ''}<i class="cnt">${qn || ''}</i><b class="key">Del</b></div>`;
     $('#slots').innerHTML = html;
     const bf = [];
     if (s.buffs.rage > 0) bf.push(`<span class="buff" style="--c:#ff8c00">분노 ${Math.ceil(s.buffs.rage)}s</span>`);
+    for (const [k, n, c] of [['shield', `방패 ${s.shieldHp || 0}`, '#5dade2'], ['sprint', '질주', '#d5dbdb'], ['bless', '축복', '#f9e79f']]) if (s.buffs[k] > 0) bf.push(`<span class="buff" style="--c:${c}">${n} ${Math.ceil(s.buffs[k])}s</span>`);
     if (s.buffs.light > 0) bf.push(`<span class="buff" style="--c:#fff3a0">빛 ${Math.ceil(s.buffs.light)}s</span>`);
     $('#buffs').innerHTML = bf.join('');
     document.body.classList.toggle('nohints', !this.g.settings.keyHints);
@@ -258,29 +261,34 @@ export class UI {
   tab_skills() {
     const s = this.state;
     const n = maxSlots(s);
-    const slots = [0, 1, 2, 3]
+    const slots = [0, 1, 2, 3, 4, 5]
       .map((i) => {
         const id = s.slots[i];
         const locked = i >= n;
         return `<div class="aslot ${locked ? 'locked' : ''} ${this.pickSkill ? 'ready' : ''}" data-assign="${locked ? '' : i}">
-          <b class="k">${KEYS[i]}</b>${locked ? '<small>Lv4 해금</small>' : id ? `${skillIcon(id, 'sm')}<span>${esc(SKILLS[id].name)}</span>` : '<small>비어 있음</small>'}</div>`;
+          <b class="k">${KEYS[i]}</b>${locked ? `<small>Lv${SLOT_LEVELS[i]} 해금</small>` : id ? `${skillIcon(id, 'sm')}<span>${esc(SKILLS[id].name)}</span>` : '<small>비어 있음</small>'}</div>`;
       })
       .join('');
     const legend = Object.entries(SKILL_TYPES).map(([k, t]) => `<span>${typeBadge(k)} ${esc(t.desc)}</span>`).join('');
     const all = Object.entries(SKILLS)
       .map(([id, sk]) => {
         const has = s.skills.includes(id);
-        if (!has) return `<div class="scard locked"><div class="sicon"><span class="sk" style="--c:#333">?</span></div><div class="sbody"><b>봉인된 마법서</b><p>군주를 정화하면 페이지를 되찾는다.</p></div></div>`;
+        if (id === 'recall') return '';
+        if (!has) {
+          const how = sk.src === 'level' ? `Lv.${sk.lv} 달성 시 해금` : sk.src === 'boss' ? `${BOSSES[sk.from].name} 정화 시 획득` : sk.src === 'mini' ? `필드 보스 ${ENEMIES[sk.from].name} 처치 시 획득` : sk.src === 'secret' ? '어딘가 숨겨진 방의 보물' : '마을 사람 셋을 모두 구하면';
+          return `<div class="scard locked"><div class="sicon">${skillIcon(id)}</div><div class="sbody"><div class="shead"><b>${esc(sk.name)}</b>${typeBadge(sk.type)}<em class="ssrc">${SKILL_SOURCES[sk.src]}</em></div><p>🔒 ${how}</p></div></div>`;
+        }
         const stat = [
           ['마력', sk.mp], ['재사용', sk.cd + '초'], ['위력', '×' + sk.mult],
           sk.range ? ['사거리', sk.range] : null, sk.radius ? ['범위', '반경 ' + sk.radius] : null, sk.dur ? ['지속', sk.dur + '초'] : null, sk.max ? ['최대 매설', sk.max] : null,
         ].filter(Boolean).map(([k, v]) => `<span><small>${k}</small>${v}</span>`).join('');
         return `<div class="scard ${this.pickSkill === id ? 'picked' : ''}" draggable="true" data-skill="${id}">
           <div class="sicon">${skillIcon(id)}</div>
-          <div class="sbody"><div class="shead"><b>${esc(sk.name)}</b>${typeBadge(sk.type)}</div><p>${esc(sk.desc)}</p><div class="sstat">${stat}</div></div></div>`;
+          <div class="sbody"><div class="shead"><b>${esc(sk.name)}</b>${typeBadge(sk.type)}<em class="ssrc">${SKILL_SOURCES[sk.src]}</em></div><p>${esc(sk.desc)}</p><div class="sstat">${stat}</div></div></div>`;
       })
       .join('');
-    return `<p class="dim">스킬 카드를 클릭(또는 끌어서)한 뒤 위 슬롯을 클릭해 지정하세요.</p><div class="aslots">${slots}</div><div class="legend">${legend}</div><div class="sgrid">${all}</div>`;
+    const owned = s.skills.filter((x) => x !== 'recall').length, total = Object.keys(SKILLS).length - 1;
+    return `<p class="dim">보유 마법 ${owned} / ${total} (+ 마을 귀환 B) · 카드를 클릭(또는 끌어서)한 뒤 위 슬롯을 클릭해 지정하세요.</p><div class="aslots">${slots}</div><div class="legend">${legend}</div><div class="sgrid">${all}</div>`;
   }
 
   tab_codex() {
@@ -360,7 +368,7 @@ export class UI {
       <label><input type="checkbox" ${st.dmgNumbers ? 'checked' : ''} data-set="dmgNumbers"> 피해 숫자 표시</label>
       <label><input type="checkbox" ${st.keyHints ? 'checked' : ''} data-set="keyHints"> 키 안내 표시</label>
       <div class="row"><button data-act="save">지금 저장</button><button data-act="title">타이틀로</button></div>
-      <p class="dim">조작(메이플식): 방향키 이동 · Ctrl 공격 · A/S/D/F 스킬 · Del 물약 · Space 대화/상호작용 · I 가방 · E 장비·프로필 · K 스킬 · B 도감 · Esc 메뉴. 출입구는 밟으면 이동</p>
+      <p class="dim">조작(메이플식): 방향키 이동 · Ctrl 공격 · A/S/D/F/G/H 스킬 · Del 물약 · Space 대화/상호작용 · I 가방 · E 장비·프로필 · K 스킬 · U 도감 · B 마을 귀환 · M 지도 · Esc 메뉴. 출입구는 밟으면 이동</p>
       <p class="dim">설정과 진행은 이 브라우저에 자동 저장됩니다 (지역 이동·연성·보스 처치·침대).</p></div>`;
   }
 
@@ -452,7 +460,7 @@ export class UI {
     const el = $('#title');
     el.innerHTML = `<div class="title-box"><h1>솥의 견습생</h1><p class="sub">CAULDRON APPRENTICE</p>
       <button data-t="new">새로 시작</button>${hasSave ? '<button data-t="load">이어하기</button>' : ''}
-      <p class="dim">방향키 이동 · Ctrl 공격 · A S D F 스킬 · Space 대화 · 마우스로 UI</p><p class="tiny">v${__VERSION__} · 이펙트 pixelfx (MIT) · 그래픽 VARCO</p></div>`;
+      <p class="dim">방향키 이동 · Ctrl 공격 · A~H 스킬 · B 마을 귀환 · Space 대화 · 마우스로 UI</p><p class="tiny">v${__VERSION__} · 이펙트 pixelfx (MIT) · 그래픽 VARCO</p></div>`;
     el.classList.add('show');
     el.onclick = (e) => {
       const b = e.target.closest('[data-t]');
@@ -514,6 +522,12 @@ export class UI {
     const [a, b] = pt(px, py);
     ctx.fillStyle = '#fff'; ctx.fillRect(a - 2.5, b - 2.5, 5, 5);
     ctx.fillStyle = '#2ad4c0'; ctx.fillRect(a - 1.5, b - 1.5, 3, 3);
+  }
+  castBar(name, dur) {
+    const el = $('#castbar');
+    if (!name) { el.classList.remove('show'); return; }
+    el.innerHTML = `<small>${esc(name)}</small><div class="cb"><i style="animation-duration:${dur}s"></i></div>`;
+    el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');
   }
   setCoords(text) { const el = $('#coords'); if (el && el.textContent !== text) el.textContent = text; }
 

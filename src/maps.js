@@ -129,7 +129,7 @@ export const MAPS = {
 export const THEMES = {
   town:   { floor: 0, path: 12, wall: 2, hazard: 3, house: 11, alt: 13 },
   field:  { floor: 0, path: 1, wall: 2, hazard: 3, house: 11, alt: 13 },
-  cave:   { floor: 4, path: 4, wall: 5, hazard: 3, house: 5, alt: 14 },
+  cave:   { floor: 4, path: 4, wall: 5, hazard: 3, house: 5, alt: 14, altChance: 0.02, altStar: 4 },
   mine:   { floor: 7, path: 7, wall: 8, hazard: 6, house: 8, alt: 15 },
   church: { floor: 9, path: 9, wall: 10, hazard: 3, house: 10, alt: 16 },
 };

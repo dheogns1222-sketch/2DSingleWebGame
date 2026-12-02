@@ -1,4 +1,5 @@
 // DOM UI: HUD · 창(가방/프로필/스킬/도감/설정) · 솥 · 상점 · 대화 · 타이틀
+import { ENDINGS } from './story/scenes.js';
 import { ITEMS, RECIPES, SKILLS, SKILL_TYPES, SKILL_SOURCES, SLOT_KEYS, SLOT_LEVELS, ENEMIES, SHOP, BOSSES, expToNext } from './data.js';
 import { stats, maxSlots } from './state.js';
 import { isKnown, hintText } from './sim/recipeHints.js';
@@ -16,7 +17,6 @@ const ICONS = {};
 const PORTRAITS = {};
 const reduced = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 // 초상화: fn(who, face) → dataURL|null. null이면 이름 이니셜 배지
-import { ENDINGS } from './story/scenes.js';
 export function setPortraitSource(fn) { PORTRAITS.fn = fn; }
 export function setIconSource(fn) { ICONS.fn = fn; }
 function iconUrl(key) {
@@ -479,10 +479,11 @@ export class UI {
     const next = () => {
       if (i >= shots.length) return finish();
       const sh = shots[i++], dur = sh.dur || 4200;
-      const spr = (sh.sprites || []).map((p) => `<img class="spr ${p.anim || ''}" src="${p.src}" style="left:${p.x}%;top:${p.y}%;--s:${p.s || 6};animation-delay:${p.delay || 0}s">`).join('');
+      const uri = sh.img && window.EMBED && window.EMBED[sh.img];
+      // 일러스트가 있으면 대체 스프라이트는 숨긴다
+      const spr = (uri ? [] : sh.sprites || []).map((p) => `<img class="spr ${p.anim || ''}" src="${p.src}" style="left:${p.x}%;top:${p.y}%;--s:${p.s || 6};animation-delay:${p.delay || 0}s">`).join('');
       const who = sh.who ? `<span class="who">${esc(sh.who)}</span>` : '';
       const lines = (sh.lines || []).map((t, k) => `<p style="animation-delay:${0.4 + k * 1.1}s">${esc(t)}</p>`).join('');
-      const uri = sh.img && window.EMBED && window.EMBED[sh.img];
       const bg = uri ? `<div class="kb" style="background-image:url(${uri})"></div>` : '';
       el.innerHTML = `<div class="shot ${sh.fx || ''}" style="${!uri && sh.bg ? `--bg:url(${sh.bg})` : ''}">${bg}${spr}<div class="cap">${who}${lines}</div></div>
         <div class="bars"></div><div class="skip">Space 다음 · Esc 건너뛰기</div>`;

@@ -30,13 +30,15 @@ export class FxLayer {
     this.list = [];
     this.dirty = false;
   }
+  // opts.follow: 따라갈 대상(x, y 보유). 이펙트 전체를 대상이 움직인 만큼 옮겨 그린다.
   spawn(name, x, y, opts = {}) {
     const mod = MODS[name];
     if (!mod) return;
     if (this.list.length >= MAX) this.list.shift();
+    const { follow, ...rest } = opts;
     try {
-      const fx = createFx(mod, { x: Math.round(x), y: Math.round(y), seed: (Math.random() * 1e6) | 0, ...opts });
-      this.list.push({ fx, speed: SPEED[name] || 1 });
+      const fx = createFx(mod, { x: Math.round(x), y: Math.round(y), seed: (Math.random() * 1e6) | 0, ...rest });
+      this.list.push({ fx, speed: SPEED[name] || 1, follow, fx0: follow ? follow.x : 0, fy0: follow ? follow.y : 0 });
     } catch (e) {
       console.warn('fx 실패', name, e);
     }
@@ -57,8 +59,19 @@ export class FxLayer {
     clearFrame(f);
     for (const e of this.list) e.fx.update(dt * e.speed);
     this.list = this.list.filter((e) => !e.fx.done());
-    for (const e of this.list) e.fx.draw(f, 'back');
-    for (const e of this.list) e.fx.draw(f, 'front');
+    const ox = f.ox, oy = f.oy;
+    const drawAll = (layer) => {
+      for (const e of this.list) {
+        if (e.follow && e.follow.active !== false) {
+          f.ox = ox - Math.round(e.follow.x - e.fx0);
+          f.oy = oy - Math.round(e.follow.y - e.fy0);
+        }
+        e.fx.draw(f, layer);
+        f.ox = ox; f.oy = oy;
+      }
+    };
+    drawAll('back');
+    drawAll('front');
     composite(f, this.img.data, null);
     this.tex.getContext().putImageData(this.img, 0, 0);
     this.tex.refresh();

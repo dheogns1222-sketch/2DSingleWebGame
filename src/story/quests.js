@@ -37,9 +37,10 @@ export const QUESTS = {
       { text: '이끼 동굴로 들어가자', hidden: true, hint: '숲의 비석이 길을 안다던데. (숲 북서쪽 오솔길)',
         goal: { type: 'enter', target: 'd1' }, nav: { map: 'forest', tile: [3, 29] },
         say: ['뭉치', '공기가 끈적해. 숨 참아.', '안에 있는 거, 원래 내 거야.', '다시 담아야 해. 그래야 숨이 돌아와.'] },
-      { text: '갇힌 약초꾼을 구하자', goal: { type: 'rescue', target: 'd1' }, nav: { map: 'd1', tile: [2, 16] } },
+      { text: '갇힌 약초꾼을 구하자', goal: { type: 'rescue', target: 'd1' }, nav: { map: 'd1', tile: [41, 14] } },
       { text: '꽃 세 송이에 불을 밝히자', goal: { type: 'solve', target: 'd1' }, nav: { map: 'd1', find: 'puzzle' } },
-      { text: '포자 군주를 쓰러뜨리자', goal: { type: 'killBoss', target: 'boss1' }, nav: { map: 'd1', tile: [35, 17] } },
+      { text: '킹 슬라임을 쓰러뜨리자', goal: { type: 'killBoss', target: 'lt1' }, nav: { map: 'd1', tile: [66, 10] } },
+      { text: '2층에서 포자 군주를 쓰러뜨리자', goal: { type: 'killBoss', target: 'boss1' }, nav: { map: 'd1b', tile: [69, 12] } },
       { text: '마을로 돌아가 뭉치를 보자', goal: { type: 'talk', target: 'cauldron' }, nav: POT, scene: 'MEMORY_1',
         say: ['뭉치', '조각 하나 찾았어. 숨.', '근데 바람에 쇠 타는 냄새가 섞였어.', '광산 쪽이야. 브론한테 물어봐.'] },
     ],
@@ -54,24 +55,40 @@ export const QUESTS = {
       { text: '잿불 광산으로 들어가자', hidden: true, hint: '레아가 광산 샛길을 안다고 했다. (마을)',
         goal: { type: 'enter', target: 'd2' }, nav: { map: 'volcano', tile: [75, 10] },
         say: ['뭉치', '뜨거워. 근데 낯설지가 않아.', '여기 있는 놈도 내 안에 있던 거야.'] },
-      { text: '갇힌 광부를 구하자', goal: { type: 'rescue', target: 'd2' }, nav: { map: 'd2', tile: [22, 14] } },
+      { text: '갇힌 광부를 구하자', goal: { type: 'rescue', target: 'd2' }, nav: { map: 'd2', tile: [41, 14] } },
       { text: '달궈진 바위를 얼려 깨자', goal: { type: 'solve', target: 'd2' }, nav: { map: 'd2', find: 'rock' } },
-      { text: '용암 골렘을 쓰러뜨리자', goal: { type: 'killBoss', target: 'boss2' }, nav: { map: 'd2', tile: [44, 6] } },
+      { text: '용암 도마뱀 기사를 쓰러뜨리자', goal: { type: 'killBoss', target: 'lt2' }, nav: { map: 'd2', tile: [66, 10] } },
+      { text: '2층에서 용암 골렘을 쓰러뜨리자', goal: { type: 'killBoss', target: 'boss2' }, nav: { map: 'd2b', tile: [69, 12] } },
       { text: '마을로 돌아가 뭉치를 보자', goal: { type: 'talk', target: 'cauldron' }, nav: POT, scene: 'MEMORY_2',
         say: ['뭉치', '심장이 돌아왔는데, 무거워.', '토르가 뭘 봤다고 했지? 검은 옷자락.', '……이번엔 무서워, 리나.'] },
     ],
   },
   m4: {
-    id: 'm4', kind: 'main', title: '그림자의 눈', recLv: [9, 12], stage: 3,
+    id: 'm4', kind: 'main', title: '그림자의 눈', recLv: [9, 12], next: 'm5', stage: 3,
     desc: '성당 종은 백 년째 울리지 않는다.',
     reward: { exp: 300 },
     steps: [
       { text: '그림자 성당으로 들어가자', hidden: true, hint: '토르의 기억, 그리고 종지기의 쪽지. (성당 지구 서쪽)',
         goal: { type: 'enter', target: 'd3' }, nav: { map: 'cathedral', tile: [40, 53] },
         say: ['뭉치', '여긴 들어오기 싫어.', '……그래도 가. 내가 같이 있잖아.'] },
-      { text: '수도사 엘린을 구하자', goal: { type: 'rescue', target: 'd3' }, nav: { map: 'd3', tile: [10, 10] } },
+      { text: '수도사 엘린을 구하자', goal: { type: 'rescue', target: 'd3' }, nav: { map: 'd3', tile: [41, 14] } },
       { text: '빛 결정 넷을 깨우자', goal: { type: 'solve', target: 'd3' }, nav: { map: 'd3', find: 'puzzle' } },
-      { text: '그림자 사제와 마주하자', goal: { type: 'killBoss', target: 'boss3' }, nav: { map: 'd3', tile: [24, 1] }, scene: 'TRUTH' },
+      { text: '종지기 망령을 잠재우자', goal: { type: 'killBoss', target: 'lt3' }, nav: { map: 'd3', tile: [66, 10] } },
+      { text: '2층에서 그림자 사제와 마주하자', goal: { type: 'killBoss', target: 'boss3' }, nav: { map: 'd3b', tile: [69, 12] },
+        say: ['뭉치', '……눈을 떴어. 다 보여.', '북쪽이야, 리나. 검은 증류소.', '거기서 다 시작됐어.'] },
+    ],
+  },
+
+  // 최종: 마을 북쪽 봉인문 → 검은 증류소. 처치 후 TRUTH → 엔딩 선택(questing.startEnding)
+  m5: {
+    id: 'm5', kind: 'main', title: '검은 증류소', recLv: [12, 15],
+    desc: '모든 것이 시작된 곳.',
+    reward: { exp: 400 },
+    steps: [
+      { text: '마을 북쪽 봉인문으로 가자', goal: { type: 'enter', target: 'distillery' }, nav: { map: 'town', tile: [26, 1] },
+        say: ['뭉치', '이 냄새…… 기억나.', '리나, 끝까지 같이 가.'] },
+      { text: '증류기 넷을 깨우자', goal: { type: 'solve', target: 'distillery' }, nav: { map: 'distillery', find: 'puzzle' } },
+      { text: '검은 증류체를 정화하자', goal: { type: 'killBoss', target: 'boss4' }, nav: { map: 'distillery', tile: [69, 12] }, scene: 'TRUTH' },
     ],
   },
 
@@ -84,9 +101,9 @@ export const QUESTS = {
     doneSay: ['장로 오르반', '셋 다 왔구나.', '옛 연금술사가 두고 간 부적이다.', '……네가 갖는 게 맞겠지.'],
     reward: { gold: 240, items: { lava_charm: 1 }, points: 1 }, // 포인트는 퀘스트 완료(s1)로 파생 계산
     steps: [
-      { text: '약초꾼 레아 구출 (이끼 동굴)', goal: { type: 'rescue', target: 'd1' }, nav: { map: 'd1', tile: [2, 16] } },
-      { text: '광부 토르 구출 (잿불 광산)', goal: { type: 'rescue', target: 'd2' }, nav: { map: 'd2', tile: [22, 14] } },
-      { text: '수도사 엘린 구출 (그림자 성당)', goal: { type: 'rescue', target: 'd3' }, nav: { map: 'd3', tile: [10, 10] } },
+      { text: '약초꾼 레아 구출 (이끼 동굴)', goal: { type: 'rescue', target: 'd1' }, nav: { map: 'd1', tile: [41, 14] } },
+      { text: '광부 토르 구출 (잿불 광산)', goal: { type: 'rescue', target: 'd2' }, nav: { map: 'd2', tile: [41, 14] } },
+      { text: '수도사 엘린 구출 (그림자 성당)', goal: { type: 'rescue', target: 'd3' }, nav: { map: 'd3', tile: [41, 14] } },
       { text: '장로에게 알리자', goal: { type: 'talk', target: 'e' }, nav: { map: 'town', tile: [11, 10] } },
     ],
   },
@@ -156,7 +173,7 @@ export const QUESTS = {
     doneSay: ['뭉치', '불길이 좀 잦아들었어.'],
     reward: { exp: 90, items: { ember_dust: 3 } },
     steps: [
-      { text: '불꽃 임프 처치', goal: { type: 'kill', target: 'imp', count: 8 }, nav: { map: 'd2', tile: [33, 9] } },
+      { text: '불꽃 임프 처치', goal: { type: 'kill', target: 'imp', count: 8 }, nav: { map: 'd2', tile: [20, 10] } },
     ],
   },
   s8: {
@@ -166,7 +183,7 @@ export const QUESTS = {
     doneSay: ['대장장이 브론', '좋아, 단단하군.', '이걸로 네 로브부터 덧대 주마.'],
     reward: { gold: 80, items: { shell_robe: 1 } },
     steps: [
-      { text: '단단한 껍질 모으기', goal: { type: 'collect', target: 'hard_shell', count: 5 }, nav: { map: 'd2', tile: [16, 4] } },
+      { text: '단단한 껍질 모으기', goal: { type: 'collect', target: 'hard_shell', count: 5 }, nav: { map: 'd2', tile: [20, 10] } },
       { text: '브론에게 가져가자', goal: { type: 'talk', target: 's' }, nav: { map: 'town', tile: [46, 11] } },
     ],
   },
@@ -177,7 +194,7 @@ export const QUESTS = {
     doneSay: ['뭉치', '조용해졌다.', '……고맙다고 하는 것 같았어.'],
     reward: { exp: 160, items: { ghost_ess: 2 } },
     steps: [
-      { text: '성당 유령 보내기', goal: { type: 'kill', target: 'ghost', count: 6 }, nav: { map: 'd3', tile: [22, 9] } },
+      { text: '성당 유령 보내기', goal: { type: 'kill', target: 'ghost', count: 6 }, nav: { map: 'd3', tile: [20, 10] } },
     ],
   },
   s10: {
@@ -187,7 +204,7 @@ export const QUESTS = {
     doneSay: ['피오나', '속삭이네. 좋은 물건이야.', '반지 하나 덤으로 줄게.'],
     reward: { gold: 120, items: { ghost_ring: 1 } },
     steps: [
-      { text: '유령 정수 모으기', goal: { type: 'collect', target: 'ghost_ess', count: 3 }, nav: { map: 'd3', tile: [22, 9] } },
+      { text: '유령 정수 모으기', goal: { type: 'collect', target: 'ghost_ess', count: 3 }, nav: { map: 'd3', tile: [20, 10] } },
       { text: '피오나에게 건네자', goal: { type: 'talk', target: 'merchant' }, nav: { map: 'town', tile: [37, 10] } },
     ],
   },

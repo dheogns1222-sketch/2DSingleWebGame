@@ -88,6 +88,8 @@ test('기억·엔딩 판정', () => {
   const s = newState();
   assert.equal(pendingEnding(s), false);
   s.flags.boss3 = true;
+  assert.equal(pendingEnding(s), false); // 최종 보스로 이동
+  s.flags.boss4 = true;
   assert.equal(pendingEnding(s), true);
   s.story.ending = 'purify';
   assert.equal(pendingEnding(s), false);

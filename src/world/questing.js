@@ -7,7 +7,7 @@ import { sfx } from '../audio.js';
 import { startQuest, questEvent as engineEvent, addClue, navTarget, trackedLine } from '../sim/quests.js';
 import { nextHop } from '../sim/mapPath.js';
 import { giveHint as revealHint } from '../sim/recipeHints.js';
-import { cluesFor, offersFor, planStory, nextChunk, memoryNo, pendingEnding, endingScene, onceKey } from '../sim/storyFlow.js';
+import { cluesFor, offersFor, planStory, nextChunk, memoryNo, pendingEnding, needsFinale, endingScene, onceKey } from '../sim/storyFlow.js';
 import { QUESTS, COMBOS } from '../story/quests.js';
 import { CLUES } from '../story/clues.js';
 import { SCENES, ENDING_CHOICE } from '../story/scenes.js';
@@ -100,6 +100,7 @@ export const questingMethods = {
   /** 엔딩 분기: 선택 → story.ending 저장 → 엔딩 컷 → 엔딩 화면 → 마을(stage 3)에서 계속 */
   startEnding() {
     const s = this.state;
+    if (s && needsFinale(s)) this.startQuestUI('m5'); // 구 세이브 이전: 사제 처치 뒤 증류소 퀘스트
     if (!s || !pendingEnding(s)) return;
     // 진실 컷을 못 보고 끊겼으면 먼저
     if (!s.story.memories.includes('truth')) {

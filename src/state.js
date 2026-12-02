@@ -134,6 +134,7 @@ export function migrate(raw) {
   // Phase 3: 단일 들판(field) 제거 → 마을 시작점으로
   if (s.map === 'field') { s.map = 'town'; s.at = 'P'; }
   // Phase 4: 스킬 체계 개편(구 id 변환·제거, 슬롯 재배치)
+  for (const n of [1, 2, 3]) if (s.flags?.['boss' + n]) s.flags['lt' + n] = true; // Phase 5: 던전 2층화 이전 세이브
   migrateSkills(s);
   s.ver = 2;
   return s;

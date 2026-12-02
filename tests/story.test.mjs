@@ -165,16 +165,17 @@ test('시뮬레이션: M1 → M4 끝까지, 길 밖 단서로 숨은 단계가 �
   fire('talk', 'cauldron'); fire('brew', 'hp_potion'); fire('talk', 'e');
   at('m2', 0); fire('enter', 'forest');
   at('m2', 1); hiddenUntil(s, DATA, () => fire('read', 'forest:0'));
-  fire('enter', 'd1'); fire('rescue', 'd1'); fire('solve', 'd1'); fire('killBoss', 'boss1'); fire('talk', 'cauldron');
+  fire('enter', 'd1'); fire('rescue', 'd1'); fire('solve', 'd1'); fire('killBoss', 'lt1'); fire('killBoss', 'boss1'); fire('talk', 'cauldron');
   assert.ok(s.quests.done.includes('m2'));
   at('m3', 0); fire('talk', 's');
   at('m3', 1); hiddenUntil(s, DATA, () => fire('talk', 'rd1'));
   assert.ok(s.clues.includes('mine_route'));
-  fire('enter', 'd2'); fire('rescue', 'd2'); fire('solve', 'd2'); fire('killBoss', 'boss2'); fire('talk', 'cauldron');
+  fire('enter', 'd2'); fire('rescue', 'd2'); fire('solve', 'd2'); fire('killBoss', 'lt2'); fire('killBoss', 'boss2'); fire('talk', 'cauldron');
   at('m4', 0); hiddenUntil(s, DATA, () => { fire('talk', 'rd2'); assert.equal(navTarget(s, DATA), null); fire('read', 'cathedral:0'); });
   assert.ok(s.clues.includes('cathedral_way'));
-  fire('enter', 'd3'); fire('rescue', 'd3'); fire('solve', 'd3'); fire('killBoss', 'boss3');
-  assert.deepEqual(['m1', 'm2', 'm3', 'm4'].filter((q) => s.quests.done.includes(q)), ['m1', 'm2', 'm3', 'm4']);
+  fire('enter', 'd3'); fire('rescue', 'd3'); fire('solve', 'd3'); fire('killBoss', 'lt3'); fire('killBoss', 'boss3');
+  at('m5', 0); fire('enter', 'distillery'); fire('solve', 'distillery'); fire('killBoss', 'boss4');
+  assert.deepEqual(['m1', 'm2', 'm3', 'm4', 'm5'].filter((q) => s.quests.done.includes(q)), ['m1', 'm2', 'm3', 'm4', 'm5']);
   for (const k of ['reveal_m2_1', 'reveal_m3_1', 'reveal_m4_0']) assert.ok(s.flags[k], k);
 });
 

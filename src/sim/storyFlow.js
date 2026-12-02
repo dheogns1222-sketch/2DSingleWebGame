@@ -58,8 +58,10 @@ export function planStory(changes, DATA) {
 
 /** 컷 id → 기억 번호 (MEMORY_n), 아니면 0 */
 export const memoryNo = (id) => +(/^MEMORY_(\d+)$/.exec(id)?.[1] || 0);
-/** 엔딩 선택이 남았나: boss3 처치했고 엔딩 미정 (새로고침 후 재개용) */
-export const pendingEnding = (s) => !!s.flags.boss3 && !s.story.ending;
+/** 엔딩 선택이 남았나: 최종 보스(boss4) 처치했고 엔딩 미정 (새로고침 후 재개용) */
+export const pendingEnding = (s) => !!s.flags.boss4 && !s.story.ending;
+/** 구 세이브(m4 완료·엔딩 미정)는 m5(검은 증류소)를 이어 받는다 */
+export const needsFinale = (s) => s.quests.done.includes('m4') && !s.quests.active.m5 && !s.quests.done.includes('m5') && !s.story.ending;
 /** 엔딩 id → 컷 키 */
 export const endingScene = (id) => ({ reseal: 'ENDING_RESEAL', purify: 'ENDING_PURIFY' }[id] || null);
 /** 한 번만 보는 컷의 기록 키: MEMORY_n → n, TRUTH → 'truth', 그 외 null */

@@ -1,5 +1,6 @@
 // 플레이어 상태 · 저장/불러오기
 import { giveHint } from './sim/recipeHints.js';
+import { upStat } from './sim/upgrade.js';
 import { migrateSkills } from './sim/skillLevels.js';
 import { PLAYER_BASE, RECIPES, LEVEL_GAIN, ITEMS, START_SKILLS, expToNext, slotsForLevel } from './data.js';
 
@@ -12,6 +13,7 @@ export function newState() {
     lv: 1, exp: 0, hp: PLAYER_BASE.hp, mp: PLAYER_BASE.mp, gold: 30,
     inv: { herb: 2, water: 2, hp_potion: 1 },
     equip: { staff: null, robe: null, charm: null, boots: null },
+    equipLv: {},               // 대장간 강화 단계 {아이템id: 0..5} (src/sim/upgrade.js)
     skills: [...START_SKILLS],
     slots: ['ember', 'frost', 'brazier', null, null, null],
     skillLv: {},               // 보유 스킬 투자 레벨(없으면 Lv1). 마법 포인트는 파생값(src/sim/skillLevels.js)
@@ -43,7 +45,7 @@ export function stats(s) {
   };
   for (const id of Object.values(s.equip)) {
     if (!id) continue;
-    for (const [k, v] of Object.entries(ITEMS[id].stats || {})) out[k] += v;
+    for (const [k, v] of Object.entries(ITEMS[id].stats || {})) out[k] += upStat(s, id, v);
   }
   if (s.buffs.rage > 0) out.atk = Math.round(out.atk * 1.5);
   if (s.buffs.bless > 0) { out.atk = Math.round(out.atk * 1.3); out.def = Math.round(out.def * 1.3); }
@@ -107,7 +109,7 @@ export function migrate(raw) {
     // 기본값과 타입이 다른 저장값(null 등)은 버리고 기본값 유지. quick은 null 허용
     if (Array.isArray(d) ? !Array.isArray(v) : isObj(d) ? !isObj(v) : (d !== undefined && k !== 'quick' && typeof v !== typeof d)) continue;
     // equip·flags·quests·story는 한 단계 깊은 병합. inv는 기본 지급품이 되살아나지 않게 저장본 그대로
-    if (isObj(d) && ['equip', 'flags', 'quests', 'story'].includes(k)) Object.assign(s[k], v);
+    if (isObj(d) && ['equip', 'equipLv', 'flags', 'quests', 'story'].includes(k)) Object.assign(s[k], v);
     else s[k] = v;
   }
   if (!isObj(raw) || !raw.ver) {

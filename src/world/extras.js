@@ -120,7 +120,7 @@ export function installExtras(World) {
       if (!q) return this.story([{ say: ['어부 할아범', '낚시를 해 본 적 있나? 이 낚싯대를 주지.', '물가에 서서 Space! 찌가 초록 칸에 들어왔을 때 다시 Space를 누르면 된다네.'] }]);
       this.ui.toast('낚싯대를 받았다', ITEMS.rod?.color || '#e8f6f3', 'loot');
     }
-    if (n === 's') return this.story([...(q ? [] : [{ say: [o.label, ...NPC_LINES.s[st]] }]), { fn: () => this.ui.openShop(SMITH_SHOP, '브론의 대장간') }]);
+    if (n === 's') return this.story([...(q ? [] : [{ say: [o.label, ...NPC_LINES.s[st]] }]), ...(st < 2 && !q ? [{ say: [o.label, '화덕이 아직 식어 있어. 불이 다시 붙으면 장비를 강화해 주지.'] }] : []), { fn: () => this.ui.openShop(SMITH_SHOP, '브론의 대장간', true) }]);
     if (q) return;
     const lines = NPC_LINES[n]?.[st] || RESCUED_LINES[n];
     if (lines) this.story([{ say: [o.label, ...lines] }]);

@@ -2,6 +2,7 @@
 import { ITEMS, RECIPE_BY_KEY, recipeKey } from '../data.js';
 import { stats, addItem, removeItem } from '../state.js';
 import { sfx } from '../audio.js';
+import { apply as applyUpgrade, upLv } from '../sim/upgrade.js';
 
 export const economyMethods = {
 
@@ -74,6 +75,15 @@ export const economyMethods = {
     s.gold -= p;
     addItem(s, id);
     sfx('pick');
+  },
+  // 대장간 강화(+1~+5). 부족하면 차감 없이 안내만
+  upgradeEquip(id) {
+    const s = this.state;
+    if (!applyUpgrade(s, id)) return this.ui.toast('골드나 재료가 부족하다', '#f5b7b1');
+    const st = stats(s);
+    s.hp = Math.min(s.hp, st.hp); s.mp = Math.min(s.mp, st.mp);
+    this.ui.banner(`${ITEMS[id].name} +${upLv(s, id)}`, '강화 성공!', 'quest');
+    sfx('level');
   },
   sell(id) {
     const s = this.state;

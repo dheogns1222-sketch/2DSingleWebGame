@@ -7,6 +7,7 @@ import { dashCoolPct } from './sim/dash.js';
 import { fogDecode, fogEncode, fogHas, fogReveal } from './sim/fog.js';
 import { isKnown, hintText } from './sim/recipeHints.js';
 import { sfx } from './audio.js';
+import { cost as upCost, canUpgrade, upLv, upStat, upName, MAX_UP } from './sim/upgrade.js';
 import { createToastQueue } from './ui/popupRules.js';
 import { typedCount, normLine } from './ui/typewriter.js';
 
@@ -377,7 +378,8 @@ export class UI {
     this.render();
   }
   openCauldron() { if (!this.guardOpen()) return; this.mode = 'cauldron'; this.pot = []; $('#win').classList.add('show'); this.render(); }
-  openShop(list = SHOP, title = '피오나의 물약 가게') { if (!this.guardOpen()) return; this.mode = 'shop'; this.shopTab = 'buy'; this.shopList = list; this.shopTitle = title; $('#win').classList.add('show'); this.render(); }
+  openShop(list = SHOP, title = '피오나의 물약 가게', forge = false) { if (!this.guardOpen()) return; this.mode = 'shop'; this.shopTab = 'buy'; this.forge = forge && (this.state.story?.stage || 0) >= 2; // 강화 탭은 대장간 + stage≥2(보스2 처치 후)
+    this.shopList = list; this.shopTitle = title; $('#win').classList.add('show'); this.render(); }
   close() {
     if (this.mode === 'cauldron' && this.pot.length) this.pot = [];
     $('#win').classList.remove('show');
@@ -395,7 +397,7 @@ export class UI {
       head = '<h2>연금술 솥 · 뭉치</h2>';
       body = this.cauldronView();
     } else if (this.mode === 'shop') {
-      head = `<h2>${esc(this.shopTitle || '상점')}</h2><nav class="tabs"><button class="${this.shopTab === 'buy' ? 'on' : ''}" data-shoptab="buy">사기</button><button class="${this.shopTab === 'sell' ? 'on' : ''}" data-shoptab="sell">팔기</button></nav>`;
+      head = `<h2>${esc(this.shopTitle || '상점')}</h2><nav class="tabs"><button class="${this.shopTab === 'buy' ? 'on' : ''}" data-shoptab="buy">사기</button><button class="${this.shopTab === 'sell' ? 'on' : ''}" data-shoptab="sell">팔기</button>${this.forge ? `<button class="${this.shopTab === 'up' ? 'on' : ''}" data-shoptab="up">강화</button>` : ''}</nav>`;
       body = this.shopView();
     }
     $('#win').innerHTML = `<div class="panel"><header>${head}<button class="x" data-close>✕</button></header><div class="body">${body}</div><footer>골드 <b>${s.gold} G</b></footer></div>`;
@@ -412,7 +414,7 @@ export class UI {
         const it = ITEMS[id];
         const act = it.kind === 'potion' ? '사용' : it.kind === 'equip' ? '장착' : '';
         const quick = it.kind === 'potion' ? `<button class="mini" data-quick="${id}">${s.quick === id ? '퀵(Del) 지정됨' : '퀵(Del) 지정'}</button>` : '';
-        return `<div class="card" title="${esc(it.desc)}">${icon(id)}<div><b>${esc(it.name)}</b> <i>×${s.inv[id]}</i><p>${esc(it.desc)}</p>
+        return `<div class="card" title="${esc(it.desc)}">${icon(id)}<div><b>${esc(upName(s, id, it.name))}</b> <i>×${s.inv[id]}</i><p>${esc(it.desc)}</p>
           ${act ? `<button class="mini" data-use="${id}">${act}</button>` : ''}${quick}</div></div>`;
       })
       .join('')}</div>`;
@@ -423,7 +425,7 @@ export class UI {
     const st = stats(s);
     const eq = (slot, label) => {
       const id = s.equip[slot];
-      return `<div class="eq">${id ? icon(id) : '<span class="ico none"></span>'}<div><small>${label}</small><b>${id ? esc(ITEMS[id].name) : '없음'}</b>${id ? `<p>${esc(ITEMS[id].desc)}</p><button class="mini" data-unequip="${slot}">해제</button>` : ''}</div></div>`;
+      return `<div class="eq">${id ? icon(id) : '<span class="ico none"></span>'}<div><small>${label}</small><b>${id ? esc(upName(s, id, ITEMS[id].name)) : '없음'}</b>${id ? `<p>${esc(ITEMS[id].desc)}</p><button class="mini" data-unequip="${slot}">해제</button>` : ''}</div></div>`;
     };
     const need = expToNext(s.lv);
     const h = Math.floor(s.playTime / 3600), m = Math.floor((s.playTime % 3600) / 60);
@@ -615,6 +617,7 @@ export class UI {
 
   shopView() {
     const s = this.state;
+    if (this.shopTab === 'up') return this.upgradeView();
     if (this.shopTab === 'buy')
       return `<div class="grid">${(this.shopList || SHOP).map((id) => `<div class="card">${icon(id)}<div><b>${esc(ITEMS[id].name)}</b> <i>${ITEMS[id].price} G</i><p>${esc(ITEMS[id].desc)}</p>
         <button class="mini" data-buy="${id}" ${s.gold >= ITEMS[id].price ? '' : 'disabled'}>사기</button></div></div>`).join('')}</div>`;
@@ -622,6 +625,20 @@ export class UI {
     if (!ids.length) return '<p class="empty">팔 물건이 없다.</p>';
     return `<div class="grid">${ids.map((id) => `<div class="card">${icon(id)}<div><b>${esc(ITEMS[id].name)}</b> <i>×${s.inv[id]}</i><p>${Math.max(1, Math.floor(ITEMS[id].price / 2))} G에 판매</p>
       <button class="mini" data-sell="${id}">팔기</button></div></div>`).join('')}</div>`;
+  }
+
+  // 강화 탭: 장착 중인 장비만. 다음 단계 스탯 미리보기 + 비용
+  upgradeView() {
+    const s = this.state, NM = { hp: '체력', mp: '마력', atk: '공격', def: '방어', spd: '이동' };
+    const ids = Object.values(s.equip).filter(Boolean);
+    if (!ids.length) return '<p class="empty">장착한 장비가 없다.</p>';
+    return `<div class="grid">${ids.map((id) => {
+      const lv = upLv(s, id), c = upCost(lv), it = ITEMS[id];
+      const prev = Object.entries(it.stats || {}).map(([k, v]) => `${NM[k] || k} ${upStat(s, id, v)}${c ? ` → ${upStat({ equipLv: { [id]: lv + 1 } }, id, v)}` : ''}`).join(', ');
+      const need = c ? `${c.gold} G + ${Object.entries(c.mat).map(([m, n]) => `${ITEMS[m].name} ${s.inv[m] || 0}/${n}`).join(', ')}` : '';
+      return `<div class="card">${icon(id)}<div><b>${esc(it.name)}${lv ? ` +${lv}` : ''}</b> <i>${lv}/${MAX_UP}</i><p>${esc(prev)}</p>
+        ${c ? `<p>${esc(need)}</p><button class="mini" data-up="${id}" ${canUpgrade(s, id) ? '' : 'disabled'}>강화</button>` : '<p>최대 강화</p>'}</div></div>`;
+    }).join('')}</div>`;
   }
 
   onWinClick(e) {
@@ -650,6 +667,7 @@ export class UI {
     else if (d.unpot !== undefined) this.pot.splice(+d.unpot, 1);
     else if (d.fill) this.fillRecipe(d.fill);
     else if ('brew' in d) { this.g.brew(this.pot); this.pot = []; }
+    else if (d.up) this.g.upgradeEquip(d.up);
     else if (d.buy) this.g.buy(d.buy);
     else if (d.sell) this.g.sell(d.sell);
     else if (d.act === 'save') this.g.saveNow();

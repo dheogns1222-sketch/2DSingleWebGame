@@ -1,4 +1,5 @@
 // 플레이어 상태 · 저장/불러오기
+import { giveHint } from './sim/recipeHints.js';
 import { PLAYER_BASE, RECIPES, LEVEL_GAIN, ITEMS, START_SKILLS, expToNext, slotsForLevel } from './data.js';
 
 const SAVE_KEY = 'cauldron_apprentice_save_v1';
@@ -13,7 +14,7 @@ export function newState() {
     skills: [...START_SKILLS],
     slots: ['ember', 'frost', 'brazier', null, null, null],
     quick: 'hp_potion',
-    recipes: { hp_potion: 1 }, // 0/없음=???, 1=힌트, 2=제작함
+    recipes: { hp_potion: 1 }, // 공개된 재료 수(0=???, n=해금)
     seen: {},                  // 만난 몬스터
     flags: {},                 // boss1.., puzzle_d1.., talked..
     talk: 0,
@@ -76,13 +77,9 @@ export function gainExp(s, n) {
   return ups;
 }
 
+// 기존 호출부 호환: level은 '덮어쓰기'가 아니라 +1 단계 공개로 위임
 export function hint(s, id, level = 1) {
-  const cur = s.recipes[id] || 0;
-  if (level > cur) {
-    s.recipes[id] = level;
-    return true;
-  }
-  return false;
+  return giveHint(s, id, 1).changed;
 }
 
 function safeGet(key) {

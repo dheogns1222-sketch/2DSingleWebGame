@@ -55,8 +55,9 @@ export const economyMethods = {
       this.ui.close();
       return;
     }
-    const first = (s.recipes[r.id] || 0) < 2;
-    s.recipes[r.id] = 2;
+    const first = !s.brewed[r.id];
+    s.brewed[r.id] = true;
+    s.recipes[r.id] = r.in.length;
     addItem(s, r.id);
     sfx('brew');
     if (this.player) this.fx.spawn('collect', this.player.x, this.player.y - 4, { palette: ['#0e6655', '#2ad4c0', '#ffffff'] });

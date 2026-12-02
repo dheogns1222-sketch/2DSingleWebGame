@@ -1,6 +1,7 @@
 // DOM UI: HUD · 창(가방/프로필/스킬/도감/설정) · 솥 · 상점 · 대화 · 타이틀
 import { ITEMS, RECIPES, SKILLS, SKILL_TYPES, SKILL_SOURCES, SLOT_KEYS, SLOT_LEVELS, ENEMIES, SHOP, BOSSES, expToNext } from './data.js';
 import { stats, maxSlots } from './state.js';
+import { isKnown } from './sim/recipeHints.js';
 import { sfx } from './audio.js';
 import { createToastQueue } from './ui/popupRules.js';
 
@@ -332,12 +333,13 @@ export class UI {
     const rec = RECIPES.map((r) => {
       const lv = s.recipes[r.id] || 0;
       const it = ITEMS[r.id];
-      if (!lv) return `<div class="card unknown"><span class="ico q">?</span><div><b>???</b><p>아직 모르는 조합.</p></div></div>`;
-      const shown = lv >= 2 ? r.in.length : 1;
+      const done = !!s.brewed[r.id], open = lv >= r.in.length;
+      if (!lv && !done) return `<div class="card unknown"><span class="ico q">?</span><div><b>???</b><p>아직 모르는 조합.</p></div></div>`;
+      const shown = open || done ? r.in.length : lv;
       const parts = r.in.map((m, i) => (i < shown ? `${icon(m, 'sm')}${esc(ITEMS[m].name)}` : '<span class="q">?</span>')).join(' + ');
-      return `<div class="card ${lv >= 2 ? 'done' : 'hint'}">${icon(r.id)}<div><b>${esc(it.name)}</b> ${lv >= 2 ? '<em>제작함</em>' : '<em class="h">힌트</em>'}<p>${parts}</p></div></div>`;
+      return `<div class="card ${done ? 'done' : 'hint'}">${icon(r.id)}<div><b>${esc(it.name)}</b> ${done ? '<em>제작함</em>' : open ? '<em class="h">해금</em>' : '<em class="h">힌트</em>'}<p>${parts}</p></div></div>`;
     }).join('');
-    const known = RECIPES.filter((r) => (s.recipes[r.id] || 0) >= 2).length;
+    const known = RECIPES.filter((r) => s.brewed[r.id]).length;
     const mobs = Object.entries(ENEMIES)
       .map(([id, e]) => (s.seen[id] ? `<span class="mob">${esc(e.name)} <small>→ ${esc(ITEMS[e.drop[0]].name)}</small></span>` : '<span class="mob q">???</span>'))
       .join('');
@@ -422,7 +424,7 @@ export class UI {
     const pot = [0, 1, 2]
       .map((i) => (this.pot[i] ? `<button class="potslot full" data-unpot="${i}">${icon(this.pot[i])}<small>${esc(ITEMS[this.pot[i]].name)}</small></button>` : '<div class="potslot"><small>비어 있음</small></div>'))
       .join('<span class="plus">+</span>');
-    const hints = RECIPES.filter((r) => (s.recipes[r.id] || 0) >= 1)
+    const hints = RECIPES.filter((r) => isKnown(s, r))
       .map((r) => `<button class="mini" data-fill="${r.id}" title="재료 자동 채우기">${esc(ITEMS[r.id].name)}</button>`)
       .join('');
     return `<div class="cauldron"><div class="pot-row">${pot}<button class="brew" data-brew ${this.pot.length >= 2 ? '' : 'disabled'}>연성!</button></div>
@@ -480,14 +482,14 @@ export class UI {
 
   fillRecipe(id) {
     const r = RECIPES.find((x) => x.id === id);
-    const lv = this.state.recipes[id] || 0;
-    const shown = lv >= 2 ? r.in : r.in.slice(0, 1);
+    const open = isKnown(this.state, r);
+    const shown = open ? r.in : r.in.slice(0, this.state.recipes[id] || 1);
     const need = {};
     for (const m of shown) need[m] = (need[m] || 0) + 1;
     for (const [m, n] of Object.entries(need))
       if ((this.state.inv[m] || 0) < n) return this.toast(`${ITEMS[m].name}이(가) 부족하다`, '#f5b7b1');
     this.pot = [...shown];
-    if (lv < 2) this.toast('나머지 재료는 직접 찾아보자', '#fff3a0');
+    if (!open) this.toast('나머지 재료는 직접 찾아보자', '#fff3a0');
   }
 
   // ---------- 타이틀 / 엔딩 ----------
@@ -510,7 +512,7 @@ export class UI {
     this.mode = 'end';
     const el = $('#title');
     const m = Math.floor(s.playTime / 60);
-    const known = RECIPES.filter((r) => (s.recipes[r.id] || 0) >= 2).length;
+    const known = RECIPES.filter((r) => s.brewed[r.id]).length;
     el.innerHTML = `<div class="title-box"><h1>마법서 완성</h1><p class="sub">세 군주가 정화되었다</p>
       <p>뭉치가 처음으로 조용히 웃었다. "다음 대륙에도 마계의 문이 열려 있대, 꼬마 연금술사."</p>
       <p class="dim">레벨 ${s.lv} · 플레이 ${m}분 · 조합 ${known}/${RECIPES.length}</p><button data-t="c">계속 탐험하기</button><p class="tiny">데모 클리어 — 플레이해 주셔서 고마워요</p></div>`;

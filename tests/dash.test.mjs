@@ -31,7 +31,7 @@ test('미니보스 보상 아이템 존재·장화 슬롯 마이그레이션', (
 test('프레임 지연 시 대시 속도 제한 + 골드 배율', async () => {
   const { clampDashSpeed } = await import('../src/sim/dash.js');
   const { goldMul } = await import('../src/state.js');
-  assert.equal(clampDashSpeed(667, 1 / 60), 667 > 14 * 60 ? 840 > 667 ? 667 : 840 : 0);
+  assert.equal(clampDashSpeed(667, 1 / 60), 667);
   assert.ok(clampDashSpeed(667, 0.1) <= 140);
   const s = newState();
   assert.equal(goldMul(s), 1);

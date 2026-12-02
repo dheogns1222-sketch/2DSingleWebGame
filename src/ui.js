@@ -1,15 +1,56 @@
 // DOM UI: HUD · 창(가방/프로필/스킬/도감/설정) · 솥 · 상점 · 대화 · 타이틀
-import { ITEMS, RECIPES, SKILLS, SKILL_TYPES, SKILL_SOURCES, SLOT_KEYS, SLOT_LEVELS, ENEMIES, SHOP, BOSSES, expToNext } from './data.js';
+import { ENDINGS } from './story/scenes.js';
+import { resolveSkill, skillLv, canInvest, pointsAvailable } from './sim/skillLevels.js';
+import { MAPS, ITEMS, RECIPES, SKILLS, SKILL_TYPES, SKILL_SOURCES, SLOT_KEYS, SLOT_LEVELS, ENEMIES, SHOP, BOSSES, expToNext, MAX_LV } from './data.js';
 import { stats, maxSlots } from './state.js';
+import { dashCoolPct, dashInfo } from './sim/dash.js';
+import { fogDecode, fogEncode, fogHas, fogReveal } from './sim/fog.js';
+import { isKnown, hintText } from './sim/recipeHints.js';
 import { sfx } from './audio.js';
+import { cost as upCost, canUpgrade, upLv, upStat, upName, MAX_UP } from './sim/upgrade.js';
+import { createToastQueue } from './ui/popupRules.js';
+import { typedCount, normLine } from './ui/typewriter.js';
 
 const $ = (sel) => document.querySelector(sel);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+// 미니맵: 타일 문자 → 종류, 테마별 팔레트, 미탐험색, 마크 색 → 아이콘(extras.mapMarks 색 규약)
+const MINI_KIND = { '#': 'wall', x: 'wall', R: 'wall', p: 'wall', h: 'house', U: 'house', '~': 'haz', '=': 'bridge', ',': 'path', '|': 'fence' };
+const mp = (floor, path, wall, house, haz, bridge, fence) => ({ floor, path, wall, house, haz, bridge, fence });
+const MINI_PAL = {
+  town: mp('#5f8f4c', '#c9a66b', '#25382a', '#7a4a34', '#2e86c1', '#a0785a', '#6d4c35'),
+  forest: mp('#3f6e3a', '#8a7a4a', '#17301c', '#4a3a2a', '#3a6e8a', '#8a6a4a', '#5a4a30'),
+  volcano: mp('#5a3a32', '#8a6050', '#241414', '#4a2a22', '#e0501e', '#7a5a40', '#4a3028'),
+  cathedral: mp('#6a6478', '#8e86a0', '#2a2636', '#4a4058', '#4a3a6a', '#7a6a8a', '#554a66'),
+  cave: mp('#5a554c', '#7a746a', '#221f1a', '#3a352c', '#2a5a7a', '#7a6a50', '#4a4234'),
+  mine: mp('#6a5a44', '#8a7658', '#2a2218', '#4a3a28', '#3a6a8a', '#8a6a44', '#5a4630'),
+  church: mp('#6a6478', '#8e86a0', '#2a2636', '#4a4058', '#4a3a6a', '#7a6a8a', '#554a66'),
+};
+const MINI_FOG = '#0a0c10';
+const PIN_COL = '#ffd166';
+const MINI_GLYPH = { '#ffd166': '★', '#ff3b3b': '☠', '#c39bd3': '◆', '#7f8c8d': '◇', '#f7dc6f': '●', '#f1c40f': '▣', '#5dade2': '⚑', '#2ad4c0': '♨', '#e8a33d': '$', '#9fa8ff': 'Z' };
 const KEYS = SLOT_KEYS;
-const TABS = [['system', '메뉴', 'Esc'], ['bag', '가방', 'I'], ['profile', '프로필', 'E'], ['skills', '스킬', 'K'], ['codex', '도감', 'U'], ['settings', '설정', '']];
+const TABS = [['system', '메뉴', 'Esc'], ['bag', '가방', 'I'], ['profile', '프로필', 'E'], ['skills', '스킬', 'K'], ['codex', '도감', 'U'], ['quests', '퀘스트', 'J'], ['settings', '설정', '']];
 
 // 아이콘: VARCO 아이콘 텍스처(icon_<id>)를 data URL로 캐시해서 쓴다. 없으면 색 도형으로 대체
 const ICONS = {};
+const PORTRAITS = {};
+const reduced = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+// 초상화: fn(who, face) → dataURL|null. null이면 이름 이니셜 배지
+export function setPortraitSource(fn) { PORTRAITS.fn = fn; }
+// 화자 이름·표정 → EMBED 초상 키. 없는 표정은 가까운 표정으로, 없는 화자는 null(이니셜 배지)
+const POR_WHO = { '리나': 'lina', '뭉치': 'munchi', '오르반': 'elder', '브론': 'smith', '피오나': 'fiona', '미아': 'mia' };
+const POR_FACE = {
+  lina: { idle: 'idle', hurt: 'hurt', faint: 'faint', happy: 'happy', sad: 'sad', angry: 'determined', surprised: 'surprised', determined: 'determined', laugh: 'laugh' },
+  munchi: { idle: 'idle', hurt: 'worried', happy: 'happy', sad: 'worried', worried: 'worried', angry: 'angry' },
+};
+export function embedPortrait(who, face = 'idle') {
+  const id = POR_WHO[who];
+  if (!id) return null;
+  const f = POR_FACE[id];
+  const key = f ? `por_${id}_${f[face] || 'idle'}` : `por_${id}`;
+  const E = (typeof window !== 'undefined' && window.EMBED) || {};
+  return E[key] || null;
+}
 export function setIconSource(fn) { ICONS.fn = fn; }
 function iconUrl(key) {
   if (key in ICONS) return ICONS[key];
@@ -25,7 +66,8 @@ function icon(id, cls = '') {
 }
 function skillIcon(id, cls = '') {
   const sk = SKILLS[id];
-  const url = iconUrl('icon_' + id);
+  if (!sk) return '';
+  const url = iconUrl(sk.icon || 'icon_' + id);
   if (url) return `<img class="sk-img ${cls}" src="${url}" alt="" style="--c:${sk.color}">`;
   return `<span class="sk ${cls}" style="--c:${sk.color}">${esc(sk.name.slice(0, 2))}</span>`;
 }
@@ -51,7 +93,11 @@ export class UI {
 
   bind() {
     $('#win').addEventListener('click', (e) => this.onWinClick(e));
-    $('#dialog').addEventListener('click', () => this.advance());
+    $('#dialog').addEventListener('click', (e) => {
+      const c = e.target.closest('[data-choice]');
+      if (c) return this.choose(+c.dataset.choice);
+      this.advance();
+    });
     $('#slots').addEventListener('click', (e) => {
       const el = e.target.closest('[data-slot]');
       if (!el) return;
@@ -77,6 +123,20 @@ export class UI {
   }
 
   // ---------- HUD ----------
+  // 리나 HUD 표정: ms가 있으면 그 시간만 덮어쓰고, 없으면 기본(HP≤25% 빈사 / 평상)
+  setFace(name, ms = 0) {
+    clearTimeout(this.faceT);
+    this.faceOver = ms ? name : null;
+    if (ms) this.faceT = setTimeout(() => { this.faceOver = null; this.refreshFace(); }, ms);
+    this.refreshFace();
+  }
+  refreshFace() {
+    const s = this.state, img = $('#por-img');
+    if (!s || !img) return;
+    const low = s.hp > 0 && s.hp / stats(s).hp <= 0.25;
+    const url = embedPortrait('리나', this.faceOver || (low ? 'faint' : 'idle'));
+    if (url && img.getAttribute('src') !== url) img.src = url;
+  }
   hud(cool, force = false) {
     const s = this.state;
     if (!s) return;
@@ -89,29 +149,38 @@ export class UI {
     $('#hp-txt').textContent = `${Math.ceil(s.hp)} / ${st.hp}`;
     $('#mp-txt').textContent = `${Math.floor(s.mp)} / ${st.mp}`;
     $('#lv').textContent = `Lv.${s.lv}`;
-    const expPct = (100 * s.exp) / expToNext(s.lv);
+    $('#por-lv').textContent = s.lv;
+    this.refreshFace();
+    const maxed = s.lv >= MAX_LV; // 만렙: 경험치 바 가득 + MAX
+    const expPct = maxed ? 100 : (100 * s.exp) / expToNext(s.lv);
     $('#expbar-fill').style.width = `${expPct}%`;
-    $('#expbar-txt').textContent = `EXP ${s.exp} / ${expToNext(s.lv)} (${expPct.toFixed(1)}%)`;
+    $('#expbar-txt').textContent = maxed ? 'EXP MAX' : `EXP ${s.exp} / ${expToNext(s.lv)} (${expPct.toFixed(1)}%)`;
     $('#gold').textContent = `${s.gold} G`;
     const n = maxSlots(s);
     let html = '';
     for (let i = 0; i < 6; i++) {
       const id = s.slots[i];
       const locked = i >= n;
-      const sk = id && SKILLS[id];
+      const sk = id && resolveSkill(id, skillLv(s, id) || 1);
       const c = id ? cool[id] || 0 : 0;
       const pct = sk ? Math.min(1, c / sk.cd) : 0;
       const lowmp = sk && s.mp < sk.mp;
-      html += `<div class="slot ${locked ? 'locked' : ''} ${lowmp ? 'lowmp' : ''}" data-slot="${i}" title="${sk ? esc(sk.name + ' — ' + sk.desc) : ''}">
+      const slv = sk ? sk.slv : 0;
+      html += `<div class="slot ${locked ? 'locked' : ''} ${lowmp ? 'lowmp' : ''} ${sk && slv >= sk.maxLv ? 'gold' : ''}" data-slot="${i}" title="${sk ? esc(sk.name + ' — ' + sk.desc) : ''}">
         ${sk ? skillIcon(id) : locked ? `<span class="lock">Lv${SLOT_LEVELS[i]}</span>` : ''}${sk ? `<i class="tdot" style="--c:${SKILL_TYPES[sk.type].color}"></i>` : ''}
         ${pct > 0 ? `<span class="cd" style="--p:${pct}"></span>` : ''}
-        <b class="key">${KEYS[i]}</b></div>`;
+        ${slv > 1 ? `<i class="slv">${slv}</i>` : ''}<b class="key">${KEYS[i]}</b></div>`;
     }
+    // 미사용 마법 포인트가 있으면 스킬(K) 버튼에 점
+    document.querySelector('[data-open="skills"]')?.classList.toggle('dot', pointsAvailable(s) > 0);
     const rc = cool.recall || 0;
-    html += `<div class="slot recall" title="마을 귀환 (B)">${skillIcon('recall')}${rc > 0 ? `<span class="cd" style="--p:${Math.min(1, rc / SKILLS.recall.cd)}"></span>` : ''}<b class="key">B</b></div>`;
+    html += `<div class="slot recall" title="마을 귀환 (B)">${skillIcon('recall')}${rc > 0 ? `<span class="cd" style="--p:${Math.min(1, rc / resolveSkill('recall').cd)}"></span>` : ''}<b class="key">B</b></div>`;
     const q = s.quick;
     const qn = q ? s.inv[q] || 0 : 0;
     html += `<div class="slot quick ${qn ? '' : 'empty'}" title="퀵 물약 (Del)">${q ? icon(q) : ''}<i class="cnt">${qn || ''}</i><b class="key">Del</b></div>`;
+    const ds = this.g?.dashState || { left: 1, cd: 0 };
+    const dc = dashCoolPct(ds), dleft = ds.left, dmax = dashInfo(s.equip).max;
+    html += `<div class="slot dash" title="연금 순간이동 (Shift)"><span class="dico">»</span>${dmax > 1 ? `<i class="cnt">${dleft}</i>` : ''}${dc > 0 ? `<span class="cd" style="--p:${dc}"></span>` : ''}<b class="key">Shift</b></div>`;
     $('#slots').innerHTML = html;
     const bf = [];
     if (s.buffs.rage > 0) bf.push(`<span class="buff" style="--c:#ff8c00">분노 ${Math.ceil(s.buffs.rage)}s</span>`);
@@ -121,16 +190,53 @@ export class UI {
     document.body.classList.toggle('nohints', !this.g.settings.keyHints);
   }
 
-  setArea(name, objective) {
+  // sub: 문자열이면 첫 방문 큰 카드(부제 포함), null이면 재방문 작은 카드, undefined면 기본
+  setArea(name, objective, sub) {
     $('#area').textContent = name;
-    $('#objective').textContent = objective || '';
+    this.setObjective(objective || '');
     const el = $('#area-banner');
     el.textContent = name;
-    el.classList.remove('show');
+    if (sub) { const i = document.createElement('small'); i.textContent = `— ${sub}`; el.append(i); }
+    el.classList.remove('show', 'first', 'small');
+    void el.offsetWidth;
+    el.classList.add('show', ...(sub !== undefined ? [sub === null ? 'small' : 'first'] : []));
+  }
+  // 화면 가장자리 색조(비네트). 빈 값이면 해제
+  setVignette(color) {
+    const el = $('#vignette');
+    el.style.background = color ? `radial-gradient(ellipse at center, transparent 55%, ${color} 100%)` : '';
+  }
+  // 기존 호출부 호환: 제목만 있는 추적기. 빈 값이면 비움
+  setObjective(text) {
+    if (!text) return this.setTracker(null);
+    this.setTracker({ title: text });
+  }
+  // HUD 추적기: 제목 1줄 + 단계 1줄 + 진행도. null이면 자유 탐험 문구
+  setTracker(t) {
+    const el = $('#objective');
+    if (!t) t = { title: '자유 탐험', text: '마을 사람들과 이야기해 보세요' };
+    el.classList.toggle('hidden', !!t.hidden);
+    el.innerHTML = `<b class="tr-title">${esc(t.title || '')}</b>${t.text ? `<span class="tr-text">${esc(t.text)}</span>` : ''}${t.progress ? `<em class="tr-prog">${esc(t.progress)}</em>` : ''}`;
+  }
+
+  // 배너: 화면 중앙 상단 2.4초, 큐잉. 대화·시네마틱 중엔 대기하고 끝난 뒤 이어서 표시(토스트 pauseWhile과 같은 발상)
+  banner(title, sub = '', kind = 'quest') {
+    (this.bannerQ ||= []).push({ title, sub, kind });
+    this.pumpBanner();
+  }
+  pumpBanner() {
+    if (this.bannerBusy || !this.bannerQ?.length) return;
+    if (this.mode === 'dialog' || this.mode === 'cine') return; // 모드가 끝날 때 다시 호출됨
+    const b = this.bannerQ.shift();
+    const el = $('#banner');
+    const mark = { quest: '!', clue: '?', recipe: '+', unlock: '*' }[b.kind] || '!';
+    el.className = `b-${b.kind}`;
+    el.innerHTML = `<i>${mark}</i><div><b>${esc(b.title)}</b>${b.sub ? `<small>${esc(b.sub)}</small>` : ''}</div>`;
     void el.offsetWidth;
     el.classList.add('show');
+    this.bannerBusy = true;
+    setTimeout(() => { el.classList.remove('show'); this.bannerBusy = false; setTimeout(() => this.pumpBanner(), 250); }, 2400);
   }
-  setObjective(text) { $('#objective').textContent = text; }
 
   prompt(text) {
     const el = $('#prompt');
@@ -147,39 +253,114 @@ export class UI {
     $('#boss-fill').style.width = `${Math.max(0, ratio) * 100}%`;
   }
 
-  toast(text, color = '#e8f6f3') {
-    const el = document.createElement('div');
-    el.className = 'toast';
-    el.style.setProperty('--c', color);
-    el.textContent = text;
-    $('#toasts').appendChild(el);
-    setTimeout(() => el.remove(), 2600);
-    const all = $('#toasts').children;
-    if (all.length > 5) all[0].remove();
+  // 토스트: 규칙은 popupRules(큐), 여기서는 rAF로 tick하며 id별 DOM 요소를 유지
+  toast(text, color = '#e8f6f3', channel = 'system') {
+    if (!this.toastQ) {
+      this.toastQ = createToastQueue({ max: 4, ttl: 2.6 });
+      this.toastEls = new Map();
+      let last = performance.now();
+      const loop = (t) => {
+        const dt = Math.min(0.1, (t - last) / 1000); last = t;
+        this.toastQ.pauseWhile(this.mode === 'dialog'); // 대화 중 숨김·정지
+        const list = this.toastQ.tick(dt);
+        // 토스트당 DOM 1개 유지: 신규만 추가, 병합 시 텍스트만 갱신, 만료는 퇴장 후 제거
+        const box = $('#toasts'), els = this.toastEls;
+        const live = new Set(list.map((x) => x.id));
+        for (const x of list) {
+          let el = els.get(x.id);
+          if (!el) {
+            el = document.createElement('div');
+            el.className = 'toast';
+            el.style.setProperty('--c', x.color);
+            els.set(x.id, el);
+            box.appendChild(el);
+          }
+          if (el.textContent !== x.label) el.textContent = x.label;
+        }
+        for (const [id, el] of els) {
+          if (live.has(id)) continue;
+          els.delete(id);
+          el.classList.add('out');
+          setTimeout(() => el.remove(), 250);
+        }
+        requestAnimationFrame(loop);
+      };
+      requestAnimationFrame(loop);
+    }
+    this.toastQ.push(text, channel, color);
   }
 
   // ---------- 대화 ----------
+  // lines 원소: 문자열 | { who?, text, face?, choices?: [{label, value}] }. 선택지가 있으면 onDone(value)
   dialog(speaker, lines, onDone) {
-    this.dlg = { speaker, lines: [...lines], onDone };
+    if (this.dlg) clearInterval(this.dlg.timer); // 열린 대화를 덮어쓸 때 이전 타자기 중단
+    this.dlg = { speaker, lines: lines.map(normLine), onDone };
     this.mode = 'dialog';
     $('#dialog').classList.add('show');
     this.showLine();
   }
   showLine() {
-    const d = this.dlg;
-    $('#dlg-name').textContent = d.speaker;
-    $('#dlg-text').textContent = d.lines[0];
+    const d = this.dlg, ln = d.lines[0], who = ln.who || d.speaker;
+    $('#dlg-name').textContent = who;
+    // 초상화: 소스가 있으면 이미지, 없으면 이니셜 배지
+    const url = PORTRAITS.fn ? PORTRAITS.fn(who, ln.face || 'idle') : null;
+    $('#dlg-face').innerHTML = url ? `<img src="${url}" alt="">` : `<span>${esc([...who][0] || '?')}</span>`;
+    $('#dialog').dataset.face = ln.face || 'idle';
+    $('#dlg-choices').innerHTML = '';
+    $('#dlg-hint').style.visibility = 'visible';
+    const tx = $('#dlg-text');
+    clearInterval(d.timer);
+    if (reduced()) { tx.textContent = ln.text; return this.lineDone(); }
+    const chars = [...ln.text], t0 = performance.now();
+    tx.textContent = '';
+    d.typing = true;
+    d.timer = setInterval(() => {
+      const n = typedCount(chars.length, (performance.now() - t0) / 1000);
+      tx.textContent = chars.slice(0, n).join('');
+      if (n >= chars.length) { clearInterval(d.timer); this.lineDone(); }
+    }, 33);
   }
-  advance() {
-    if (this.mode !== 'dialog') return;
+  // 한 줄 출력 완료: 선택지 표시
+  lineDone() {
+    const d = this.dlg, ln = d.lines[0];
+    d.typing = false;
+    if (!ln.choices?.length) return;
+    $('#dlg-hint').style.visibility = 'hidden';
+    $('#dlg-choices').innerHTML = ln.choices.map((c, i) => `<button data-choice="${i}"><kbd>${i + 1}</kbd> ${esc(c.label)}</button>`).join('');
+  }
+  choose(i) {
+    const d = this.dlg, c = d?.lines[0]?.choices?.[i];
+    if (!c || d.typing) return;
     sfx('ui');
-    this.dlg.lines.shift();
-    if (this.dlg.lines.length) return this.showLine();
+    this.endDialog(c.value);
+  }
+  endDialog(val) {
+    clearInterval(this.dlg.timer);
     $('#dialog').classList.remove('show');
     const cb = this.dlg.onDone;
     this.dlg = null;
     this.mode = null;
-    if (cb) cb();
+    if (cb) cb(val);
+    this.pumpBanner(); // 대화 중 밀린 배너 표시
+  }
+  // Space/클릭: 타자 중이면 즉시 완성, 아니면 다음 줄. 선택지 줄은 선택으로만 진행
+  advance() {
+    if (this.mode !== 'dialog') return;
+    const d = this.dlg;
+    if (d.typing) {
+      clearInterval(d.timer);
+      $('#dlg-text').textContent = d.lines[0].text;
+      return this.lineDone();
+    }
+    if (d.lines[0].choices?.length) return;
+    sfx('ui');
+    d.lines.shift();
+    if (d.lines.length) return this.showLine();
+    this.endDialog();
+  }
+  // 숫자키로 선택지 고르기 (World.onKey에서 호출)
+  dialogKey(k) {
+    if (/^[1-9]$/.test(k)) this.choose(+k - 1);
   }
 
   // ---------- 창 ----------
@@ -187,16 +368,23 @@ export class UI {
     if (this.mode === 'win' && this.tab === tab) return this.close();
     this.open(tab);
   }
+  // 창 단일화: 대화/타이틀/엔딩 중엔 무시, 다른 창이 열려 있으면 먼저 닫는다
+  guardOpen() {
+    if (this.mode === 'dialog' || this.mode === 'title' || this.mode === 'end') return false;
+    if (this.mode === 'win' || this.mode === 'cauldron' || this.mode === 'shop') this.close();
+    return true;
+  }
   open(tab) {
-    if (this.mode === 'dialog' || this.mode === 'title' || this.mode === 'end') return;
+    if (!this.guardOpen()) return;
     this.tab = tab;
     this.mode = 'win';
     this.pickSkill = null;
     $('#win').classList.add('show');
     this.render();
   }
-  openCauldron() { this.mode = 'cauldron'; this.pot = []; $('#win').classList.add('show'); this.render(); }
-  openShop(list = SHOP, title = '피오나의 물약 가게') { this.mode = 'shop'; this.shopTab = 'buy'; this.shopList = list; this.shopTitle = title; $('#win').classList.add('show'); this.render(); }
+  openCauldron() { if (!this.guardOpen()) return; this.mode = 'cauldron'; this.pot = []; $('#win').classList.add('show'); this.render(); }
+  openShop(list = SHOP, title = '피오나의 물약 가게', forge = false) { if (!this.guardOpen()) return; this.mode = 'shop'; this.shopTab = 'buy'; this.forge = forge && (this.state.story?.stage || 0) >= 2; // 강화 탭은 대장간 + stage≥2(보스2 처치 후)
+    this.shopList = list; this.shopTitle = title; $('#win').classList.add('show'); this.render(); }
   close() {
     if (this.mode === 'cauldron' && this.pot.length) this.pot = [];
     $('#win').classList.remove('show');
@@ -214,7 +402,7 @@ export class UI {
       head = '<h2>연금술 솥 · 뭉치</h2>';
       body = this.cauldronView();
     } else if (this.mode === 'shop') {
-      head = `<h2>${esc(this.shopTitle || '상점')}</h2><nav class="tabs"><button class="${this.shopTab === 'buy' ? 'on' : ''}" data-shoptab="buy">사기</button><button class="${this.shopTab === 'sell' ? 'on' : ''}" data-shoptab="sell">팔기</button></nav>`;
+      head = `<h2>${esc(this.shopTitle || '상점')}</h2><nav class="tabs"><button class="${this.shopTab === 'buy' ? 'on' : ''}" data-shoptab="buy">사기</button><button class="${this.shopTab === 'sell' ? 'on' : ''}" data-shoptab="sell">팔기</button>${this.forge ? `<button class="${this.shopTab === 'up' ? 'on' : ''}" data-shoptab="up">강화</button>` : ''}</nav>`;
       body = this.shopView();
     }
     $('#win').innerHTML = `<div class="panel"><header>${head}<button class="x" data-close>✕</button></header><div class="body">${body}</div><footer>골드 <b>${s.gold} G</b></footer></div>`;
@@ -231,7 +419,7 @@ export class UI {
         const it = ITEMS[id];
         const act = it.kind === 'potion' ? '사용' : it.kind === 'equip' ? '장착' : '';
         const quick = it.kind === 'potion' ? `<button class="mini" data-quick="${id}">${s.quick === id ? '퀵(Del) 지정됨' : '퀵(Del) 지정'}</button>` : '';
-        return `<div class="card" title="${esc(it.desc)}">${icon(id)}<div><b>${esc(it.name)}</b> <i>×${s.inv[id]}</i><p>${esc(it.desc)}</p>
+        return `<div class="card" title="${esc(it.desc)}">${icon(id)}<div><b>${esc(upName(s, id, it.name))}</b> <i>×${s.inv[id]}</i><p>${esc(it.desc)}</p>
           ${act ? `<button class="mini" data-use="${id}">${act}</button>` : ''}${quick}</div></div>`;
       })
       .join('')}</div>`;
@@ -242,13 +430,13 @@ export class UI {
     const st = stats(s);
     const eq = (slot, label) => {
       const id = s.equip[slot];
-      return `<div class="eq">${id ? icon(id) : '<span class="ico none"></span>'}<div><small>${label}</small><b>${id ? esc(ITEMS[id].name) : '없음'}</b>${id ? `<p>${esc(ITEMS[id].desc)}</p><button class="mini" data-unequip="${slot}">해제</button>` : ''}</div></div>`;
+      return `<div class="eq">${id ? icon(id) : '<span class="ico none"></span>'}<div><small>${label}</small><b>${id ? esc(upName(s, id, ITEMS[id].name)) : '없음'}</b>${id ? `<p>${esc(ITEMS[id].desc)}</p><button class="mini" data-unequip="${slot}">해제</button>` : ''}</div></div>`;
     };
-    const need = expToNext(s.lv);
+    const maxed = s.lv >= MAX_LV, need = expToNext(s.lv);
     const h = Math.floor(s.playTime / 3600), m = Math.floor((s.playTime % 3600) / 60);
     return `<div class="profile">
-      <div class="who"><div class="portrait big"></div><div><h3>리나 <small>견습 연금술사</small></h3>
-        <p>Lv.${s.lv} · 경험치 ${s.exp} / ${need}</p><div class="bar exp"><span style="width:${(100 * s.exp) / need}%"></span></div>
+      <div class="who"><div class="portrait big">${embedPortrait('리나') ? `<img src="${embedPortrait('리나')}" alt="">` : ''}</div><div><h3>리나 <small>견습 연금술사</small></h3>
+        <p>Lv.${s.lv} · 경험치 ${maxed ? 'MAX' : `${s.exp} / ${need}`}</p><div class="bar exp"><span style="width:${maxed ? 100 : (100 * s.exp) / need}%"></span></div>
         <p class="dim">플레이 ${h}시간 ${m}분 · 정화한 군주 ${['boss1', 'boss2', 'boss3'].filter((b) => s.flags[b]).length}/3</p></div></div>
       <div class="stats">
         <div><small>체력</small><b>${Math.ceil(s.hp)} / ${st.hp}</b></div>
@@ -258,7 +446,7 @@ export class UI {
         <div><small>이동</small><b>${st.spd}</b></div>
         <div><small>스킬 슬롯</small><b>${maxSlots(s)}</b></div>
       </div>
-      <div class="equips">${eq('staff', '지팡이')}${eq('robe', '로브')}${eq('charm', '장신구')}</div></div>`;
+      <div class="equips">${eq('staff', '지팡이')}${eq('robe', '로브')}${eq('charm', '장신구')}${eq('boots', '장화')}</div></div>`;
   }
 
   tab_skills() {
@@ -269,29 +457,40 @@ export class UI {
         const id = s.slots[i];
         const locked = i >= n;
         return `<div class="aslot ${locked ? 'locked' : ''} ${this.pickSkill ? 'ready' : ''}" data-assign="${locked ? '' : i}">
-          <b class="k">${KEYS[i]}</b>${locked ? `<small>Lv${SLOT_LEVELS[i]} 해금</small>` : id ? `${skillIcon(id, 'sm')}<span>${esc(SKILLS[id].name)}</span>` : '<small>비어 있음</small>'}</div>`;
+          <b class="k">${KEYS[i]}</b>${locked ? `<small>Lv${SLOT_LEVELS[i]} 해금</small>` : id ? `${skillIcon(id, 'sm')}<span>${esc(SKILLS[id]?.name || '')}</span>` : '<small>비어 있음</small>'}</div>`;
       })
       .join('');
     const legend = Object.entries(SKILL_TYPES).map(([k, t]) => `<span>${typeBadge(k)} ${esc(t.desc)}</span>`).join('');
     const all = Object.entries(SKILLS)
-      .map(([id, sk]) => {
+      .map(([id, base]) => {
+        const sk = resolveSkill(id, skillLv(s, id) || 1);
         const has = s.skills.includes(id);
         if (id === 'recall') return '';
         if (!has) {
-          const how = sk.src === 'level' ? `Lv.${sk.lv} 달성 시 해금` : sk.src === 'boss' ? `${BOSSES[sk.from].name} 정화 시 획득` : sk.src === 'mini' ? `필드 보스 ${ENEMIES[sk.from].name} 처치 시 획득` : sk.src === 'secret' ? '어딘가 숨겨진 방의 보물' : '마을 사람 셋을 모두 구하면';
+          const how = sk.src === 'level' ? `Lv.${sk.lv} 달성 시 해금` : sk.src === 'boss' ? `${BOSSES[sk.from].name} 정화 시 획득` : '기본 마법';
           return `<div class="scard locked"><div class="sicon">${skillIcon(id)}</div><div class="sbody"><div class="shead"><b>${esc(sk.name)}</b>${typeBadge(sk.type)}<em class="ssrc">${SKILL_SOURCES[sk.src]}</em></div><p>🔒 ${how}</p></div></div>`;
         }
         const stat = [
           ['마력', sk.mp], ['재사용', sk.cd + '초'], ['위력', '×' + sk.mult],
           sk.range ? ['사거리', sk.range] : null, sk.radius ? ['범위', '반경 ' + sk.radius] : null, sk.dur ? ['지속', sk.dur + '초'] : null, sk.max ? ['최대 매설', sk.max] : null,
         ].filter(Boolean).map(([k, v]) => `<span><small>${k}</small>${v}</span>`).join('');
-        return `<div class="scard ${this.pickSkill === id ? 'picked' : ''}" draggable="true" data-skill="${id}">
+        const L = sk.slv, M = sk.maxLv;
+        const pips = '●'.repeat(L) + '○'.repeat(M - L);
+        let nextHtml = '';
+        if (L < M) {
+          const nx = resolveSkill(id, L + 1);
+          const diff = [['mp', '마력'], ['cd', '재사용'], ['mult', '위력'], ['radius', '범위'], ['dur', '지속'], ['max', '매설'], ['range', '사거리']]
+            .filter(([k]) => nx[k] !== sk[k]).map(([k, n]) => `${n} ${sk[k] ?? 0}→${nx[k] ?? 0}`).join(' · ');
+          nextHtml = `<p class="snext"><small>다음 Lv.${L + 1}</small> ${esc(nx.note || '')}${diff ? ` <span>${esc(diff)}</span>` : ''}</p>`;
+        }
+        const inv = `<button class="mini invest" data-invest="${id}" ${canInvest(s, id) ? '' : 'disabled'}>${L >= M ? '최대' : '투자 (1P)'}</button>`;
+        return `<div class="scard ${this.pickSkill === id ? 'picked' : ''} ${L >= M ? 'gold' : ''}" draggable="true" data-skill="${id}">
           <div class="sicon">${skillIcon(id)}</div>
-          <div class="sbody"><div class="shead"><b>${esc(sk.name)}</b>${typeBadge(sk.type)}<em class="ssrc">${SKILL_SOURCES[sk.src]}</em></div><p>${esc(sk.desc)}</p><div class="sstat">${stat}</div></div></div>`;
+          <div class="sbody"><div class="shead"><b>${esc(sk.name)}</b><span class="pips">${pips}</span>${typeBadge(sk.type)}<em class="ssrc">${SKILL_SOURCES[sk.src]}</em></div><p>${esc(sk.desc)}${sk.note ? ` <em>${esc(sk.note)}</em>` : ''}</p><div class="sstat">${stat}</div>${nextHtml}${inv}</div></div>`;
       })
       .join('');
     const owned = s.skills.filter((x) => x !== 'recall').length, total = Object.keys(SKILLS).length - 1;
-    return `<p class="dim">보유 마법 ${owned} / ${total} (+ 마을 귀환 B) · 카드를 클릭(또는 끌어서)한 뒤 위 슬롯을 클릭해 지정하세요.</p><div class="aslots">${slots}</div><div class="legend">${legend}</div><div class="sgrid">${all}</div>`;
+    return `<p class="dim">보유 마법 ${owned} / ${total} (+ 마을 귀환 B) · 카드를 클릭(또는 끌어서)한 뒤 위 슬롯을 클릭해 지정하세요.</p><p class="mpoints">남은 마법 포인트 <b>${pointsAvailable(s)}</b></p><div class="aslots">${slots}</div><div class="legend">${legend}</div><div class="sgrid">${all}</div>`;
   }
 
   tab_codex() {
@@ -299,16 +498,32 @@ export class UI {
     const rec = RECIPES.map((r) => {
       const lv = s.recipes[r.id] || 0;
       const it = ITEMS[r.id];
-      if (!lv) return `<div class="card unknown"><span class="ico q">?</span><div><b>???</b><p>아직 모르는 조합.</p></div></div>`;
-      const shown = lv >= 2 ? r.in.length : 1;
+      const done = !!s.brewed[r.id], open = lv >= r.in.length;
+      if (!lv && !done) return `<div class="card unknown"><span class="ico q">?</span><div><b>???</b><p>아직 모르는 조합.</p></div></div>`;
+      const shown = open || done ? r.in.length : lv;
       const parts = r.in.map((m, i) => (i < shown ? `${icon(m, 'sm')}${esc(ITEMS[m].name)}` : '<span class="q">?</span>')).join(' + ');
-      return `<div class="card ${lv >= 2 ? 'done' : 'hint'}">${icon(r.id)}<div><b>${esc(it.name)}</b> ${lv >= 2 ? '<em>제작함</em>' : '<em class="h">힌트</em>'}<p>${parts}</p></div></div>`;
+      return `<div class="card ${done ? 'done' : 'hint'}">${icon(r.id)}<div><b>${esc(it.name)}</b> ${done ? '<em>제작함</em>' : open ? '<em class="h">해금</em>' : '<em class="h">힌트</em>'}<p>${parts}</p></div></div>`;
     }).join('');
-    const known = RECIPES.filter((r) => (s.recipes[r.id] || 0) >= 2).length;
+    const known = RECIPES.filter((r) => s.brewed[r.id]).length;
     const mobs = Object.entries(ENEMIES)
       .map(([id, e]) => (s.seen[id] ? `<span class="mob">${esc(e.name)} <small>→ ${esc(ITEMS[e.drop[0]].name)}</small></span>` : '<span class="mob q">???</span>'))
       .join('');
     return `<p class="dim">조합 ${known} / ${RECIPES.length} · 쪽지·비석·상인·퍼즐·마법서에서 힌트를 얻을 수 있다.</p><div class="grid">${rec}</div><h4>몬스터 도감</h4><div class="mobs">${mobs}</div>`;
+  }
+
+  // 퀘스트 데이터 공급자: () => { main:[{id,title,desc,recLv,steps:[{text,done,current,hidden}],done}], sub:[...], clues:[{title,text}] }
+  setQuestSource(fn) { this.questFn = fn; }
+  tab_quests() {
+    const q = (this.questFn && this.questFn()) || { main: [], sub: [], clues: [] };
+    const t = this.qTab || 'main';
+    const nav = [['main', '메인'], ['sub', '서브'], ['clues', '단서']].map(([k, n]) => `<button class="${k === t ? 'on' : ''}" data-qtab="${k}">${n}<small>${(q[k] || []).length}</small></button>`).join('');
+    const list = q[t] || [];
+    let body;
+    if (!list.length) body = '<p class="empty">진행 중인 퀘스트가 없어요</p>';
+    else if (t === 'clues') body = list.map((c) => `<div class="card"><div><b>${esc(c.title)}</b><p>${esc(c.text)}</p></div></div>`).join('');
+    else body = list.map((x) => `<div class="card quest ${x.done ? 'done' : ''}"><div><b>${esc(x.title)}</b>${x.recLv ? ` <em class="h">권장 Lv.${x.recLv}</em>` : ''}${x.done ? ' <em>완료</em>' : ''}<p>${esc(x.desc || '')}</p>
+      <ul class="qsteps">${(x.steps || []).map((p) => `<li class="${p.done ? 'ok' : p.current ? 'cur' : ''}"><i>${p.done ? '✔' : p.current ? '▶' : '·'}</i>${p.hidden ? '???' : esc(p.text)}</li>`).join('')}</ul></div></div>`).join('');
+    return `<nav class="tabs qtabs">${nav}</nav><div class="qlist">${body}</div>`;
   }
 
   tab_system() {
@@ -323,7 +538,7 @@ export class UI {
       <p class="dim">진행은 지역 이동·연성·보스 처치·침대에서 자동 저장됩니다.</p></div>`;
   }
 
-  // 시네마틱: shots = [{ bg, sprites:[{src,x,y,s,anim}], lines:[...], dur }]
+  // 시네마틱: shots = [{ bg, img?(EMBED 키), pan?:{from:[x%,y%,scale],to:[...]}, who?, fx?, sprites:[...], lines:[...], dur }]
   cinematic(shots, onDone) {
     this.mode = 'cine';
     const el = document.querySelector('#cine');
@@ -335,16 +550,32 @@ export class UI {
       clearTimeout(timer);
       window.removeEventListener('keydown', key, true);
       el.classList.add('out');
-      setTimeout(() => { el.classList.remove('show', 'out'); el.innerHTML = ''; this.mode = null; onDone && onDone(); }, 600);
+      setTimeout(() => { el.classList.remove('show', 'out'); el.innerHTML = ''; this.mode = null; onDone && onDone(); this.pumpBanner(); }, 600);
     };
     const next = () => {
       if (i >= shots.length) return finish();
-      const sh = shots[i++];
-      const spr = (sh.sprites || []).map((p) => `<img class="spr ${p.anim || ''}" src="${p.src}" style="left:${p.x}%;top:${p.y}%;--s:${p.s || 6};animation-delay:${p.delay || 0}s">`).join('');
-      const lines = sh.lines.map((t, k) => `<p style="animation-delay:${0.4 + k * 1.1}s">${esc(t)}</p>`).join('');
-      el.innerHTML = `<div class="shot ${sh.fx || ''}" style="${sh.bg ? `--bg:url(${sh.bg})` : ''}">${spr}<div class="cap">${lines}</div></div>
+      const sh = shots[i++], dur = sh.dur || 4200;
+      const uri = sh.img && window.EMBED && window.EMBED[sh.img];
+      // 일러스트가 있으면 대체 스프라이트는 숨긴다
+      const spr = (uri ? [] : sh.sprites || []).map((p) => `<img class="spr ${p.anim || ''}" src="${p.src}" style="left:${p.x}%;top:${p.y}%;--s:${p.s || 6};animation-delay:${p.delay || 0}s">`).join('');
+      const who = sh.who ? `<span class="who">${esc(sh.who)}</span>` : '';
+      const lines = (sh.lines || []).map((t, k) => `<p style="animation-delay:${0.4 + k * 1.1}s">${esc(t)}</p>`).join('');
+      const bg = uri ? `<div class="kb" style="background-image:url(${uri})"></div>` : '';
+      el.innerHTML = `<div class="shot ${sh.fx || ''}" style="${!uri && sh.bg ? `--bg:url(${sh.bg})` : ''}">${bg}${spr}<div class="cap">${who}${lines}</div></div>
         <div class="bars"></div><div class="skip">Space 다음 · Esc 건너뛰기</div>`;
-      timer = setTimeout(next, sh.dur || 4200);
+      // Ken Burns: 시작 변환 적용 후 도착 변환 + transition (모션 줄이기면 도착 상태로 바로 고정)
+      const kb = el.querySelector('.kb');
+      if (kb && sh.pan) {
+        const tf = ([x, y, sc]) => `transform-origin:${x}% ${y}%;transform:scale(${sc})`;
+        if (reduced()) kb.style.cssText += ';' + tf(sh.pan.to);
+        else {
+          kb.style.cssText += ';' + tf(sh.pan.from);
+          void kb.offsetWidth;
+          kb.style.transition = `transform ${dur}ms linear`;
+          kb.style.cssText += ';' + tf(sh.pan.to);
+        }
+      }
+      timer = setTimeout(next, dur);
     };
     const key = (e) => {
       if (e.key === 'Escape') { e.stopPropagation(); finish(); }
@@ -367,9 +598,12 @@ export class UI {
     const st = this.g.settings;
     return `<div class="settings">
       <label>효과음 <input type="range" min="0" max="1" step="0.05" value="${st.volume}" data-set="volume"></label>
+      <label>음악 <input type="range" min="0" max="1" step="0.05" value="${st.musicVol ?? 0.6}" data-set="musicVol"></label>
+      <label>환경음 <input type="range" min="0" max="1" step="0.05" value="${st.ambVol ?? 0.6}" data-set="ambVol"></label>
       <label><input type="checkbox" ${st.shake ? 'checked' : ''} data-set="shake"> 화면 흔들림</label>
       <label><input type="checkbox" ${st.dmgNumbers ? 'checked' : ''} data-set="dmgNumbers"> 피해 숫자 표시</label>
       <label><input type="checkbox" ${st.keyHints ? 'checked' : ''} data-set="keyHints"> 키 안내 표시</label>
+      <label><input type="checkbox" ${st.hints !== false ? 'checked' : ''} data-set="hints"> 뭉치 귀띔 (30초 멈추면 힌트)</label>
       <div class="row"><button data-act="save">지금 저장</button><button data-act="title">타이틀로</button></div>
       <p class="dim">조작(메이플식): 방향키 이동 · Ctrl 공격 · A/S/D/F/G/H 스킬 · Del 물약 · Space 대화/상호작용 · I 가방 · E 장비·프로필 · K 스킬 · U 도감 · B 마을 귀환 · M 지도 · Esc 메뉴. 출입구는 밟으면 이동</p>
       <p class="dim">설정과 진행은 이 브라우저에 자동 저장됩니다 (지역 이동·연성·보스 처치·침대).</p></div>`;
@@ -389,8 +623,8 @@ export class UI {
     const pot = [0, 1, 2]
       .map((i) => (this.pot[i] ? `<button class="potslot full" data-unpot="${i}">${icon(this.pot[i])}<small>${esc(ITEMS[this.pot[i]].name)}</small></button>` : '<div class="potslot"><small>비어 있음</small></div>'))
       .join('<span class="plus">+</span>');
-    const hints = RECIPES.filter((r) => (s.recipes[r.id] || 0) >= 1)
-      .map((r) => `<button class="mini" data-fill="${r.id}" title="재료 자동 채우기">${esc(ITEMS[r.id].name)}</button>`)
+    const hints = RECIPES.filter((r) => isKnown(s, r) || (s.recipes[r.id] || 0) >= 1)
+      .map((r) => `<button class="mini" data-fill="${r.id}" title="재료 자동 채우기">${esc(ITEMS[r.id].name)}${isKnown(s, r) ? '' : ` <small>${esc(hintText(r, s.recipes[r.id]))}</small>`}</button>`)
       .join('');
     return `<div class="cauldron"><div class="pot-row">${pot}<button class="brew" data-brew ${this.pot.length >= 2 ? '' : 'disabled'}>연성!</button></div>
       <p class="dim">재료를 2~3개 골라 솥에 넣으세요. 모르는 조합도 실험할 수 있어요. 실패하면 찌꺼기가 나옵니다.</p>
@@ -400,13 +634,28 @@ export class UI {
 
   shopView() {
     const s = this.state;
+    if (this.shopTab === 'up') return this.upgradeView();
     if (this.shopTab === 'buy')
-      return `<div class="grid">${(this.shopList || SHOP).map((id) => `<div class="card">${icon(id)}<div><b>${esc(ITEMS[id].name)}</b> <i>${ITEMS[id].price} G</i><p>${esc(ITEMS[id].desc)}</p>
+      return `<div class="grid">${(this.shopList || SHOP).map((id) => `<div class="card">${icon(id)}<div><b>${esc(upName(s, id, ITEMS[id].name))}</b> <i>${ITEMS[id].price} G</i><p>${esc(ITEMS[id].desc)}</p>
         <button class="mini" data-buy="${id}" ${s.gold >= ITEMS[id].price ? '' : 'disabled'}>사기</button></div></div>`).join('')}</div>`;
     const ids = Object.keys(s.inv).filter((k) => s.inv[k] > 0 && ITEMS[k].kind !== 'key');
     if (!ids.length) return '<p class="empty">팔 물건이 없다.</p>';
-    return `<div class="grid">${ids.map((id) => `<div class="card">${icon(id)}<div><b>${esc(ITEMS[id].name)}</b> <i>×${s.inv[id]}</i><p>${Math.max(1, Math.floor(ITEMS[id].price / 2))} G에 판매</p>
+    return `<div class="grid">${ids.map((id) => `<div class="card">${icon(id)}<div><b>${esc(upName(s, id, ITEMS[id].name))}</b> <i>×${s.inv[id]}</i><p>${Math.max(1, Math.floor(ITEMS[id].price / 2))} G에 판매</p>
       <button class="mini" data-sell="${id}">팔기</button></div></div>`).join('')}</div>`;
+  }
+
+  // 강화 탭: 장착 중인 장비만. 다음 단계 스탯 미리보기 + 비용
+  upgradeView() {
+    const s = this.state, NM = { hp: '체력', mp: '마력', atk: '공격', def: '방어', spd: '이동' };
+    const ids = Object.values(s.equip).filter(Boolean);
+    if (!ids.length) return '<p class="empty">장착한 장비가 없다.</p>';
+    return `<div class="grid">${ids.map((id) => {
+      const lv = upLv(s, id), c = upCost(lv), it = ITEMS[id];
+      const prev = Object.entries(it.stats || {}).map(([k, v]) => `${NM[k] || k} ${upStat(s, id, v)}${c ? ` → ${upStat({ equipLv: { [id]: lv + 1 } }, id, v)}` : ''}`).join(', ');
+      const need = c ? `${c.gold} G + ${Object.entries(c.mat).map(([m, n]) => `${ITEMS[m].name} ${s.inv[m] || 0}/${n}`).join(', ')}` : '';
+      return `<div class="card">${icon(id)}<div><b>${esc(it.name)}${lv ? ` +${lv}` : ''}</b> <i>${lv}/${MAX_UP}</i><p>${esc(prev)}</p>
+        ${c ? `<p>${esc(need)}</p><button class="mini" data-up="${id}" ${canUpgrade(s, id) ? '' : 'disabled'}>강화</button>` : '<p>최대 강화</p>'}</div></div>`;
+    }).join('')}</div>`;
   }
 
   onWinClick(e) {
@@ -421,11 +670,13 @@ export class UI {
       return;
     }
     sfx('ui');
-    if (d.tab) { this.tab = d.tab; this.pickSkill = null; }
+    if (d.qtab) this.qTab = d.qtab;
+    else if (d.tab) { this.tab = d.tab; this.pickSkill = null; }
     else if (d.shoptab) this.shopTab = d.shoptab;
     else if (d.use) this.g.useItem(d.use);
     else if (d.quick) this.state.quick = d.quick;
     else if (d.unequip) this.g.unequip(d.unequip);
+    else if (d.invest) { this.g.investSkill(d.invest); }
     else if (d.skill) this.pickSkill = this.pickSkill === d.skill ? null : d.skill;
     else if (d.assign !== undefined && d.assign !== '') {
       if (this.pickSkill) { this.g.assignSlot(+d.assign, this.pickSkill); this.pickSkill = null; }
@@ -434,6 +685,7 @@ export class UI {
     else if (d.unpot !== undefined) this.pot.splice(+d.unpot, 1);
     else if (d.fill) this.fillRecipe(d.fill);
     else if ('brew' in d) { this.g.brew(this.pot); this.pot = []; }
+    else if (d.up) this.g.upgradeEquip(d.up);
     else if (d.buy) this.g.buy(d.buy);
     else if (d.sell) this.g.sell(d.sell);
     else if (d.act === 'save') this.g.saveNow();
@@ -447,14 +699,14 @@ export class UI {
 
   fillRecipe(id) {
     const r = RECIPES.find((x) => x.id === id);
-    const lv = this.state.recipes[id] || 0;
-    const shown = lv >= 2 ? r.in : r.in.slice(0, 1);
+    const open = isKnown(this.state, r);
+    const shown = open ? r.in : r.in.slice(0, this.state.recipes[id] || 1);
     const need = {};
     for (const m of shown) need[m] = (need[m] || 0) + 1;
     for (const [m, n] of Object.entries(need))
       if ((this.state.inv[m] || 0) < n) return this.toast(`${ITEMS[m].name}이(가) 부족하다`, '#f5b7b1');
     this.pot = [...shown];
-    if (lv < 2) this.toast('나머지 재료는 직접 찾아보자', '#fff3a0');
+    if (!open) this.toast('나머지 재료는 직접 찾아보자', '#fff3a0');
   }
 
   // ---------- 타이틀 / 엔딩 ----------
@@ -473,13 +725,15 @@ export class UI {
       b.dataset.t === 'new' ? onNew() : onLoad();
     };
   }
-  ending(s, onContinue) {
+  ending(s, onContinue, endingId) {
     this.mode = 'end';
+    const e = ENDINGS[endingId];
+    const E = e ? [e.title, e.sub, e.last] : ['마법서 완성', '세 군주가 정화되었다', '뭉치가 처음으로 조용히 웃었다.'];
     const el = $('#title');
     const m = Math.floor(s.playTime / 60);
-    const known = RECIPES.filter((r) => (s.recipes[r.id] || 0) >= 2).length;
-    el.innerHTML = `<div class="title-box"><h1>마법서 완성</h1><p class="sub">세 군주가 정화되었다</p>
-      <p>뭉치가 처음으로 조용히 웃었다. "다음 대륙에도 마계의 문이 열려 있대, 꼬마 연금술사."</p>
+    const known = RECIPES.filter((r) => s.brewed[r.id]).length;
+    el.innerHTML = `<div class="title-box"><h1>${esc(E[0])}</h1><p class="sub">${esc(E[1])}</p>
+      <p>${esc(E[2])}</p>
       <p class="dim">레벨 ${s.lv} · 플레이 ${m}분 · 조합 ${known}/${RECIPES.length}</p><button data-t="c">계속 탐험하기</button><p class="tiny">데모 클리어 — 플레이해 주셔서 고마워요</p></div>`;
     el.classList.add('show');
     el.onclick = (e) => {
@@ -491,40 +745,75 @@ export class UI {
   }
 
   // ---------- 미니맵 ----------
+  /** 맵 id·테마는 state.map(enterMap이 먼저 설정)에서 읽는다 */
   setMinimap(grid, show, world = false) {
     const cv = $('#minimap');
     cv.style.display = show ? 'block' : 'none';
     this.mini = null;
     if (!show) return;
     const w = grid[0].length, h = grid.length, k = 3;
+    const id = this.state.map;
     const base = document.createElement('canvas');
     base.width = w * k; base.height = h * k;
-    const c = base.getContext('2d');
-    const col = { '#': '#1d2b1d', h: '#5a3a2a', '~': '#2e86c1', '=': '#a0785a', ',': '#c9a66b', '|': '#6d4c35' };
-    for (let y = 0; y < h; y++)
-      for (let x = 0; x < w; x++) {
-        c.fillStyle = col[grid[y][x]] || '#4f7f45';
-        c.fillRect(x * k, y * k, k, k);
-      }
-    this.mini = { base, k, world, grid, ctx: cv.getContext('2d'), cv };
+    const fog = fogDecode(this.state.explored?.[id], w, h);
+    this.mini = { base, k, world, grid, fog, id, pal: MINI_PAL[MAPS[id]?.theme] || MINI_PAL.town, ctx: cv.getContext('2d'), cv };
+    this.paintMiniBase();
     // 큰 월드는 플레이어 주변 창만, 작은 맵은 전체
     cv.width = world ? 150 : Math.min(150, base.width);
     cv.height = world ? 100 : Math.round((cv.width / base.width) * base.height);
   }
-  drawMinimap(px, py, marks) {
+  /** 기본 지형 캔버스 — 탐험 영역이 바뀔 때만 다시 그린다 (미탐험 칸은 어둡게) */
+  paintMiniBase() {
+    const { base, k, grid, fog, pal } = this.mini;
+    const c = base.getContext('2d');
+    const w = grid[0].length;
+    for (let y = 0; y < grid.length; y++)
+      for (let x = 0; x < w; x++) {
+        c.fillStyle = !fogHas(fog, x, y) ? MINI_FOG : pal[MINI_KIND[grid[y][x]] || 'floor'];
+        c.fillRect(x * k, y * k, k, k);
+      }
+  }
+  /** 플레이어 주변 공개 → 바뀌었으면 기본 캔버스 갱신 + 세이브용 base64 기록 */
+  revealMini(px, py) {
+    const m = this.mini;
+    if (!m || !fogReveal(m.fog, px, py)) return;
+    this.paintMiniBase();
+    (this.state.explored ||= {})[m.id] = fogEncode(m.fog);
+  }
+  /** 마크 하나 그리기. 색으로 종류 판별(extras.mapMarks 형식 유지): 글리프 or 점 */
+  drawMark(c, a, b, col, r, big) {
+    const g = MINI_GLYPH[col];
+    if (!g) { c.fillStyle = col; c.fillRect(a - r / 2, b - r / 2, r, r); return; }
+    c.font = `bold ${big ? 15 : 10}px sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.lineWidth = 2.5; c.strokeStyle = '#000c'; c.strokeText(g, a, b);
+    c.fillStyle = col; c.fillText(g, a, b);
+  }
+  /** 플레이어 방향 화살표 (ang: 라디안) */
+  drawArrow(c, a, b, ang, s) {
+    c.save(); c.translate(a, b); c.rotate(ang);
+    c.beginPath(); c.moveTo(s, 0); c.lineTo(-s * 0.8, s * 0.75); c.lineTo(-s * 0.35, 0); c.lineTo(-s * 0.8, -s * 0.75); c.closePath();
+    c.fillStyle = '#2ad4c0'; c.strokeStyle = '#fff'; c.lineWidth = 1.5; c.fill(); c.stroke();
+    c.restore();
+  }
+  drawMinimap(px, py, marks, ang = 0) {
     const m = this.mini;
     if (!m) return;
-    const { ctx, cv, base, k } = m;
+    this.revealMini(px, py);
+    const { ctx, cv, base, k, fog } = m;
     ctx.imageSmoothingEnabled = false;
     ctx.clearRect(0, 0, cv.width, cv.height);
     let sx = 0, sy = 0, sw = base.width, sh = base.height, sc = cv.width / base.width;
     if (m.world) { sc = 1; sw = cv.width; sh = cv.height; sx = Math.max(0, Math.min(base.width - sw, px * k - sw / 2)); sy = Math.max(0, Math.min(base.height - sh, py * k - sh / 2)); }
     ctx.drawImage(base, sx, sy, sw, sh, 0, 0, cv.width, cv.height);
     const pt = (x, y) => [(x * k - sx) * sc, (y * k - sy) * sc];
-    for (const [x, y, col, r = 2] of marks) { const [a, b] = pt(x, y); if (a < 0 || b < 0 || a > cv.width || b > cv.height) continue; ctx.fillStyle = col; ctx.fillRect(a - r / 2, b - r / 2, r, r); }
+    for (const [x, y, col, r = 2] of marks) {
+      if (col !== PIN_COL && !fogHas(fog, Math.floor(x), Math.floor(y))) continue; // 안 가 본 곳의 표시는 숨김(목표 핀 제외)
+      const [a, b] = pt(x, y);
+      if (a < 0 || b < 0 || a > cv.width || b > cv.height) continue;
+      this.drawMark(ctx, a, b, col, r, false);
+    }
     const [a, b] = pt(px, py);
-    ctx.fillStyle = '#fff'; ctx.fillRect(a - 2.5, b - 2.5, 5, 5);
-    ctx.fillStyle = '#2ad4c0'; ctx.fillRect(a - 1.5, b - 1.5, 3, 3);
+    this.drawArrow(ctx, a, b, ang, 5);
   }
   castBar(name, dur) {
     const el = $('#castbar');
@@ -534,23 +823,34 @@ export class UI {
   }
   setCoords(text) { const el = $('#coords'); if (el && el.textContent !== text) el.textContent = text; }
 
-  /** 전체 지도 (M) */
-  worldMap(name, marks, px, py) {
+  /** 전체 지도 (M) — 미니맵과 같은 팔레트·안개·아이콘 + 지역 연결도 */
+  worldMap(name, marks, px, py, ang = 0) {
     const m = this.mini;
     if (!m) return;
+    this.revealMini(px, py);
     this.mode = 'win';
     $('#win').classList.add('show');
-    const k = Math.min(6, Math.floor(Math.min(window.innerWidth * 0.8 / (m.base.width / 3), window.innerHeight * 0.62 / (m.base.height / 3))));
-    $('#win').innerHTML = `<div class="panel wide"><header><h2>${esc(name)} 지도</h2><button class="x" data-close>✕</button></header><div class="body mapbody"><canvas id="bigmap"></canvas>
-      <div class="maplegend"><span style="--c:#2ad4c0">나</span><span style="--c:#ff3b3b">보스</span><span style="--c:#ff8a8a">몬스터</span><span style="--c:#c39bd3">출입구</span><span style="--c:#f7dc6f">NPC</span><span style="--c:#f1c40f">보물상자</span><span style="--c:#5dade2">갇힌 사람</span></div></div><footer>M / Esc 닫기</footer></div>`;
+    const k = Math.max(2, Math.min(6, Math.floor(Math.min(window.innerWidth * 0.8 / (m.base.width / 3), window.innerHeight * 0.55 / (m.base.height / 3)))));
+    let seen = 0;
+    const w = m.grid[0].length, h = m.grid.length;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (fogHas(m.fog, x, y)) seen++;
+    // 던전 안이면 부모 지역을 강조하고 던전 이름을 표시
+    const PARENT = { d1: 'forest', d1b: 'forest', d2: 'volcano', d2b: 'volcano', d3: 'cathedral', d3b: 'cathedral' };
+    const at = PARENT[m.id] || m.id, fl = this.state.flags || {};
+    const node = (id, label, area, lock) => `<i class="hub${at === id ? ' here' : ''}${lock ? ' lock' : ''}" style="grid-area:${area}">${label}${lock ? ' 🔒' : ''}</i>`;
+    const hub = `<div class="maphub">${node('distillery', '증류소', '1/2', !fl.boss3)}${node('forest', '포자 숲', '2/1')}${node('town', '마을', '2/2')}${node('volcano', '화산', '2/3', !fl.boss1)}${node('cathedral', '성당', '3/2', !fl.boss2)}</div>${PARENT[m.id] ? `<small class="dim">현재 위치: ${esc(MAPS[m.id].name)}</small>` : ''}`;
+    $('#win').innerHTML = `<div class="panel wide"><header><h2>${esc(name)} 지도 <small>탐험 ${Math.round((seen / (w * h)) * 100)}%</small></h2><button class="x" data-close>✕</button></header><div class="body mapbody">${hub}<canvas id="bigmap" class="mapframe"></canvas>
+      <div class="maplegend"><span class="lg" data-g="▲" style="--c:#2ad4c0">나</span><span class="lg" data-g="☠" style="--c:#ff3b3b">보스</span><span class="lg" data-g="■" style="--c:#ff8a8a">몬스터</span><span class="lg" data-g="◆" style="--c:#c39bd3">출입구</span><span class="lg" data-g="●" style="--c:#f7dc6f">NPC</span><span class="lg" data-g="▣" style="--c:#f1c40f">보물상자</span><span class="lg" data-g="⚑" style="--c:#5dade2">갇힌 사람</span><span class="lg" data-g="♨" style="--c:#2ad4c0">솥</span><span class="lg" data-g="$" style="--c:#e8a33d">상점·대장간</span><span class="lg" data-g="Z" style="--c:#9fa8ff">휴식처</span><span class="lg" data-g="★" style="--c:#ffd166">목표</span></div></div><footer>M / Esc 닫기</footer></div>`;
     const cv = $('#bigmap'), sc = k / 3;
     cv.width = m.base.width * sc; cv.height = m.base.height * sc;
     const c = cv.getContext('2d');
     c.imageSmoothingEnabled = false;
     c.drawImage(m.base, 0, 0, cv.width, cv.height);
-    for (const [x, y, col, r = 2] of marks) { c.fillStyle = col; c.fillRect(x * k - r, y * k - r, r * 2, r * 2); }
-    c.fillStyle = '#fff'; c.fillRect(px * k - 4, py * k - 4, 8, 8);
-    c.fillStyle = '#2ad4c0'; c.fillRect(px * k - 3, py * k - 3, 6, 6);
+    for (const [x, y, col, r = 2] of marks) {
+      if (col !== PIN_COL && !fogHas(m.fog, Math.floor(x), Math.floor(y))) continue;
+      this.drawMark(c, x * k, y * k, col, r * 2, true);
+    }
+    this.drawArrow(c, px * k, py * k, ang, 8);
   }
 
   /** 보스 등장 카드 (레터박스) */

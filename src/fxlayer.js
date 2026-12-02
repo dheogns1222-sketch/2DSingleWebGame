@@ -18,6 +18,8 @@ const MODS = { hitSpark, critHit, smallBoom, bigBoom, collect, poof, frostNova, 
 // 오래 끄는 이펙트는 게임 속도에 맞춰 빨리 재생
 const SPEED = { flamePillar: 2.2, sporeBurst: 1.8, frostNova: 1.4, levelUp: 1.2, bigBoom: 1.3 };
 const MAX = 40;
+const S = 128; // 확대 이펙트용 보조 프레임 한 변(px). 이 안에서 그린 뒤 배율만큼 늘려 합성
+const MAX_SCALED = 12; // 확대 이펙트 동시 상한(성능). 넘으면 원래 크기로 그린다
 
 export class FxLayer {
   constructor(scene, w, h) {
@@ -27,18 +29,26 @@ export class FxLayer {
     this.tex = scene.textures.createCanvas('fxlayer', w, h);
     this.img = this.tex.getContext().createImageData(w, h);
     this.sprite = scene.add.image(0, 0, 'fxlayer').setOrigin(0).setScrollFactor(0).setDepth(900);
+    this.sprite.setAlpha(0.85); // 플레이어 이펙트 알파 상한(가독성)
     this.list = [];
     this.dirty = false;
+    // 확대 이펙트: 공용 보조 프레임 하나에 차례로 그려 drawImage로 키워 붙인다
+    this.sf = createFrame(S, S);
+    this.sc = document.createElement('canvas'); this.sc.width = this.sc.height = S;
+    this.sctx = this.sc.getContext('2d');
+    this.simg = this.sctx.createImageData(S, S);
   }
   // opts.follow: 따라갈 대상(x, y 보유). 이펙트 전체를 대상이 움직인 만큼 옮겨 그린다.
+  // opts.scale: 1보다 크면 보조 프레임에 그려 확대 합성(스킬 레벨 외형)
   spawn(name, x, y, opts = {}) {
     const mod = MODS[name];
     if (!mod) return;
     if (this.list.length >= MAX) this.list.shift();
-    const { follow, ...rest } = opts;
+    const { follow, scale = 1, ...rest } = opts;
     try {
       const fx = createFx(mod, { x: Math.round(x), y: Math.round(y), seed: (Math.random() * 1e6) | 0, ...rest });
-      this.list.push({ fx, speed: SPEED[name] || 1, follow, fx0: follow ? follow.x : 0, fy0: follow ? follow.y : 0 });
+      const big = scale > 1.02 && this.list.filter((e) => e.scale > 1).length < MAX_SCALED;
+      this.list.push({ fx, speed: SPEED[name] || 1, follow, scale: big ? scale : 1, x: Math.round(x), y: Math.round(y), fx0: follow ? follow.x : 0, fy0: follow ? follow.y : 0 });
     } catch (e) {
       console.warn('fx 실패', name, e);
     }
@@ -62,6 +72,7 @@ export class FxLayer {
     const ox = f.ox, oy = f.oy;
     const drawAll = (layer) => {
       for (const e of this.list) {
+        if (e.scale > 1) continue;
         if (e.follow && e.follow.active !== false) {
           f.ox = ox - Math.round(e.follow.x - e.fx0);
           f.oy = oy - Math.round(e.follow.y - e.fy0);
@@ -73,7 +84,23 @@ export class FxLayer {
     drawAll('back');
     drawAll('front');
     composite(f, this.img.data, null);
-    this.tex.getContext().putImageData(this.img, 0, 0);
+    const ctx = this.tex.getContext();
+    ctx.putImageData(this.img, 0, 0);
+    // 확대 이펙트: 보조 프레임(이펙트 중심 기준)에 그리고 배율만큼 키워 덧그림
+    ctx.imageSmoothingEnabled = false;
+    const sf = this.sf;
+    for (const e of this.list) {
+      if (e.scale <= 1) continue;
+      const dx = e.follow && e.follow.active !== false ? Math.round(e.follow.x - e.fx0) : 0;
+      const dy = e.follow && e.follow.active !== false ? Math.round(e.follow.y - e.fy0) : 0;
+      sf.ox = e.x - S / 2; sf.oy = e.y - S / 2;
+      clearFrame(sf);
+      e.fx.draw(sf, 'back'); e.fx.draw(sf, 'front');
+      composite(sf, this.simg.data, null);
+      this.sctx.putImageData(this.simg, 0, 0);
+      const d = S * e.scale;
+      ctx.drawImage(this.sc, e.x + dx - ox - d / 2, e.y + dy - oy - d / 2, d, d);
+    }
     this.tex.refresh();
     this.sprite.setPosition(cam.worldView.x - f.ox, cam.worldView.y - f.oy).setPosition(0, 0);
     this.dirty = true;

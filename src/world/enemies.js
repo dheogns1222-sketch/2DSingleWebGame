@@ -1,0 +1,309 @@
+// World 씬 믹스인: enemies
+import Phaser from 'phaser';
+import { ITEMS, ENEMIES, SLOT_LEVELS, TILE, MINI_REWARD } from '../data.js';
+import { stats, addItem, gainExp, goldMul } from '../state.js';
+import { sfx } from '../audio.js';
+import { AI_DEFAULTS, newAI, nextMobState, wanderStep, newStuck, trackStuck, aggroOnHit } from '../sim/mobAI.js';
+import { createSpawner, normalizePoints, MIN_PLAYER_DIST } from '../sim/spawner.js';
+import { separationVectors } from '../sim/separation.js';
+
+export const enemiesMethods = {
+
+  spawnEnemy(x, y, type, elite = false) {
+    if (!this.M.enemies && !this.M.world && !type) return;
+    type = type || this.enemyTypeAt(x, y);
+    const def = ENEMIES[type];
+    const lvBoost = 1 + 0.06 * Math.max(0, this.state.lv - 1);
+    // def.tex(VARCO 리디자인 시트)가 있으면 우선, 없으면 타입 키 → slime
+    const tex = def.tex && this.textures.exists(def.tex) ? def.tex : this.textures.exists(type) ? type : 'slime';
+    const e = this.enemies.create(x, y, tex);
+    e.def = def; e.type = type;
+    e.hp = e.maxHp = Math.round(def.hp * (this.M.world ? 1 : lvBoost));
+    e.slow = 0; e.poison = 0; e.shot = Phaser.Math.FloatBetween(1, 2.5); e.hitT = 0;
+    e.body.setSize(Math.min(e.width - 4, def.mini ? 18 : 10), Math.min(e.height - 6, def.mini ? 16 : 9)).setOffset(e.width / 2 - Math.min(e.width - 4, def.mini ? 18 : 10) / 2, e.height - Math.min(e.height - 6, def.mini ? 16 : 9) - 2);
+    e.baseScale = tex === def.tex ? (def.texScale || 1) : 1;
+    if (tex === def.tex && this.bossAnims(tex)) e.play(tex + '_move');
+    if (elite) {
+      e.elite = true; e.baseScale = 1.5; e.setScale(1.5);
+      e.hp = e.maxHp = e.maxHp * 3.5;
+      e.setTint(0xffd27f);
+      e.eliteTint = 0xffd27f;
+    }
+    e.phaseT = Math.random() * 6;
+    e.setAlpha(0);
+    this.tweens.add({ targets: e, alpha: 1, duration: 300 });
+    return e;
+  },
+
+  // 지점 목록(E 문자 + 맵 spawns[] 타일좌표)으로 스포너 생성 + 초기 배치 (맵 진입 시 1회)
+  initSpawner(sx, sy) {
+    const M = this.M;
+    const extra = (M.spawns || []).map((q) => ({ ...q, x: q.x * TILE + TILE / 2, y: q.y * TILE + TILE / 2 }));
+    this.spawnPts = normalizePoints([...this.spawnPts, ...extra]);
+    this.spawner = createSpawner(this.spawnPts, { mapCap: M.cap, elite: M.elite || 0.08, walkable: (x, y) => { const t = this.layer?.getTileAtWorldXY(x, y); return t && !t.collides; } });
+    if (!M.enemies && !M.world) return;
+    const near = (p) => !M.world || Phaser.Math.Distance.Between(p.x, p.y, sx, sy) < 520;
+    for (const o of this.spawner.initial(near)) this.spawnAt(o, false);
+  },
+
+  // 스포너 명령 1건 실행 — 몹에 소속 지점(sp)·AI 상태를 붙인다
+  spawnAt(o, check = true) {
+    const pt = this.spawnPts[o.i];
+    if (check) { // 최종 위치 재검증: 화면(32px 여유) 안이거나 플레이어와 너무 가까우면 보류
+      const v = this.cameras.main.worldView, pl = this.player;
+      if (o.x > v.x - 32 && o.x < v.right + 32 && o.y > v.y - 32 && o.y < v.bottom + 32) return;
+      if (Phaser.Math.Distance.Between(o.x, o.y, pl.x, pl.y) < MIN_PLAYER_DIST) return;
+    }
+    const e = this.spawnEnemy(o.x, o.y, o.type, o.elite);
+    if (e) { e.sp = { i: o.i, x: pt.x, y: pt.y, radius: pt.radius }; e.ai = newAI(); e.wan = { tx: null, ty: null, pause: Math.random() * 2 }; e.sep = { x: 0, y: 0 }; e.stuck = newStuck(e); }
+    return e;
+  },
+
+  spawnLoop(dt) {
+    const M = this.M;
+    if ((!M.enemies && !M.world) || !this.spawnPts.length || !this.spawner) return;
+    // 보스전 중(깨어난 보스 + 플레이어가 아레나 안)에는 일반 스폰 중지 — 쫄병은 보스 패턴으로만
+    if (this.boss?.active && this.boss.awake && this.inArena(this.player.x, this.player.y)) return;
+    const pl = this.player;
+    if (M.world) for (const e of [...this.enemies.getChildren()]) if (!e.def.mini && Phaser.Math.Distance.Between(e.x, e.y, pl.x, pl.y) > 700) e.destroy();
+    // 지점별 생존 목록(최소 간격 계산용) + 전체 활성 수
+    const alive = this.spawnPts.map(() => []);
+    let total = 0;
+    for (const e of this.enemies.getChildren()) {
+      if (!e.active || e.isBoss || e.def.mini) continue;
+      total++;
+      if (e.sp) alive[e.sp.i].push({ x: e.x, y: e.y, elite: !!e.elite });
+    }
+    const view = this.cameras.main.worldView;
+    // 화면 밖 + 플레이어와 160px 이상(월드 맵은 컬링 거리 안쪽만)
+    const canSpawn = (p) => !Phaser.Geom.Rectangle.Contains(view, p.x, p.y)
+      && Phaser.Math.Distance.Between(p.x, p.y, pl.x, pl.y) >= MIN_PLAYER_DIST
+      && (!M.world || Phaser.Math.Distance.Between(p.x, p.y, pl.x, pl.y) < 600);
+    for (const o of this.spawner.tick(dt, { alive, total, canSpawn })) this.spawnAt(o);
+  },
+
+  // 느낌표 표시 0.35s
+  noticeMark(e) {
+    const t = this.add.text(e.x, e.y - 18, '!', { fontSize: '12px', color: '#ffd166', fontStyle: 'bold', stroke: '#000', strokeThickness: 3 }).setOrigin(0.5).setDepth(900);
+    this.tweens.add({ targets: t, y: t.y - 4, duration: 350, onComplete: () => t.destroy() });
+  },
+
+  // 지점 소속 일반몹 AI: idle 배회 → notice → chase → return. 이동 속도 벡터를 돌려준다
+  mobAI(e, dt, d, ang, spd) {
+    const p = this.player, A = AI_DEFAULTS, sp = e.sp;
+    const aggro = e.def.aggro ?? A.aggro;
+    const homeDist = Phaser.Math.Distance.Between(e.x, e.y, sp.x, sp.y);
+    const n = nextMobState(e.ai, { dist: d, canSee: d < aggro * 1.8, homeDist, aggro, leash: e.def.leash }, dt);
+    if (n.event === 'notice') this.noticeMark(e);
+    e.ai = n;
+    let vx = 0, vy = 0;
+    if (n.state === 'idle') {
+      const t = wanderStep(e.wan, e, sp, sp.radius, dt);
+      if (t && trackStuck(e.stuck, e, dt, false)) { e.wan.tx = null; e.wan.pause = 1; } // 벽에 끼면 목표 폐기
+      if (!t) Object.assign(e.stuck, newStuck(e));
+      if (t) { const a = Math.atan2(t.y - e.y, t.x - e.x); vx = Math.cos(a) * spd * A.wanderSpd; vy = Math.sin(a) * spd * A.wanderSpd; }
+    } else if (n.state === 'return') {
+      const a = Math.atan2(sp.y - e.y, sp.x - e.x); vx = Math.cos(a) * spd; vy = Math.sin(a) * spd;
+      if (trackStuck(e.stuck, e, dt, true)) { // 끼임/귀환 초과 → 지점으로 순간이동 후 idle
+        e.body.reset(sp.x, sp.y); e.ai = newAI(); e.wan.tx = null; e.wan.pause = 1; vx = vy = 0;
+      }
+      e.hp = Math.min(e.maxHp, e.hp + e.maxHp * A.healRate * dt); // 귀환 중 서서히 회복
+    } else if (n.state === 'chase') {
+      e.stuck.ret = 0;
+      if (e.def.ranged) {
+        const want = d < 70 ? -1 : d > 110 ? 1 : 0;
+        vx = Math.cos(ang) * spd * want; vy = Math.sin(ang) * spd * want;
+        e.shot -= dt;
+        if (e.shot <= 0 && d < 180) { e.shot = 2.2; this.enemyShot(e.x, e.y, ang, 95, e.def.dmg, 'ebullet'); }
+      } else {
+        const wob = e.def.flyer ? Math.sin(this.time.now / 200 + e.x) * 0.6 : 0;
+        vx = Math.cos(ang + wob) * spd; vy = Math.sin(ang + wob) * spd;
+      }
+    }
+    if (n.state === 'chase' || n.state === 'notice') e.setFlipX(p.x < e.x);
+    // notice 는 정지(vx=vy=0)
+    return { x: vx, y: vy };
+  },
+
+  updateEnemies(dt) {
+    const p = this.player;
+    // 분리 조향: 지점 소속 일반몹끼리 겹치지 않게 밀어냄(공간 해시 O(n))
+    const crowd = this.enemies.getChildren().filter((m) => m.active && m.sp && !m.isBoss);
+    const sepV = separationVectors(crowd, 14);
+    crowd.forEach((m, i) => { m.sep = sepV[i]; });
+    for (const e of this.enemies.getChildren()) {
+      if (!e.active || e.isBoss) continue;
+      if (!this.state.seen[e.type] && Phaser.Math.Distance.Between(e.x, e.y, p.x, p.y) < 120) {
+        this.state.seen[e.type] = true;
+        this.ui.toast(`도감 등록: ${e.def.name}`, '#d2b4de');
+      }
+      e.slow = Math.max(0, e.slow - dt);
+      if (e.stun > 0) { e.stun -= dt; e.setVelocity(0, 0); if (e.stun <= 0) e.clearTint(); continue; }
+      e.hitT = Math.max(0, e.hitT - dt);
+      if (e.poison > 0) { e.poison -= dt; e.pt = (e.pt || 0) + dt; if (e.pt > 0.5) { e.pt = 0; this.damageEnemy(e, 3, '#c39bd3'); if (!e.active) continue; } }
+      const d = Phaser.Math.Distance.Between(e.x, e.y, p.x, p.y);
+      let spd = e.def.spd * (e.slow > 0 ? 0.45 : 1);
+      if (e.hitT > 0) spd *= 0.3;
+      const ang = Math.atan2(p.y - e.y, p.x - e.x);
+      if (e.sp && !e.def.mini) { // 신규 AI 경로 (미니보스·보스 소환몹은 아래 기존 로직)
+        const v = this.mobAI(e, dt, d, ang, spd);
+        e.setVelocity(v.x + e.sep.x * 40, v.y + e.sep.y * 40);
+        e.setDepth(e.y);
+        if (e.slow > 0) e.setTint(0x9ee7ff); else if (e.poison > 0) e.setTint(0xd2b4de); else if (e.hitT <= 0) { if (e.eliteTint) e.setTint(e.eliteTint); else e.clearTint(); }
+        if (!e.morphing) { e.phaseT += dt * (e.def.flyer ? 9 : 5); const k = Math.sin(e.phaseT) * 0.07; e.setScale(e.baseScale * (1 + k), e.baseScale * (1 - k)); }
+        continue;
+      }
+      if (e.home && Phaser.Math.Distance.Between(e.x, e.y, e.home.x, e.home.y) > 150) { this.physics.moveTo(e, e.home.x, e.home.y, e.def.spd); continue; }
+      if (e.def.mini && d < 160) this.ui.bossBar(e.def.name, e.hp / e.maxHp);
+      if (d > 260) { e.setVelocity(0, 0); continue; }
+      if (e.def.ranged) {
+        const want = d < 70 ? -1 : d > 110 ? 1 : 0;
+        e.setVelocity(Math.cos(ang) * spd * want, Math.sin(ang) * spd * want);
+        e.shot -= dt;
+        if (e.shot <= 0 && d < 180) { e.shot = 2.2; this.enemyShot(e.x, e.y, ang, 95, e.def.dmg, 'ebullet'); }
+      } else {
+        const wob = e.def.flyer ? Math.sin(this.time.now / 200 + e.x) * 0.6 : 0;
+        e.setVelocity(Math.cos(ang + wob) * spd, Math.sin(ang + wob) * spd);
+      }
+      e.setFlipX(p.x < e.x);
+      e.setDepth(e.y);
+      if (e.slow > 0) e.setTint(0x9ee7ff); else if (e.poison > 0) e.setTint(0xd2b4de); else if (e.hitT <= 0) { if (e.eliteTint) e.setTint(e.eliteTint); else e.clearTint(); }
+      if (!e.morphing) { e.phaseT += dt * (e.def.flyer ? 9 : 5); const k = Math.sin(e.phaseT) * 0.07; e.setScale(e.baseScale * (1 + k), e.baseScale * (1 - k)); }
+    }
+  },
+
+  enemyShot(x, y, ang, spd, dmg, tex) {
+    const b = this.ebullets.create(x, y, tex);
+    b.setVelocity(Math.cos(ang) * spd, Math.sin(ang) * spd).setDepth(905); // 적 탄은 플레이어 이펙트층(900) 위 — 가독성
+    b.body.setSize(4, 4);
+    b.dmg = dmg;
+    this.time.delayedCall(4000, () => b.active && b.destroy());
+  },
+
+  damageEnemy(e, dmg, color) {
+    if (!e.active) return;
+    const amt = Math.max(1, Math.round(dmg));
+    e.hp -= amt;
+    e.hitT = 0.12;
+    if (e.ai) e.ai = aggroOnHit(e.ai); // 피격 어그로
+    e.setTintFill(0xffffff);
+    this.time.delayedCall(60, () => { if (!e.active) return; if (e.eliteTint) e.setTint(e.eliteTint); else if (e.sealed) e.setTint(0x6a5a8a); else e.clearTint(); });
+    if (!e.isBoss) this.morph(e, 1.25, 0.75, 60);
+    this.floatText(e.x, e.y - (e.isBoss ? 20 : 4), amt, color || (e.isBoss ? '#ffd166' : '#ffffff'));
+    sfx('hit');
+    if (e.isBoss) this.ui.bossBar(e.def.name, e.hp / e.maxHp);
+    if (e.hp <= 0) this.killEnemy(e);
+  },
+
+  killEnemy(e) {
+    const s = this.state;
+    if (e.isBoss) return this.killBoss(e);
+    const def = e.def;
+    this.fx.spawn('poof', e.x, e.y + 4);
+    const [item, chance] = def.drop;
+    if (e.elite || Math.random() < chance) this.dropItem(e.x, e.y, item);
+    if (e.elite) { this.dropItem(e.x - 4, e.y, item); this.fx.spawn('collect', e.x, e.y, { palette: ['#7d6608', '#f1c40f', '#ffffff'] }); }
+    // 황금 부적 등 골드 보너스
+    const gold = Math.round(Phaser.Math.Between(def.gold[0], def.gold[1]) * goldMul(s));
+    if (gold) this.dropItem(e.x + 4, e.y, 'gold', gold);
+    if (e.mini) {
+      s.flags[e.mini] = true;
+      this.ui.bossBar(null);
+      this.fx.spawn('bigBoom', e.x, e.y);
+      this.shake(300, 0.01);
+      for (let k = 0; k < 3; k++) this.dropItem(e.x + k * 4, e.y, item);
+      this.dropItem(e.x, e.y + 4, Math.random() < 0.5 ? 'hp_potion2' : 'rage_potion');
+      this.ui.toast(`필드 보스 ${def.name} 처치!`, '#f1c40f', 'combat');
+      // 전리품 장비: 처음 처치 때만 지급(중복 방지)
+      const reward = MINI_REWARD[e.type];
+      if (reward && !s.flags['got_' + reward]) {
+        s.flags['got_' + reward] = true;
+        addItem(s, reward);
+        this.ui.banner(`${ITEMS[reward].name} 획득!`, ITEMS[reward].desc, 'quest');
+        sfx('level');
+      }
+    }
+    e.destroy();
+    this.giveExp(def.exp * (e.elite ? 4 : 1));
+    s.kills = (s.kills || 0) + 1;
+    this.questEvent({ type: 'kill', target: e.type });
+  },
+
+  giveExp(n) {
+    const ups = gainExp(this.state, n);
+    if (ups) {
+      sfx('level');
+      this.ui.setFace('happy', 1500);
+      this.fx.spawn('levelUp', this.player.x, this.player.y + 8, { follow: this.player });
+      this.ui.toast(`레벨 업! Lv.${this.state.lv}`, '#2ad4c0');
+      this.ui.banner('마법 포인트 +1', 'K 키로 스킬을 강화하세요', 'unlock');
+      this.syncLevelSkills(true);
+      const si = SLOT_LEVELS.indexOf(this.state.lv);
+      if (si >= 2) this.ui.toast(`스킬 슬롯 ${['A', 'S', 'D', 'F', 'G', 'H'][si]}가 열렸다 (K)`, '#2ad4c0');
+    }
+  },
+
+  dropItem(x, y, item, amount = 1) {
+    const d = this.drops.create(x, y, item === 'gold' ? 'coin' : 'drop');
+    if (item !== 'gold') d.setTint(Phaser.Display.Color.HexStringToColor(ITEMS[item].color).color);
+    d.item = item; d.amount = amount; d.t = 0;
+    d.setDepth(5);
+    d.setVelocity(Phaser.Math.Between(-40, 40), Phaser.Math.Between(-40, 40)).setDamping(true).setDrag(0.05);
+  },
+
+  updateDrops() {
+    const p = this.player;
+    for (const d of this.drops.getChildren()) {
+      const dist = Phaser.Math.Distance.Between(d.x, d.y, p.x, p.y);
+      if (dist < 46) this.physics.moveToObject(d, p, 160);
+    }
+  },
+
+  pickup(d) {
+    if (!d.active) return;
+    const s = this.state;
+    if (d.item === 'gold') { s.gold += d.amount; sfx('pick'); }
+    else {
+      addItem(s, d.item, d.amount);
+      this.ui.toast(`+ ${ITEMS[d.item].name}`, ITEMS[d.item].color, 'loot');
+      this.fx.spawn('collect', d.x, d.y);
+      sfx('pick');
+      this.questEvent({ type: 'collect', target: d.item, n: d.amount }); // 드롭·보물상자 줍기
+    }
+    d.destroy();
+  },
+
+  hurtPlayer(dmg, src) {
+    const p = this.player, s = this.state;
+    if (p.inv > 0 || p.dash > 0) return;
+    this.ui.setFace('hurt', 400);
+    const st = stats(s);
+    let amt = Math.max(1, Math.round(dmg - st.def * 0.6));
+    if (s.buffs.shield > 0 && s.shieldHp > 0) {
+      const ab = Math.min(s.shieldHp, amt); s.shieldHp -= ab; amt -= ab;
+      this.floatText(p.x, p.y - 14, '방어 ' + ab, '#5dade2');
+      this.onShieldAbsorb(ab, src);
+      if (s.shieldHp <= 0) { s.buffs.shield = 0; this.onShieldBreak(); }
+      if (amt <= 0) { p.inv = 0.3; return; }
+    }
+    s.hp -= amt;
+    p.inv = 0.7;
+    p.hurtT = 0.22;
+    this.floatText(p.x, p.y - 6, amt, '#ff6b6b');
+    this.shake(90, 0.006);
+    sfx('hurt');
+    if (src) { const a = Math.atan2(p.y - src.y, p.x - src.x); p.setVelocity(Math.cos(a) * 160, Math.sin(a) * 160); }
+    if (s.hp <= 0) this.die();
+  },
+
+  die() {
+    const s = this.state;
+    const lost = Math.floor(s.gold * 0.3);
+    s.gold -= lost;
+    s.hp = 1;
+    this.ui.dialog('뭉치', [`...정신 차려, 꼬마! 마을까지 끌고 왔어.`, `흘린 골드 ${lost} G는 포기해. 재료는 무사해.`], () => {
+      s.hp = stats(s).hp; s.mp = stats(s).mp;
+      this.enterMap('town', 'P');
+    });
+  },
+};

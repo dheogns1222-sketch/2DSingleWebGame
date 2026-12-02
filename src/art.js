@@ -190,6 +190,21 @@ function makeTiles(scene) {
   });
 }
 
+// 테마 타일셋(tiles_<테마>) 자리표시 — VARCO 이미지가 없으면 기존 tiles의 칸을 고정 인덱스 규약(0~15)에 맞춰 복사한다
+const THEME_FALLBACK = {
+  //          0 1 2  3 4  5 6 7  8 9 10 11 12 13 14 15
+  forest:    [0, 0, 13, 1, 1, 2, 2, 2, 3, 3, 17, 18, 13, 0, 13, 0],
+  town:      [0, 13, 0, 12, 12, 11, 11, 11, 3, 3, 17, 18, 13, 0, 13, 0],
+  volcano:   [7, 15, 7, 7, 15, 8, 8, 8, 6, 6, 17, 18, 15, 8, 15, 7],
+  cathedral: [9, 16, 9, 9, 16, 10, 10, 10, 3, 3, 17, 18, 16, 10, 16, 9],
+};
+function makeThemeTiles(scene) {
+  const src = scene.textures.get('tiles').getSourceImage();
+  for (const [theme, idx] of Object.entries(THEME_FALLBACK)) {
+    canvasTex(scene, 'tiles_' + theme, 256, 16, (ctx) => idx.forEach((t, i) => ctx.drawImage(src, t * 16, 0, 16, 16, i * 16, 0, 16, 16)));
+  }
+}
+
 function makeObjects(scene) {
   addMap(scene, 'cauldron', CAULDRON);
   canvasTex(scene, 'bed', 16, 16, (c) => {
@@ -334,6 +349,7 @@ function makeDarkness(scene) {
 /** 모든 자리표시 텍스처를 만든다. EMBED 이미지가 있으면 그걸 먼저 등록한다. */
 export function buildArt(scene) {
   makeTiles(scene);
+  makeThemeTiles(scene);
   makeObjects(scene);
   makeDarkness(scene);
   addMap(scene, 'pl_down0', PLAYER_DOWN); addMap(scene, 'pl_down1', walk(PLAYER_DOWN));

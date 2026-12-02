@@ -21,8 +21,12 @@ K-뉴딜 NC AI 교육_2D Web game 개인 프로젝트 저장소
 ## 크레딧
 - 엔진: Phaser 3 (MIT)
 - 이펙트: [pixelfx](https://github.com/patch-gg/pixelfx) (MIT) — `src/vendor/pixelfx/LICENSE`, `NOTICE.md`
+- 폰트: [Galmuri](https://github.com/quiple/galmuri)·[Pretendard](https://github.com/orioncactus/pretendard) (SIL OFL 1.1) — `src/vendor/fonts/OFL-*`, 빌드 시 base64 내장
 - 그래픽: VARCO(Nano Banana Pro) 생성 스프라이트·타일 시트 → `npm run assets`로 분할 (`assets/sprites/`)
 
 ## PC 실행 파일
 - `launcher/CauldronApprentice.exe` — index.html을 Edge(없으면 Chrome) 앱 창으로 연다(주소창 없는 단독 창, 전용 저장 공간). 바탕화면 바로가기 "솥의 견습생".
 - 다시 만들기: `npm run build:launcher` (package.json 버전으로 exe 빌드 + 바탕화면 바로가기 갱신)
+
+## CREDITS
+- 오디오: Sonniss GDC Game Audio Bundle (royalty-free)에서 가공한 효과음·배경음 (`assets/audio/`, 가공 스크립트 `tools/audio-process.sh`). 원본 팩은 저장소에 포함하지 않음.

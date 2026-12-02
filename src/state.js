@@ -1,5 +1,8 @@
 // 플레이어 상태 · 저장/불러오기
-import { PLAYER_BASE, LEVEL_GAIN, ITEMS, START_SKILLS, expToNext, slotsForLevel } from './data.js';
+import { giveHint } from './sim/recipeHints.js';
+import { upStat } from './sim/upgrade.js';
+import { migrateSkills } from './sim/skillLevels.js';
+import { PLAYER_BASE, RECIPES, LEVEL_GAIN, ITEMS, START_SKILLS, expToNext, slotsForLevel, MAX_LV } from './data.js';
 
 const SAVE_KEY = 'cauldron_apprentice_save_v1';
 const SET_KEY = 'cauldron_apprentice_settings_v1';
@@ -9,16 +12,26 @@ export function newState() {
     map: 'town', at: 'P',
     lv: 1, exp: 0, hp: PLAYER_BASE.hp, mp: PLAYER_BASE.mp, gold: 30,
     inv: { herb: 2, water: 2, hp_potion: 1 },
-    equip: { staff: null, robe: null, charm: null },
+    equip: { staff: null, robe: null, charm: null, boots: null },
+    equipLv: {},               // 대장간 강화 단계 {아이템id: 0..5} (src/sim/upgrade.js)
     skills: [...START_SKILLS],
     slots: ['ember', 'frost', 'brazier', null, null, null],
+    skillLv: {},               // 보유 스킬 투자 레벨(없으면 Lv1). 마법 포인트는 파생값(src/sim/skillLevels.js)
     quick: 'hp_potion',
-    recipes: { hp_potion: 1 }, // 0/없음=???, 1=힌트, 2=제작함
+    recipes: { hp_potion: 2 }, // 공개된 재료 수(0=???, n=해금). 체력 물약은 시작부터 해금(재료 2개)
     seen: {},                  // 만난 몬스터
+    explored: {},              // 탐험 안개: {맵id: base64 비트셋} (src/sim/fog.js)
     flags: {},                 // boss1.., puzzle_d1.., talked..
     talk: 0,
     buffs: {},
     playTime: 0,
+    ver: 2,
+    kills: 0,
+    quests: { active: {}, done: [], rebuilt: false }, // id → { step, n } (복원은 rebuildQuests)
+    clues: [],
+    story: { stage: 0, memories: [], ending: null },
+    brewed: {},                       // 실제 제작해 본 레시피
+    seenHints: {},
   };
 }
 
@@ -32,13 +45,16 @@ export function stats(s) {
   };
   for (const id of Object.values(s.equip)) {
     if (!id) continue;
-    for (const [k, v] of Object.entries(ITEMS[id].stats || {})) out[k] += v;
+    for (const [k, v] of Object.entries(ITEMS[id].stats || {})) out[k] += upStat(s, id, v);
   }
   if (s.buffs.rage > 0) out.atk = Math.round(out.atk * 1.5);
   if (s.buffs.bless > 0) { out.atk = Math.round(out.atk * 1.3); out.def = Math.round(out.def * 1.3); }
   if (s.buffs.sprint > 0) out.spd = Math.round(out.spd * 1.6);
   return out;
 }
+
+/** 장비의 골드 획득 배율(황금 부적 등) */
+export const goldMul = (s) => 1 + Object.values(s.equip).reduce((a, id) => a + ((id && ITEMS[id].gold) || 0), 0);
 
 export const maxSlots = (s) => slotsForLevel(s.lv);
 
@@ -54,13 +70,16 @@ export function removeItem(s, id, n = 1) {
 
 /** 경험치를 더하고 오른 레벨 수를 돌려준다. */
 export function gainExp(s, n) {
+  // 만렙: 경험치 정지 (구 세이브 lv>MAX_LV 도 캡으로 정리)
+  if (s.lv >= MAX_LV) { s.lv = MAX_LV; s.exp = 0; return 0; }
   s.exp += n;
   let ups = 0;
-  while (s.exp >= expToNext(s.lv)) {
+  while (s.lv < MAX_LV && s.exp >= expToNext(s.lv)) {
     s.exp -= expToNext(s.lv);
     s.lv++;
     ups++;
   }
+  if (s.lv >= MAX_LV) s.exp = 0;
   if (ups) {
     const st = stats(s);
     s.hp = st.hp;
@@ -69,13 +88,9 @@ export function gainExp(s, n) {
   return ups;
 }
 
+// 기존 호출부 호환: level은 '덮어쓰기'가 아니라 +1 단계 공개로 위임
 export function hint(s, id, level = 1) {
-  const cur = s.recipes[id] || 0;
-  if (level > cur) {
-    s.recipes[id] = level;
-    return true;
-  }
-  return false;
+  return giveHint(s, id, 1).changed;
 }
 
 function safeGet(key) {
@@ -91,11 +106,44 @@ export function save(s) {
 export function hasSave() {
   return !!safeGet(SAVE_KEY);
 }
+/** 세이브 → v2. ver 없으면 v1: 제작함(2) → brewed + 재료 전부 공개. 멱등. */
+export function migrate(raw) {
+  const s = newState();
+  const isObj = (x) => x && typeof x === 'object' && !Array.isArray(x);
+  for (const [k, v] of Object.entries(isObj(raw) ? raw : {})) {
+    const d = s[k];
+    // 기본값과 타입이 다른 저장값(null 등)은 버리고 기본값 유지. quick은 null 허용
+    if (Array.isArray(d) ? !Array.isArray(v) : isObj(d) ? !isObj(v) : (d !== undefined && k !== 'quick' && typeof v !== typeof d)) continue;
+    // equip·flags·quests·story는 한 단계 깊은 병합. inv는 기본 지급품이 되살아나지 않게 저장본 그대로
+    if (isObj(d) && ['equip', 'equipLv', 'flags', 'quests', 'story'].includes(k)) Object.assign(s[k], v);
+    else s[k] = v;
+  }
+  if (!isObj(raw) || !raw.ver) {
+    // v1 레시피 값: 1=알고 있음(힌트) → 재료 전부 공개, 2=제작함 → brewed도. recipes가 통째로 교체되므로 기본 hp_potion은 보장
+    const old = isObj(raw) && isObj(raw.recipes) ? raw.recipes : {};
+    for (const [id, lv] of Object.entries(old)) {
+      const r = RECIPES.find((x) => x.id === id);
+      if (!(lv >= 1)) continue;
+      if (r) s.recipes[id] = r.in.length;
+      if (lv === 2) s.brewed[id] = true;
+    }
+    s.recipes.hp_potion = Math.max(s.recipes.hp_potion || 0, RECIPES.find((x) => x.id === 'hp_potion').in.length);
+  }
+  // 퀘스트가 이미 진행 중인 v2 세이브는 rebuild(v1 복원) 대상이 아니다 → 중복 방지
+  if (Object.keys(s.quests.active).length || s.quests.done.length) s.quests.rebuilt = true;
+  // Phase 3: 단일 들판(field) 제거 → 마을 시작점으로
+  if (s.map === 'field') { s.map = 'town'; s.at = 'P'; }
+  // Phase 4: 스킬 체계 개편(구 id 변환·제거, 슬롯 재배치)
+  for (const n of [1, 2, 3]) if (s.flags?.['boss' + n]) s.flags['lt' + n] = true; // Phase 5: 던전 2층화 이전 세이브
+  migrateSkills(s);
+  s.ver = 2;
+  return s;
+}
 export function load() {
   const raw = safeGet(SAVE_KEY);
   if (!raw) return null;
   try {
-    return Object.assign(newState(), JSON.parse(raw));
+    return migrate(JSON.parse(raw));
   } catch {
     return null;
   }
@@ -104,7 +152,7 @@ export function wipe() {
   try { localStorage.removeItem(SAVE_KEY); } catch {}
 }
 
-export const DEFAULT_SETTINGS = { volume: 0.5, shake: true, keyHints: true, dmgNumbers: true };
+export const DEFAULT_SETTINGS = { volume: 0.5, musicVol: 0.6, ambVol: 0.6, shake: true, keyHints: true, dmgNumbers: true, hints: true };
 export function loadSettings() {
   try {
     return Object.assign({}, DEFAULT_SETTINGS, JSON.parse(safeGet(SET_KEY) || '{}'));

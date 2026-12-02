@@ -101,12 +101,16 @@ export function hasSave() {
 /** 세이브 → v2. ver 없으면 v1: 제작함(2) → brewed + 재료 전부 공개. 멱등. */
 export function migrate(raw) {
   const s = newState();
-  for (const [k, v] of Object.entries(raw || {})) {
-    // equip·flags는 기본값과 깊은 병합. inv는 기본 지급품이 되살아나지 않게 저장본 그대로 사용
-    if ((k === 'equip' || k === 'flags') && v && typeof v === 'object') Object.assign(s[k], v);
+  const isObj = (x) => x && typeof x === 'object' && !Array.isArray(x);
+  for (const [k, v] of Object.entries(isObj(raw) ? raw : {})) {
+    const d = s[k];
+    // 기본값과 타입이 다른 저장값(null 등)은 버리고 기본값 유지. quick은 null 허용
+    if (Array.isArray(d) ? !Array.isArray(v) : isObj(d) ? !isObj(v) : (d !== undefined && k !== 'quick' && typeof v !== typeof d)) continue;
+    // equip·flags·quests·story는 한 단계 깊은 병합. inv는 기본 지급품이 되살아나지 않게 저장본 그대로
+    if (isObj(d) && ['equip', 'flags', 'quests', 'story'].includes(k)) Object.assign(s[k], v);
     else s[k] = v;
   }
-  if (!raw || !raw.ver) {
+  if (!isObj(raw) || !raw.ver) {
     for (const [id, lv] of Object.entries(s.recipes)) {
       if (lv !== 2) continue;
       s.brewed[id] = true;

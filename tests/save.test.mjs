@@ -24,3 +24,14 @@ test('migrate 멱등', () => {
   assert.deepEqual(migrate(structuredClone(a)), a);
   assert.deepEqual(a, newState());
 });
+
+test('null/잘못된 타입 필드는 기본값 유지(load 실패 방지)', () => {
+  const s = migrate({ recipes: null, flags: null, equip: null, inv: null, lv: 'x' });
+  assert.deepEqual(s, newState());
+});
+
+test('v2 부분 quests/story 병합', () => {
+  const s = migrate({ ver: 2, quests: {}, story: { stage: 2 } });
+  assert.deepEqual(s.quests, { active: {}, done: [] });
+  assert.deepEqual(s.story, { stage: 2, memories: [], ending: null });
+});

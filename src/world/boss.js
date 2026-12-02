@@ -108,7 +108,7 @@ export const bossMethods = {
     b.t += dt;
     const ang = Math.atan2(p.y - b.y, p.x - b.x);
     // 패턴 러너: telegraph/action 이벤트를 받아 처리
-    for (const a of b.runner.step(dt, b.hp / b.maxHp)) {
+    for (const a of b.runner.step(Math.min(dt, 0.1), b.hp / b.maxHp)) {
       this.bossAct(b, a, ang);
       if (!b.active) return;
     }
@@ -121,14 +121,17 @@ export const bossMethods = {
     else b.setVelocity(Math.cos(ang) * b.def.spd, Math.sin(ang) * b.def.spd); // 'chase' (boss1 은 항상)
   },
 
-  /** 현재 소환수(보스 제외) 수 */
-  minionCount() { return this.enemies.getChildren().filter(e => e.active && !e.isBoss).length; },
+  /** 보스 패턴이 소환한 살아있는 잡몹 수 (맵 일반 몬스터는 제외) */
+  minionCount() { return this.enemies.getChildren().filter(e => e.active && e.fromBoss).length; },
 
   /** 패턴 러너 이벤트 1건 실행. 소환은 MINION_CAP 까지만 */
   bossAct(b, a, ang) {
     const p = this.player;
     const summon = (n, kindOf, x, y, spread) => {
-      for (let i = 0; i < n && this.minionCount() < MINION_CAP; i++) this.spawnEnemy(x + Phaser.Math.Between(-spread, spread), y + Phaser.Math.Between(-spread, spread), kindOf(i));
+      for (let i = 0; i < n && this.minionCount() < MINION_CAP; i++) {
+        const e = this.spawnEnemy(x + Phaser.Math.Between(-spread, spread), y + Phaser.Math.Between(-spread, spread), kindOf(i));
+        if (e) e.fromBoss = true;
+      }
     };
     switch (a.type) {
       case 'telegraph': // 예고: 붉은 틴트 (action 때 해제). 돌진은 방향도 고정

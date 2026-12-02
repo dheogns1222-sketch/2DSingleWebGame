@@ -14,10 +14,10 @@ export function cumulativeExp(lv) {
 // 지역별 추정 입력: 대표 몹 + 시간당 처치 수 (엘리트 10%는 x4 반영해 평균 x1.3)
 // ponytail: 몹 구성·처치율은 어림값, Phase 7에서 실플레이 로그로 교체
 export const REGIONS = [
-  { id: 'forest',     endLv: 10, mobs: ['slime', 'bat', 'shroom', 'wolf', 'toad', 'vine'],   killsPerHour: 500 },
-  { id: 'volcano',    endLv: 19, mobs: ['imp', 'beetle', 'wisp', 'crab', 'bandit'],           killsPerHour: 450 },
-  { id: 'cathedral',  endLv: 26, mobs: ['ghost', 'skeleton', 'mudgolem'],                     killsPerHour: 400 },
-  { id: 'distillery', endLv: 30, mobs: ['ghost', 'skeleton', 'mudgolem', 'beetle'],           killsPerHour: 400 },
+  { id: 'forest',     endLv: 10, mobs: ['slime', 'bat', 'wolf', 'toad', 'vine', 'shroom'], elite: 0.1,  killsPerHour: 450, bosses: ['king_slime', 'alpha_wolf', 'lt1', 'boss1'] },
+  { id: 'volcano',    endLv: 19, mobs: ['imp', 'wisp', 'bandit', 'beetle', 'mudgolem'],     elite: 0.12, killsPerHour: 420, bosses: ['mimic', 'lt2', 'boss2'] },
+  { id: 'cathedral',  endLv: 26, mobs: ['bandit', 'wisp', 'skeleton', 'ghost'],             elite: 0.12, killsPerHour: 380, bosses: ['knight', 'lt3', 'boss3'] },
+  { id: 'distillery', endLv: 30, mobs: ['ghost', 'imp', 'shroom'],                          elite: 0.08, killsPerHour: 350, bosses: ['boss4'] },
 ];
 
 const avgExp = (mobs) => 1.3 * mobs.reduce((a, id) => a + ENEMIES[id].exp, 0) / mobs.length;

@@ -1,0 +1,88 @@
+{
+  "id": "hq-design-reference",
+  "name": "디자인 레퍼런스 원장 (색상·아이콘·프롬프트·시안)",
+  "purpose": "색상 팔레트 · 아이콘 · 레퍼런스 사이트 · 이미지 생성 프롬프트 · 창설 위저드 입력값을 한 곳에 모은 시각 디자인 원장. 실측 진단상 이 회사는 웹·디자인 프로젝트를 창설하면서 색을 한 번도 묻지 않았고 아이콘 굵기가 5종으로 갈려 있었다. 장착 시 ①HEX·RGB·CMYK·무드·재질까지 붙은 64색 원장에서 팔레트를 근거 있게 고르고 ②아이콘을 MIT/CC0 소스에서만 받아 24그리드·1.7스트로크로 통일하고 🔴Flaticon 무료플랜의 화면별 귀속 의무를 피하고 ③아이콘만으로 의미를 전달하지 않게 라벨·형태 규칙을 강제하고 ④AI 이미지 생성 프롬프트를 8슬롯(역할·톤·배경·규칙·예시기준·이전맥락·요청·단계별사고)으로 조립하고 ⑤레퍼런스 사이트를 오프라인에서 정직하게 막으면서 웹참조 이상에서만 열고 ⑥창설 위저드가 유형별로 다른 것을 먼저 묻게(게임은 로그라인, 웹은 팔레트) 설계할 수 있다.",
+  "scope": {
+    "knowledgeFiles": 6,
+    "skills": 0,
+    "covers": [
+      "색상 원장 — 64색 · HEX/RGB/CMYK · 무드 · 재질 어휘 · 용도. 싱글컬러 6 · 파스텔 5색스택 6팔레트 · 2색 콤보 4 · 럭셔리 4색 팔레트 5",
+      "아이콘 소스 — ③웹참조 5종(Griddy · Phosphor · SVG Repo · Iconbuddy · Flaticon) URL·라이선스·상업이용·🔴귀속 의무 + ②스타일 계열/포맷/라이선스 비교표",
+      "아이콘 규칙 — ①정본 6규칙(굵기 1.7 단일 · 24그리드 · 광학크기 4구간 · 🔴아이콘만으로 의미 전달 금지 · 한 뜻 한 글리프 · 레지스트리 경유) + 이 앱 실측",
+      "프롬프트 템플릿 — 8슬롯 정본 · 최악→중간→최고 6사례 · 클로드 심화형 · 12B 판정형",
+      "레퍼런스 사이트 — 5종(Toolfolio · Gallereee · Dark · Darkmode · CTA Gallery) + 🔴 오프라인 차단 규칙",
+      "입력값 설계 — 창설 위저드가 무엇을 묻고 무엇을 묻지 말아야 하나 · 색을 물을 때의 질문 형태"
+    ],
+    "notCovers": [
+      "유형별 시작점·미리보기 스키마(firstDecisions · previewKind · offlineCapable) → hq-domain-router 팩",
+      "한국 직장 어휘·존대·앱 워딩 사전 → hq-korean-workplace 팩",
+      "이미지 생성 실행 배관 → 🔴 이 앱에 없다. 이 팩은 프롬프트 어휘만 제공한다",
+      "CSS 토큰·컴포넌트 스타일 → static/css/** (이 팩은 아이콘 규칙만 다룬다)"
+    ]
+  },
+  "sourcePath": "F:\\AI Company HQ\\03_PROJECTS\\ai-company-hq\\data\\skill_packs\\hq-design-reference",
+  "drawer": "① 정본",
+  "offlineCapable": true,
+  "externalCallsRequired": false,
+  "source": "사장 제공 1차 자료(2026-08-05): 참고 사진 39장 = 06_ASSETS\\참고자료\\사진 모음집\\추가 자료 2 + 별도 전달된 아이콘 사이트 5종. 사진은 전수 판독해 HEX·구조·문구만 옮겼고 🔴 이미지 자체는 이 팩에 넣지 않았다(재배포 금지). 아이콘 라이선스는 2026-08-05 각 사이트 공식 페이지·MIT 원문으로 확인했다.",
+  "photoSourceMap": {
+    "total": 39,
+    "designbyritika_ (Instagram)": "6장 → colors.md §1 싱글컬러 6색",
+    "uxintace (Instagram)": "6장 → colors.md §2 파스텔 5색 스택 6팔레트",
+    "dyslove.design (Instagram)": "9장 → colors.md §3 2색 콤보 4종",
+    "suraj.dsgn (Instagram)": "5장 → colors.md §4 럭셔리 4색 팔레트 5종",
+    "reels_mon01 (Instagram)": "7장 → prompt-templates.md 8슬롯·최악→최고 6사례",
+    "remaincareer (Instagram)": "5장 → reference-sites.md 5종 (🔴 원본은 6종이라 밝히나 6번째는 미확보 — 공백으로 남김)",
+    "money_life_bal (Instagram)": "1장 → 🔴 이 팩 아님. hq-korean-workplace 팩의 사회초년생 기초용어 30개"
+  },
+  "externalConcepts": [
+    "MIT License (Griddy Icons · Phosphor Icons)",
+    "CC0 / public domain (SVG Repo 다수)",
+    "Flaticon FREE LICENSE (WITH ATTRIBUTION) — 🔴 화면별 귀속 의무 때문에 이 앱에서는 채택하지 않음",
+    "WCAG 1.4.1 색만으로 정보 전달 금지 (아이콘 상태 표시 규칙의 근거)"
+  ],
+  "internalGrounding": [
+    "static/js/01-brand-sfx.js (ICONS 레지스트리 34개 · icon() 렌더러 · viewBox 24 · stroke 1.7)",
+    "static/js/12-pipeline.js (창설 위저드 ① 시안 미리보기 팝업 · PL_PALETTES · PL_DECISION_KINDS · plShowsVisualRefs)",
+    "static/css/01-tokens.css (.icon 기본 15px · vector-effect:non-scaling-stroke)",
+    "data/project_types.yaml (firstDecisions — 유형별로 먼저 정하는 것)",
+    "app/engine_state.py (effectiveMode 3값 — 레퍼런스 사이트 열기 게이트의 유일한 판정자)",
+    "app/project_types.py (DESIGN_TEXT_FIELDS · design_text() — 고른 방향이 references 한 줄로 남아 유형 판정에도 실린다)",
+    "docs/작업원칙_카드.md (§2 정직 표기 · §3 종착역 · §8-H 버튼 하나하나 · §8-K 5폭)"
+  ],
+  "usageMode": "RAG 호출형. 전문 상시 적재를 전제하지 않는다. 진입점은 SKILL.md 의 「무엇에 쓰나」 표(상황 → 파일). 색은 HEX 로, 아이콘은 규칙 번호로 찾는다.",
+  "targetReader": "로컬 12B(gemma·qwen 계열)와 창설 위저드 코드 양쪽. 색 항목은 `HEX · 무드 · 용도 · 프롬프트 토큰` 4칸 고정, 아이콘 규칙은 `한다/안 한다` 판정형.",
+  "recommendedEquip": {
+    "all": [],
+    "byRole": [
+      {
+        "target": "design-lead · ui-designer (디자인 축)",
+        "skills": [],
+        "why": "색상 원장 + 아이콘 규칙 전량 해당. 팔레트 선택과 아이콘 일관성의 정본 소비자"
+      },
+      {
+        "target": "ai-art / 이미지 생성 파이프라인 담당",
+        "skills": [],
+        "why": "colors.md §6 재질 어휘 + §7 조립 공식 + prompt-templates.md 8슬롯이 그대로 생성 토큰"
+      },
+      {
+        "target": "frontend / web-build 담당",
+        "skills": [],
+        "why": "icon-rules.md §1~§6 이 코드 규약. 새 아이콘은 반드시 ICONS 레지스트리를 거친다"
+      },
+      {
+        "target": "총괄PD (창설 위저드 운영)",
+        "skills": [],
+        "why": "project-intake.md — 유형별로 무엇을 먼저 묻는가. 게임에 팔레트를 들이밀지 않는 근거"
+      },
+      {
+        "target": "legal-counsel-lead · 자산 등재 담당",
+        "skills": [],
+        "why": "🔴 아이콘 귀속 의무 판정(Flaticon 무료플랜 금지)이 이 팩에 있다"
+      }
+    ]
+  },
+  "registeredAt": "2026-08-05",
+  "registeredBy": "총괄PD",
+  "note": "🔴 이 팩은 아직 assets.yaml에 등재되지 않았다. 등재는 마지막 배치가 일괄 수행한다(5개 배치 동시 진행 — assets.yaml 동시 편집 충돌 방지). registeredAt/registeredBy는 등재 시 채운다. 🔴 저작권: 색·개념·HEX는 사실이라 인용했으나 원본 이미지는 이 팩에 없다. 인용 시 원저작자 계정을 병기한다."
+}

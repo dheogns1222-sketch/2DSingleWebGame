@@ -1,0 +1,85 @@
+// World 씬 믹스인: economy
+import { ITEMS, RECIPE_BY_KEY, recipeKey } from '../data.js';
+import { stats, addItem, removeItem } from '../state.js';
+import { sfx } from '../audio.js';
+
+export const economyMethods = {
+
+  useItem(id, quick = false) {
+    const s = this.state;
+    if (!id || !s.inv[id]) { if (quick) this.ui.toast('퀵슬롯 물약이 없다 (가방에서 지정)', '#aaa'); return; }
+    const it = ITEMS[id];
+    if (it.kind === 'equip') return this.equip(id);
+    if (it.kind !== 'potion') return;
+    const st = stats(s);
+    removeItem(s, id);
+    if (it.heal) s.hp = Math.min(st.hp, s.hp + it.heal);
+    if (it.mana) s.mp = Math.min(st.mp, s.mp + it.mana);
+    if (it.buff) s.buffs[it.buff] = it.dur;
+    if (it.exp) this.giveExp(it.exp);
+    if (this.player) this.fx.spawn('heal', this.player.x, this.player.y + 8, it.buff ? { palette: ['#7d6608', it.color, '#ffffff'] } : {});
+    this.ui.toast(`${it.name} 사용`, it.color);
+    sfx('pick');
+  },
+  equip(id) {
+    const s = this.state;
+    const slot = ITEMS[id].slot;
+    if (!removeItem(s, id)) return;
+    if (s.equip[slot]) addItem(s, s.equip[slot]);
+    s.equip[slot] = id;
+    const st = stats(s);
+    s.hp = Math.min(s.hp, st.hp); s.mp = Math.min(s.mp, st.mp);
+    this.ui.toast(`${ITEMS[id].name} 장착`, ITEMS[id].color);
+  },
+  unequip(slot) {
+    const s = this.state;
+    if (!s.equip[slot]) return;
+    addItem(s, s.equip[slot]);
+    s.equip[slot] = null;
+    const st = stats(s);
+    s.hp = Math.min(s.hp, st.hp); s.mp = Math.min(s.mp, st.mp);
+  },
+  brew(pot) {
+    const s = this.state;
+    if (pot.length < 2) return;
+    const need = {};
+    for (const m of pot) need[m] = (need[m] || 0) + 1;
+    for (const [m, n] of Object.entries(need)) if ((s.inv[m] || 0) < n) return;
+    for (const [m, n] of Object.entries(need)) removeItem(s, m, n);
+    const r = RECIPE_BY_KEY[recipeKey(pot)];
+    if (!r) {
+      addItem(s, 'sludge');
+      sfx('fail');
+      this.ui.toast('펑! ...수상한 찌꺼기가 나왔다.', '#8d8d6a');
+      this.ui.dialog('뭉치', ['우웩. 이건 아니야.', '도감(U)의 힌트를 다시 봐. 상인이나 비석도 뭔가 알려 줄 거야.']);
+      this.ui.close();
+      return;
+    }
+    const first = (s.recipes[r.id] || 0) < 2;
+    s.recipes[r.id] = 2;
+    addItem(s, r.id);
+    sfx('brew');
+    if (this.player) this.fx.spawn('collect', this.player.x, this.player.y - 4, { palette: ['#0e6655', '#2ad4c0', '#ffffff'] });
+    this.ui.toast(`${ITEMS[r.id].name} 연성 성공!${first ? ' (새 조합)' : ''}`, ITEMS[r.id].color);
+    if (first) this.giveExp(8);
+    if (!s.flags.firstBrew) {
+      s.flags.firstBrew = true;
+      this.ui.close();
+      this.ui.dialog('뭉치', ['오, 제법인데? 그게 연금술이야.', '들판에 나가 몹을 잡으면 재료가 떨어져. 모르는 조합은 일단 섞어 봐.', '마을 아래 출구로 나가면 들판, 서쪽 끝에 이끼 동굴이 있어.'], () => this.refreshObjective());
+    }
+    this.saveNow(true);
+  },
+  buy(id) {
+    const s = this.state, p = ITEMS[id].price;
+    if (s.gold < p) return;
+    s.gold -= p;
+    addItem(s, id);
+    sfx('pick');
+  },
+  sell(id) {
+    const s = this.state;
+    if (!removeItem(s, id)) return;
+    s.gold += Math.max(1, Math.floor(ITEMS[id].price / 2));
+    sfx('pick');
+  },
+};

@@ -206,7 +206,7 @@ export class World extends Phaser.Scene {
   makePlayer(x, y) {
     this.pshadow = this.add.image(x, y + 7, 'shadow').setDepth(1);
     const p = this.physics.add.sprite(x, y, 'pl_down0');
-    p.body.setSize(8, 6).setOffset(2, 10);
+    p.body.setSize(8, 6).setOffset(p.width / 2 - 4, p.height - 6);
     p.setCollideWorldBounds(true);
     p.face = 'down';
     p.dir = new Phaser.Math.Vector2(0, 1);

@@ -1,0 +1,81 @@
+// VARCO 스프라이트 시트(4열×4행, 마젠타 배경) → assets/sprites/<key>.png
+// 사용: node tools/slice.mjs <시트.png> <sheetA|sheetB>
+import sharp from 'sharp';
+import { mkdirSync, copyFileSync } from 'node:fs';
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
+const OUT = join(ROOT, 'assets/sprites');
+mkdirSync(OUT, { recursive: true });
+
+// 칸 순서대로 [키 | 키 배열(칸을 가로로 등분), 가로, 세로] — 바닥 정렬. null = 쓰지 않음
+const LAYOUT = {
+  sheetA: [
+    ['pl_down0', 16, 20], ['pl_up0', 16, 20], ['pl_side0', 16, 20], ['merchant', 16, 20],
+    ['slime', 16, 16], ['bat', 16, 16], ['shroom', 16, 16], ['imp', 16, 16],
+    ['beetle', 16, 16], ['ghost', 16, 16], ['cauldron', 16, 16], ['portal_lock', 16, 16],
+    [null], [null], [null], ['portal', 16, 16],
+  ],
+  sheetB: [
+    ['boss1', 48, 48], ['boss2', 48, 48], ['boss3', 48, 48], ['sign', 16, 16],
+    ['bed', 16, 16], ['herb_node', 16, 16], ['water_node', 16, 16], ['rock', 16, 16],
+    ['crystal', 16, 16], ['crystal_on', 16, 16], [['flower0', 'flower1', 'flower2'], 16, 16], ['gate', 16, 16],
+    [null], [null], [null], [null],
+  ],
+};
+const COPIES = { pl_down0: ['pl_down1'], pl_up0: ['pl_up1'], pl_side0: ['pl_side1'] };
+const COLS = 4, ROWS = 4;
+
+const [file, which] = process.argv.slice(2);
+const layout = LAYOUT[which];
+if (!file || !layout) throw new Error('사용: node tools/slice.mjs <시트.png> <sheetA|sheetB>');
+
+const { data, info } = await sharp(file).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+const W = info.width, H = info.height;
+// 마젠타/분홍 배경 → 투명
+for (let i = 0; i < data.length; i += 4) {
+  const r = data[i], g = data[i + 1], b = data[i + 2];
+  if (r > 170 && b > 170 && r - g > 80 && b - g > 80) data[i + 3] = 0;
+}
+const img = sharp(data, { raw: { width: W, height: H, channels: 4 } });
+
+async function emit(key, x0, y0, x1, y1, tw, th) {
+  let bx0 = x1, by0 = y1, bx1 = -1, by1 = -1;
+  for (let y = y0; y < y1; y++)
+    for (let x = x0; x < x1; x++) {
+      if (data[(y * W + x) * 4 + 3] < 128) continue;
+      if (x < bx0) bx0 = x; if (x > bx1) bx1 = x; if (y < by0) by0 = y; if (y > by1) by1 = y;
+    }
+  if (bx1 < 0) return console.warn('비어 있음:', key);
+  const bw = bx1 - bx0 + 1, bh = by1 - by0 + 1;
+  const crop = await img.clone().extract({ left: bx0, top: by0, width: bw, height: bh }).png().toBuffer();
+  const k = Math.min(tw / bw, th / bh);
+  const rw = Math.max(1, Math.round(bw * k)), rh = Math.max(1, Math.round(bh * k));
+  const raw = await sharp(crop).resize(rw, rh, { kernel: 'nearest' }).raw().toBuffer();
+  // 분홍 테두리(배경 번짐) 제거
+  for (let i = 0; i < raw.length; i += 4) {
+    const r = raw[i], g = raw[i + 1], b = raw[i + 2];
+    if (r > 140 && b > 110 && r - g > 60 && b - g > 40) raw[i + 3] = 0;
+  }
+  const small = await sharp(raw, { raw: { width: rw, height: rh, channels: 4 } }).png().toBuffer();
+  const out = join(OUT, key + '.png');
+  await sharp({ create: { width: tw, height: th, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } })
+    .composite([{ input: small, left: Math.floor((tw - rw) / 2), top: th - rh }])
+    .png().toFile(out);
+  for (const c of COPIES[key] || []) copyFileSync(out, join(OUT, c + '.png'));
+  console.log(key, `${bw}x${bh} → ${tw}x${th}`);
+}
+
+for (let n = 0; n < layout.length; n++) {
+  const [key, tw, th] = layout[n];
+  if (!key) continue;
+  // 칸 테두리 선을 피하려고 3% 안쪽만 본다
+  const cw = W / COLS, ch = H / ROWS, m = Math.round(cw * 0.03);
+  const cx0 = Math.floor((n % COLS) * cw) + m, cx1 = Math.floor(((n % COLS) + 1) * cw) - m;
+  const cy0 = Math.floor(Math.floor(n / COLS) * ch) + m, cy1 = Math.floor((Math.floor(n / COLS) + 1) * ch) - m;
+  if (Array.isArray(key)) {
+    const part = (cx1 - cx0) / key.length;
+    for (let i = 0; i < key.length; i++) await emit(key[i], Math.floor(cx0 + i * part), cy0, Math.floor(cx0 + (i + 1) * part), cy1, tw, th);
+  } else await emit(key, cx0, cy0, cx1, cy1, tw, th);
+}

@@ -80,3 +80,17 @@ test('migrate: 퀘스트가 있는 v2 세이브는 rebuilt=true', () => {
   assert.equal(migrate({ ver: 2, quests: { active: { m1: { step: 1, n: 0 } }, done: [] } }).quests.rebuilt, true);
   assert.equal(migrate({ ver: 2 }).quests.rebuilt, false);
 });
+
+import { memoryNo, pendingEnding, endingScene } from '../src/sim/storyFlow.js';
+test('기억·엔딩 판정', () => {
+  assert.equal(memoryNo('MEMORY_2'), 2);
+  assert.equal(memoryNo('TRUTH'), 0);
+  const s = newState();
+  assert.equal(pendingEnding(s), false);
+  s.flags.boss3 = true;
+  assert.equal(pendingEnding(s), true);
+  s.story.ending = 'purify';
+  assert.equal(pendingEnding(s), false);
+  assert.equal(endingScene('reseal'), 'ENDING_RESEAL');
+  assert.equal(endingScene('x'), null);
+});

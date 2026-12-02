@@ -76,6 +76,7 @@ export class World extends Phaser.Scene {
     } else {
       rebuildQuests(s, STORY); // v1 세이브: flags로 메인 체인 위치 복원 (1회)
       this.enterMap(s.map, s.at || 'P');
+      this.story([{ fn: () => this.startEnding() }]); // 엔딩 선택 전 새로고침이면 재개 (이미 정했으면 무시)
     }
   }
 

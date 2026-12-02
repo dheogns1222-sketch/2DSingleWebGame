@@ -7,10 +7,10 @@ import { sfx } from '../audio.js';
 import { startQuest, questEvent as engineEvent, addClue, navTarget, trackedLine } from '../sim/quests.js';
 import { nextHop } from '../sim/mapPath.js';
 import { giveHint as revealHint } from '../sim/recipeHints.js';
-import { cluesFor, offersFor, planStory, nextChunk } from '../sim/storyFlow.js';
+import { cluesFor, offersFor, planStory, nextChunk, memoryNo, pendingEnding, endingScene } from '../sim/storyFlow.js';
 import { QUESTS, COMBOS } from '../story/quests.js';
 import { CLUES } from '../story/clues.js';
-import { SCENES } from '../story/scenes.js';
+import { SCENES, ENDING_CHOICE } from '../story/scenes.js';
 
 export const STORY = { QUESTS, COMBOS, CLUES };
 const IDLE_HINT = 30;   // 초: 진행·맵 이동 없이 이만큼 지나면 뭉치 귀띔
@@ -24,12 +24,14 @@ export const questingMethods = {
     const s = this.state;
     if (!s) return 0;
     const ch = engineEvent(s, evt, STORY);
+    let dirty = false;
     for (const id of cluesFor(s, evt, CLUES)) ch.push(...addClue(s, id, STORY));
     for (const id of offersFor(s, evt, QUESTS)) {
       // v1에서 구출 보상을 이미 다 받았으면 장로의 부탁은 완료 처리만
-      if (id === 's1' && s.flags.rescue_done) { s.quests.done.push(id); continue; }
+      if (id === 's1' && s.flags.rescue_done) { s.quests.done.push(id); dirty = true; continue; }
       ch.push(...startQuest(s, id, QUESTS));
     }
+    if (dirty && !ch.length) { this.refreshTracker(); this.saveNow(true); }
     return this.applyChanges(ch);
   },
   startQuestUI(id) { return this.applyChanges(startQuest(this.state, id, QUESTS)); },
@@ -81,17 +83,43 @@ export const questingMethods = {
     if (!this.storyQ?.length) return;
     const c = nextChunk(this.storyQ);
     if (c.fn) c.fn();
-    else if (c.scene) this.playScene(c.scene);
+    else if (c.scene) {
+      // 기억 컷은 한 번만 (story.memories로 판정)
+      const m = memoryNo(c.scene), st = this.state.story;
+      if (m && st.memories.includes(m)) return;
+      if (m) { st.memories.push(m); st.stage = Math.max(st.stage || 0, m); this.saveNow(true); }
+      this.playScene(c.scene);
+    }
     else if (c.lines) this.ui.dialog(c.lines[0].who, c.lines);
   },
-  playScene(id, onDone) { this.ui.cinematic(this.sceneShots(SCENES[id] || []), onDone); },
+  playScene(id, onDone) {
+    if (!SCENES[id]) return onDone && onDone();
+    this.ui.cinematic(this.sceneShots(SCENES[id]), onDone);
+  },
+  /** 엔딩 분기: 선택 → story.ending 저장 → 엔딩 컷 → 엔딩 화면 → 마을(stage 3)에서 계속 */
+  startEnding() {
+    const s = this.state;
+    if (!s || !pendingEnding(s)) return;
+    const C = ENDING_CHOICE;
+    this.ui.dialog('뭉치', [...C.lead, { text: C.q, choices: C.options.map((o) => ({ label: o.label, value: o.id })) }], (id) => {
+      s.story.ending = id || 'reseal';
+      s.story.stage = 3;
+      this.saveNow(true);
+      this.playScene(endingScene(s.story.ending), () => this.ui.ending(s, () => {
+        this.enterMap('town', 'P');
+        this.refreshTracker();
+      }, s.story.ending));
+    });
+  },
   /** 컷 데이터(bgTile·sprites[].key) → ui.cinematic 형식(bg·src) */
   sceneShots(list) {
     const img = (k) => { try { return this.textures.getBase64(k); } catch { return ''; } };
     const tile = (i) => {
-      const c = document.createElement('canvas'); c.width = c.height = 16;
-      c.getContext('2d').drawImage(this.textures.get('tiles').getSourceImage(), i * 16, 0, 16, 16, 0, 0, 16, 16);
-      return c.toDataURL();
+      try {
+        const c = document.createElement('canvas'); c.width = c.height = 16;
+        c.getContext('2d').drawImage(this.textures.get('tiles').getSourceImage(), i * 16, 0, 16, 16, 0, 0, 16, 16);
+        return c.toDataURL();
+      } catch { return ''; }
     };
     return list.map((sh) => ({ ...sh, bg: sh.bgTile != null ? tile(sh.bgTile) : sh.bg, sprites: (sh.sprites || []).map((p) => ({ ...p, src: p.src || img(p.key) })) }));
   },

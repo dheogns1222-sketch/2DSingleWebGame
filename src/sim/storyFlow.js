@@ -56,6 +56,13 @@ export function planStory(changes, DATA) {
   return { beats, banners, rewards, stage };
 }
 
+/** 컷 id → 기억 번호 (MEMORY_n), 아니면 0 */
+export const memoryNo = (id) => +(/^MEMORY_(\d+)$/.exec(id)?.[1] || 0);
+/** 엔딩 선택이 남았나: boss3 처치했고 엔딩 미정 (새로고침 후 재개용) */
+export const pendingEnding = (s) => !!s.flags.boss3 && !s.story.ending;
+/** 엔딩 id → 컷 키 */
+export const endingScene = (id) => ({ reseal: 'ENDING_RESEAL', purify: 'ENDING_PURIFY' }[id] || null);
+
 /** 큐 앞에서 한 덩어리 꺼내기: 이어진 say 들은 화자별 줄로 합쳐 대화 하나로 ({ lines:[{who,text}] }) */
 export function nextChunk(q) {
   const b = q.shift();

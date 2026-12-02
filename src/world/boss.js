@@ -223,7 +223,7 @@ export const bossMethods = {
     this.story([{ fn: () => {
       this.refreshTracker();
       this.saveNow(true);
-      if (id === 'boss3') this.ui.ending(s, () => this.refreshTracker());
+      if (id === 'boss3') this.startEnding(); // TRUTH 컷 뒤 선택지
     } }]);
   },
 };

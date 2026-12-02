@@ -628,13 +628,17 @@ export class UI {
       b.dataset.t === 'new' ? onNew() : onLoad();
     };
   }
-  ending(s, onContinue) {
+  ending(s, onContinue, endingId) {
     this.mode = 'end';
+    const E = {
+      reseal: ['엔딩 · 재봉인', '뭉치는 다시 잠들었다', '뚜껑은 늘, 조금 열어 둔다.'],
+      purify: ['엔딩 · 정화', '찌꺼기를 함께 짊어졌다', '솥은 여전히 시끄럽다.'],
+    }[endingId] || ['마법서 완성', '세 군주가 정화되었다', '뭉치가 처음으로 조용히 웃었다.'];
     const el = $('#title');
     const m = Math.floor(s.playTime / 60);
     const known = RECIPES.filter((r) => s.brewed[r.id]).length;
-    el.innerHTML = `<div class="title-box"><h1>마법서 완성</h1><p class="sub">세 군주가 정화되었다</p>
-      <p>뭉치가 처음으로 조용히 웃었다. "다음 대륙에도 마계의 문이 열려 있대, 꼬마 연금술사."</p>
+    el.innerHTML = `<div class="title-box"><h1>${esc(E[0])}</h1><p class="sub">${esc(E[1])}</p>
+      <p>${esc(E[2])}</p>
       <p class="dim">레벨 ${s.lv} · 플레이 ${m}분 · 조합 ${known}/${RECIPES.length}</p><button data-t="c">계속 탐험하기</button><p class="tiny">데모 클리어 — 플레이해 주셔서 고마워요</p></div>`;
     el.classList.add('show');
     el.onclick = (e) => {

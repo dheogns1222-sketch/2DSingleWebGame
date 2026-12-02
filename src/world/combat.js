@@ -129,12 +129,21 @@ export const combatMethods = {
         }
       }
       b.rotation = Math.atan2(b.body.velocity.y, b.body.velocity.x);
+      // Lv2+ 잔상 꼬리: 일정 간격으로 탄 모습을 남기고 빠르게 지움
+      if (b.trail && (b.trailT = (b.trailT || 0) + 1) % 3 === 0) {
+        const g = this.add.image(b.x, b.y, b.texture.key).setRotation(b.rotation).setScale(b.scaleX * 0.85, b.scaleY * 0.85).setDepth(690).setAlpha(0.45);
+        if (b.tintTopLeft !== 0xffffff) g.setTint(b.tintTopLeft);
+        this.tweens.add({ targets: g, alpha: 0, scale: 0.3, duration: 160, onComplete: () => g.destroy() });
+      }
     }
   },
 
   killBullet(b) {
     if (!b.active) return;
-    if (b.explode) this.blast(b.x, b.y, b.explode, b.dmg * 0.6, 0xff8c42, 'smallBoom');
+    if (b.explode) {
+      if (b.sk) this.skBlast(b.sk, b.x, b.y, b.explode, b.dmg * 0.6, 'smallBoom', null, false);
+      else this.blast(b.x, b.y, b.explode, b.dmg * 0.6, 0xff8c42, 'smallBoom');
+    }
     b.destroy();
   },
 
@@ -144,7 +153,8 @@ export const combatMethods = {
     if (b.hitSet && b.hitSet.has(e)) return;
     this.damageEnemy(e, b.dmg);
     if (b.slowOnHit && e.active) e.slow = b.slowOnHit;
-    this.fx.spawn('hitSpark', b.x, b.y, { angle: Math.atan2(b.body.velocity.y, b.body.velocity.x) });
+    if (b.sk) this.skillHit(b.sk, b.x, b.y, e, b.dmg, Math.atan2(b.body.velocity.y, b.body.velocity.x), !!b.explode);
+    else this.fx.spawn('hitSpark', b.x, b.y, { angle: Math.atan2(b.body.velocity.y, b.body.velocity.x) });
     if (b.pierce) { (b.hitSet = b.hitSet || new Set()).add(e); b.target = null; return; }
     this.killBullet(b);
   },
@@ -158,9 +168,9 @@ export const combatMethods = {
 
   /** 판정 원과 같은 크기의 링을 그려 이펙트와 타격 범위를 일치시킨다 */
   ring(x, y, r, color, dur = 320, fill = 0.18) {
-    const g = this.add.graphics().setDepth(860).setPosition(x, y);
+    const g = this.add.graphics().setDepth(860).setPosition(x, y); // 적 탄(905) 아래
     g.fillStyle(color, fill); g.fillCircle(0, 0, r);
-    g.lineStyle(2, color, 0.95); g.strokeCircle(0, 0, r);
+    g.lineStyle(2, color, 0.85); g.strokeCircle(0, 0, r);
     g.setScale(0.2);
     this.tweens.add({ targets: g, scale: 1, duration: dur * 0.4, ease: 'Cubic.out' });
     this.tweens.add({ targets: g, alpha: 0, delay: dur * 0.4, duration: dur * 0.6, onComplete: () => g.destroy() });

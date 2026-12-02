@@ -34,6 +34,8 @@ export class World extends Phaser.Scene {
     this.ui = new UI(this);
     this.ui.setQuestSource(() => this.questSource());
     this.cool = {};
+    // 디버그: 콘솔에서 __dbgSkill('ember', 5) → 해당 스킬을 Lv5로 맞추고 즉시 시전(시각 확인용)
+    window.__dbgSkill = (id, lv) => this.dbgSkill(id, lv);
     this.dashState = newDash(1); // Shift 순간이동 충전/쿨
     // 메이플스토리식: 방향키 이동 · Ctrl 공격 · A/S/D/F 스킬 · Del 물약 · Space 대화/상호작용
     this.keys = this.input.keyboard.addKeys('UP,DOWN,LEFT,RIGHT,CTRL,Z,SPACE,ESC,ENTER,SHIFT');
@@ -178,6 +180,8 @@ export class World extends Phaser.Scene {
     this.fx.update(dt);
     if (!this.state || !this.player) return;
     if (this.cutscene) return;
+    // 각성 히트스톱: 잠깐 물리를 멈춘다(다음 프레임에 아래에서 재개)
+    if (this.time.now < (this.hitstopUntil || 0)) { this.physics.world.pause(); return; }
     if (!this.ui.mode && !this.fishing && !this.travelling) this.pumpStory(); // 밀린 대화·컷을 하나씩
     const s = this.state;
     const paused = this.ui.isBlocking() || this.fishing;

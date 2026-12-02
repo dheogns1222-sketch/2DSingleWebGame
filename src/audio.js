@@ -23,6 +23,7 @@ export function sfx(name) {
     boom: [120, 40, 0.3, 'sawtooth', 0.14],
     ui: [700, 700, 0.03, 'square', 0.04],
     dash: [400, 900, 0.1, 'sine', 0.08],
+    awaken: [196, 1568, 0.5, 'sawtooth', 0.15], // Lv5 각성 시전 전용
   }[name];
   if (!S) return;
   const [f0, f1, dur, type, g] = S;

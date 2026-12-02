@@ -1,7 +1,7 @@
 // World 씬 믹스인: boss
 import Phaser from 'phaser';
 import { TILE, ITEMS, SKILLS, BOSSES, BOSS_HINTS } from '../data.js';
-import { addItem, hint, maxSlots } from '../state.js';
+import { addItem, maxSlots } from '../state.js';
 import { sfx } from '../audio.js';
 import { createPatternRunner } from '../sim/bossPattern.js';
 
@@ -210,17 +210,20 @@ export const bossMethods = {
     if (!s.skills.includes(def.skill)) s.skills.push(def.skill);
     const free = s.slots.findIndex((x, i) => !x && i < maxSlots(s));
     if (free >= 0) s.slots[free] = def.skill;
-    for (const r of BOSS_HINTS[id]) hint(s, r, 1);
+    for (const r of BOSS_HINTS[id]) this.giveHint(r, def.name);
     if (def.exp) this.giveExp(def.exp);
     s.gold += 50 + 50 * Number(id.slice(-1));
     const sk = SKILLS[def.skill];
     const lines = [`${def.name}을(를) 정화했다!`, `마법서 페이지를 되찾았다: 「${sk.name}」 — ${sk.desc}`, `${ITEMS[def.drop].name}을(를) 얻었다. 마법서 여백에 새 조합 힌트가 적혀 있다. (U 도감)`];
     if (id === 'boss1') lines.push('들판 동쪽 잿불 광산의 봉인이 풀렸다.');
     if (id === 'boss2') lines.push('들판 남쪽 그림자 성당의 봉인이 풀렸다.');
-    this.ui.dialog('뭉치', lines, () => {
-      this.refreshObjective();
+    // 처치 대사 → 퀘스트 연출(step.scene 등) → 마무리. Task 7: 기억 컷·엔딩 선택은 이 큐에 끼운다
+    this.story([{ say: ['뭉치', ...lines] }]);
+    this.questEvent({ type: 'killBoss', target: id });
+    this.story([{ fn: () => {
+      this.refreshTracker();
       this.saveNow(true);
-      if (id === 'boss3') this.ui.ending(s, () => this.refreshObjective());
-    });
+      if (id === 'boss3') this.ui.ending(s, () => this.refreshTracker());
+    } }]);
   },
 };

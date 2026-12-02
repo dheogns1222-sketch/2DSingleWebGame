@@ -1,9 +1,8 @@
 // World 씬 믹스인: interact
 import Phaser from 'phaser';
 import { TILE, MAPS, ITEMS, ENEMIES, MERCHANT_LINES, MERCHANT_HINTS, SIGN_HINTS, PUZZLE_HINTS } from '../data.js';
-import { stats, addItem, removeItem, hint } from '../state.js';
+import { stats, addItem, removeItem } from '../state.js';
 import { sfx } from '../audio.js';
-import { MISSIONS } from './constants.js';
 
 export const interactMethods = {
 
@@ -101,16 +100,19 @@ export const interactMethods = {
     if (o.kind === 'npc') return this.npcTalk(o);
     if (o.kind === 'cage') return this.freeCage(o);
     if (o.kind === 'crack') return this.ui.toast('금이 간 벽이다. 강한 폭발이라면...', '#f7dc6f');
-    if (o.kind === 'cauldron') this.ui.openCauldron();
+    if (o.kind === 'cauldron') {
+      // 솥(뭉치)과 대화: 퀘스트 대사가 있으면 먼저 듣고 솥을 연다
+      if (this.questEvent({ type: 'talk', target: 'cauldron' })) this.story([{ fn: () => this.ui.openCauldron() }]);
+      else this.ui.openCauldron();
+    }
     else if (o.kind === 'merchant') {
       const i = s.talk % MERCHANT_LINES.length;
       const [who, ...lines] = MERCHANT_LINES[i];
       const h = MERCHANT_HINTS[i];
       s.talk++;
-      this.ui.dialog(who, lines, () => {
-        if (h && hint(s, h, 1)) this.ui.toast(`도감에 힌트 추가: ${ITEMS[h].name}`, '#fff3a0');
-        this.ui.openShop();
-      });
+      this.story([{ say: [who, ...lines] }]);
+      this.questEvent({ type: 'talk', target: 'merchant' });
+      this.story([{ fn: () => { if (h) this.giveHint(h, '피오나의 귀띔'); this.ui.openShop(); } }]);
     } else if (o.kind === 'bed') {
       const st = stats(s);
       s.hp = st.hp; s.mp = st.mp;
@@ -118,11 +120,11 @@ export const interactMethods = {
       this.saveNow();
     } else if (o.kind === 'sign') {
       const [title, ...lines] = this.M.signs[o.idx] || ['표지판', '...'];
-      this.takeMission(`${this.mapId}:${o.idx}`);
-      this.ui.dialog(title, lines, () => {
-        const h = SIGN_HINTS[`${this.mapId}:${o.idx}`];
-        if (h && hint(s, h, 1)) this.ui.toast(`도감에 힌트 추가: ${ITEMS[h].name}`, '#fff3a0');
-      });
+      const key = `${this.mapId}:${o.idx}`;
+      this.story([{ say: [title, ...lines] }]);
+      this.questEvent({ type: 'read', target: key }); // 단서·의뢰(게시판)
+      const h = SIGN_HINTS[key];
+      if (h) this.story([{ fn: () => this.giveHint(h, title) }]);
     } else if (o.kind === 'gather') {
       if (o.used) return this.ui.toast('지금은 더 없다. 다시 들르면 자라 있겠지.', '#aaa');
       const n = Phaser.Math.Between(1, 2);
@@ -132,6 +134,7 @@ export const interactMethods = {
       this.fx.spawn('collect', o.x, o.y);
       this.ui.toast(`+ ${ITEMS[o.item].name} ×${n}`, ITEMS[o.item].color, 'loot');
       sfx('pick');
+      this.questEvent({ type: 'collect', target: o.item, n });
     } else if (o.kind === 'link') {
       if (o.locked) return this.ui.toast('검은 봉인이 길을 막고 있다. 앞의 군주를 먼저 정화하자.', '#d2b4de');
       this.cameras.main.fadeOut(250, 0, 0, 0);
@@ -185,50 +188,9 @@ export const interactMethods = {
     sfx('level');
     const h = PUZZLE_HINTS[this.mapId];
     this.ui.toast('어딘가에서 봉인이 풀리는 소리가 났다!', '#2ad4c0');
-    if (h && hint(s, h, 1)) this.ui.toast(`퍼즐 보상 — 도감 힌트: ${ITEMS[h].name}`, '#fff3a0');
+    if (h) this.giveHint(h, '퍼즐 보상');
     this.giveExp(10);
+    this.questEvent({ type: 'solve', target: this.mapId });
     this.saveNow(true);
-  },
-
-  /** 비석·쪽지를 읽으면 그 내용(몬스터·장소)을 미션으로 받는다. 이미 끝낸 것이면 받지 않는다. */
-  takeMission(key) {
-    const m = MISSIONS[key];
-    if (!m || this.state.flags[m.flag]) return;
-    this.clearMission(); // 다른 미션을 받으면 이전 화살표 해제
-    this.mission = { key, ...m };
-    this.missionArrow = this.add.graphics().setDepth(1500).setAlpha(0.45);
-    this.missionArrow.fillStyle(0xffffff, 1).lineStyle(1, 0x000000, 1);
-    this.missionArrow.beginPath();
-    this.missionArrow.moveTo(7, 0); this.missionArrow.lineTo(-4, -5); this.missionArrow.lineTo(-1, 0); this.missionArrow.lineTo(-4, 5);
-    this.missionArrow.closePath(); this.missionArrow.fillPath(); this.missionArrow.strokePath();
-  },
-
-  clearMission() {
-    this.mission = null;
-    if (this.missionArrow) { this.missionArrow.destroy(); this.missionArrow = null; }
-  },
-
-  missionTarget() {
-    const m = this.mission;
-    if (m.tile) return { x: m.tile[0] * TILE + TILE / 2, y: m.tile[1] * TILE + TILE / 2 };
-    const p = this.player;
-    let best = null, bd = Infinity;
-    for (const o of this.objects.getChildren()) {
-      if (!o.active || o.kind !== m.find || o.on) continue;
-      const d = (o.x - p.x) ** 2 + (o.y - p.y) ** 2;
-      if (d < bd) { bd = d; best = o; }
-    }
-    return best;
-  },
-
-  updateMission() {
-    if (!this.mission) return;
-    if (this.state.flags[this.mission.flag]) return this.clearMission(); // 미션 수행 완료
-    const t = this.missionTarget();
-    const p = this.player;
-    if (!t) return this.missionArrow.setVisible(false);
-    const a = Phaser.Math.Angle.Between(p.x, p.y, t.x, t.y);
-    const near = Phaser.Math.Distance.Between(p.x, p.y, t.x, t.y) < 28;
-    this.missionArrow.setVisible(!near).setRotation(a).setPosition(p.x + Math.cos(a) * 20, p.y + Math.sin(a) * 20);
   },
 };

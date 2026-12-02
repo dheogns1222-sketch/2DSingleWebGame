@@ -63,11 +63,9 @@ export const economyMethods = {
     if (this.player) this.fx.spawn('collect', this.player.x, this.player.y - 4, { palette: ['#0e6655', '#2ad4c0', '#ffffff'] });
     this.ui.toast(`${ITEMS[r.id].name} 연성 성공!${first ? ' (새 조합)' : ''}`, ITEMS[r.id].color, 'loot');
     if (first) this.giveExp(8);
-    if (!s.flags.firstBrew) {
-      s.flags.firstBrew = true;
-      this.ui.close();
-      this.ui.dialog('뭉치', ['오, 제법인데? 그게 연금술이야.', '들판에 나가 몹을 잡으면 재료가 떨어져. 모르는 조합은 일단 섞어 봐.', '마을 아래 출구로 나가면 들판, 서쪽 끝에 이끼 동굴이 있어.'], () => this.refreshObjective());
-    }
+    s.flags.firstBrew = true;
+    // 퀘스트 대사가 생기면 솥 창을 닫아 바로 들려준다
+    if (this.questEvent({ type: 'brew', target: r.id })) this.ui.close();
     this.saveNow(true);
   },
   buy(id) {

@@ -20,7 +20,6 @@ export const maploaderMethods = {
   },
 
   enterMap(id, at) {
-    this.clearMission(); // 포탈로 다른 공간에 가면 미션 화살표 해제
     this.clearMap();
     const M = MAPS[id];
     const grid = pad(M.grid);
@@ -112,13 +111,14 @@ export const maploaderMethods = {
     this.spawnTimer = 0;
     // 처음 들어올 때 적 배치
     if (M.enemies || M.world) for (const p of this.spawnPts) if (!M.world || Phaser.Math.Distance.Between(p.x, p.y, sx, sy) < 520) for (let i = 0; i < 2; i++) this.spawnEnemy(p.x + Phaser.Math.Between(-20, 20), p.y + Phaser.Math.Between(-20, 20));
-    this.ui.setArea(M.name, this.objective());
+    this.ui.setArea(M.name);
     this.ui.setMinimap(grid, true, !!M.world);
     this.setupAmbient();
     this.ui.bossBar(null);
     this.cameras.main.fadeIn(350, 0, 0, 0);
     this.fx.spawn('blinkOut', sx, sy, { palette: ['#1b4f72', '#2ad4c0', '#e8f8f5'] });
     this.saveNow(true);
+    this.questEnterMap(id); // 네비 초기화·첫 방문 발자국·enter 이벤트
   },
 
   placeObject(ch, cx, cy, tx, ty, signIdx) {

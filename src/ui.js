@@ -523,6 +523,7 @@ export class UI {
       <label><input type="checkbox" ${st.shake ? 'checked' : ''} data-set="shake"> 화면 흔들림</label>
       <label><input type="checkbox" ${st.dmgNumbers ? 'checked' : ''} data-set="dmgNumbers"> 피해 숫자 표시</label>
       <label><input type="checkbox" ${st.keyHints ? 'checked' : ''} data-set="keyHints"> 키 안내 표시</label>
+      <label><input type="checkbox" ${st.hints !== false ? 'checked' : ''} data-set="hints"> 뭉치 귀띔 (30초 멈추면 힌트)</label>
       <div class="row"><button data-act="save">지금 저장</button><button data-act="title">타이틀로</button></div>
       <p class="dim">조작(메이플식): 방향키 이동 · Ctrl 공격 · A/S/D/F/G/H 스킬 · Del 물약 · Space 대화/상호작용 · I 가방 · E 장비·프로필 · K 스킬 · U 도감 · B 마을 귀환 · M 지도 · Esc 메뉴. 출입구는 밟으면 이동</p>
       <p class="dim">설정과 진행은 이 브라우저에 자동 저장됩니다 (지역 이동·연성·보스 처치·침대).</p></div>`;
@@ -696,7 +697,7 @@ export class UI {
     $('#win').classList.add('show');
     const k = Math.min(6, Math.floor(Math.min(window.innerWidth * 0.8 / (m.base.width / 3), window.innerHeight * 0.62 / (m.base.height / 3))));
     $('#win').innerHTML = `<div class="panel wide"><header><h2>${esc(name)} 지도</h2><button class="x" data-close>✕</button></header><div class="body mapbody"><canvas id="bigmap"></canvas>
-      <div class="maplegend"><span style="--c:#2ad4c0">나</span><span style="--c:#ff3b3b">보스</span><span style="--c:#ff8a8a">몬스터</span><span style="--c:#c39bd3">출입구</span><span style="--c:#f7dc6f">NPC</span><span style="--c:#f1c40f">보물상자</span><span style="--c:#5dade2">갇힌 사람</span></div></div><footer>M / Esc 닫기</footer></div>`;
+      <div class="maplegend"><span style="--c:#2ad4c0">나</span><span style="--c:#ff3b3b">보스</span><span style="--c:#ff8a8a">몬스터</span><span style="--c:#c39bd3">출입구</span><span style="--c:#f7dc6f">NPC</span><span style="--c:#f1c40f">보물상자</span><span style="--c:#5dade2">갇힌 사람</span><span style="--c:#ffd166">목표</span></div></div><footer>M / Esc 닫기</footer></div>`;
     const cv = $('#bigmap'), sc = k / 3;
     cv.width = m.base.width * sc; cv.height = m.base.height * sc;
     const c = cv.getContext('2d');

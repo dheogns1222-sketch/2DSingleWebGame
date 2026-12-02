@@ -1,7 +1,8 @@
 // World 씬 확장: NPC·구출·낚시·숨은 벽·필드 보스·환경 FX·좌표/지도
 import Phaser from 'phaser';
 import { TILE, ITEMS, ENEMIES, MAPS, SMITH_SHOP } from '../data.js';
-import { addItem, hint, gainExp } from '../state.js';
+import { addItem } from '../state.js';
+import { NPC_LINES, RESCUED_LINES } from '../story/lines.js';
 import { regionAt, REGION_NAMES, REGION_ENEMIES, MINI_AT } from '../worldgen.js';
 import { sfx } from '../audio.js';
 
@@ -81,29 +82,19 @@ export function installExtras(World) {
   };
 
   // ---------- NPC ----------
+  // 퀘스트 대사(단계·단서·의뢰)가 있으면 그것만, 없으면 마을 단계(story.stage)별 평소 대사
   P.npcTalk = function (o) {
-    const s = this.state, f = s.flags;
-    const n = o.npc;
-    const rescued = ['d1', 'd2', 'd3'].filter((d) => f['rescued_' + d]).length;
-    if (n === 'e') {
-      const lines = [];
-      if (!f.quest_rescue) { f.quest_rescue = true; lines.push('젊은 연금술사여, 마을 사람 셋이 군주들의 소굴에 끌려갔다네.', '이끼 동굴, 잿불 광산, 그림자 성당... 우리 이웃들을 데려와 주게. (도감 옆 퀘스트에 기록)'); }
-      const paid = f.rescue_paid || 0;
-      if (rescued > paid) {
-        const gold = 80 * (rescued - paid);
-        s.gold += gold; f.rescue_paid = rescued;
-        lines.push(`${rescued}명이나 돌아왔군! 마을의 감사를 받게. (${gold} G)`);
-        if (rescued === 3 && !f.rescue_done) { f.rescue_done = true; addItem(s, 'lava_charm'); this.grantSkill('blessing', '구출 퀘스트'); lines.push('모두 돌아왔어! 옛 연금술사가 남긴 부적과, 마을의 축복 주문을 주지.'); }
-      } else if (f.quest_rescue) lines.push(`아직 ${3 - rescued}명이 남아 있네. 던전 곁방의 철창을 살펴보게.`);
-      return this.ui.dialog('장로 오르반', lines);
+    const s = this.state, n = o.npc, st = s.story?.stage || 0;
+    const q = this.questEvent({ type: 'talk', target: n });
+    if (n === 'f' && !s.inv.rod) {
+      addItem(s, 'rod');
+      if (!q) return this.story([{ say: ['어부 할아범', '낚시를 해 본 적 있나? 이 낚싯대를 주지.', '물가에 서서 Space! 찌가 초록 칸에 들어왔을 때 다시 Space를 누르면 된다네.'] }]);
+      this.ui.toast('낚싯대를 받았다', ITEMS.rod?.color || '#e8f6f3', 'loot');
     }
-    if (n === 'g') return this.ui.dialog('꼬마 미아', [Phaser.Utils.Array.GetRandom(['들판 남서쪽 폐허 탑 아래 벽에 금이 가 있어! 펑 하면 열릴지도?', '호수에선 가끔 금빛으로 반짝이는 물고기가 튀어 올라!', '밤이면 늪에서 도깨비불이 춤춘대. 무서워...', '킹 슬라임을 봤어! 늪 남쪽에 산대!'])]);
-    if (n === 's') return this.ui.dialog('대장장이 브론', ['좋은 장비는 좋은 재료에서 나오지. 둘러보게.'], () => this.ui.openShop(SMITH_SHOP, '브론의 대장간'));
-    if (n === 'f') {
-      if (!s.inv.rod) { addItem(s, 'rod'); return this.ui.dialog('어부 할아범', ['낚시를 해 본 적 있나? 이 낚싯대를 주지.', '물가에 서서 Space! 찌가 초록 칸에 들어왔을 때 다시 Space를 누르면 된다네.', '거울 호수에선 은빛 송어, 운이 좋으면 황금 잉어도 문다네.']); }
-      return this.ui.dialog('어부 할아범', ['붕어는 물·풀과 끓이면 수프가 되지. 황금 잉어는... 전설이야.']);
-    }
-    if (n.startsWith('r')) return this.ui.dialog(o.label, ['당신 덕분에 다시 마을에 왔어요. 늘 고마워요!']);
+    if (n === 's') return this.story([...(q ? [] : [{ say: [o.label, ...NPC_LINES.s[st]] }]), { fn: () => this.ui.openShop(SMITH_SHOP, '브론의 대장간') }]);
+    if (q) return;
+    const lines = NPC_LINES[n]?.[st] || RESCUED_LINES[n];
+    if (lines) this.story([{ say: [o.label, ...lines] }]);
   };
 
   P.freeCage = function (o) {
@@ -114,7 +105,8 @@ export function installExtras(World) {
     addItem(s, r.reward[0], r.reward[1]);
     this.fx.spawn('collect', o.x, o.y, { palette: ['#1b4f72', '#aed6f1', '#ffffff'] });
     sfx('level');
-    this.ui.dialog(r.name, [r.line, `(${ITEMS[r.reward[0]].name} ×${r.reward[1]}을 받았다. 마을로 돌아가면 다시 만날 수 있다.)`]);
+    this.story([{ say: [r.name, r.line, `(${ITEMS[r.reward[0]].name} ×${r.reward[1]}을 받았다. 마을로 돌아가면 다시 만날 수 있다.)`] }]);
+    this.questEvent({ type: 'rescue', target: this.mapId });
     this.saveNow(true);
   };
 
@@ -151,11 +143,12 @@ export function installExtras(World) {
       const roll = Math.random() + quality * 0.15;
       const fish = lake && roll > 1.0 ? 'fish_gold' : lake && roll > 0.55 ? 'fish_silver' : roll > 0.9 ? 'fish_silver' : 'fish_carp';
       addItem(s, fish);
-      hint(s, { fish_carp: 'fish_soup', fish_silver: 'silver_tonic', fish_gold: 'gold_elixir' }[fish], 1);
+      this.giveHint({ fish_carp: 'fish_soup', fish_silver: 'silver_tonic', fish_gold: 'gold_elixir' }[fish], '낚시');
       this.fx.spawn('collect', this.player.x, this.player.y - 6, { palette: ['#1b4f72', '#5dade2', '#ffffff'] });
       this.ui.toast(`${ITEMS[fish].name}을(를) 낚았다!${fish === 'fish_gold' ? ' ✨' : ''}`, ITEMS[fish].color, 'loot');
       sfx('level');
       this.giveExp(fish === 'fish_gold' ? 40 : 4);
+      this.questEvent({ type: 'collect', target: fish });
     });
   };
 
@@ -199,6 +192,7 @@ export function installExtras(World) {
       else if (o.kind === 'cage') marks.push([o.x / TILE, o.y / TILE, '#5dade2', 3]);
       else if (o.kind === 'cauldron') marks.push([o.x / TILE, o.y / TILE, '#2ad4c0', 3]);
     }
+    if (this.navPt) marks.push([this.navPt.x / TILE, this.navPt.y / TILE, '#ffd166', 3]); // 퀘스트 목표 핀
     return marks;
   };
 }

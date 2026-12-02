@@ -130,6 +130,7 @@ export const enemiesMethods = {
     e.destroy();
     this.giveExp(def.exp * (e.elite ? 4 : 1));
     s.kills = (s.kills || 0) + 1;
+    this.questEvent({ type: 'kill', target: e.type });
   },
 
   giveExp(n) {
@@ -169,6 +170,7 @@ export const enemiesMethods = {
       this.ui.toast(`+ ${ITEMS[d.item].name}`, ITEMS[d.item].color, 'loot');
       this.fx.spawn('collect', d.x, d.y);
       sfx('pick');
+      this.questEvent({ type: 'collect', target: d.item, n: d.amount }); // 드롭·보물상자 줍기
     }
     d.destroy();
   },

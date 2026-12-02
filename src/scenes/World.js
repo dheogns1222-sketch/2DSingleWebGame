@@ -13,6 +13,8 @@ import { enemiesMethods } from '../world/enemies.js';
 import { bossMethods } from '../world/boss.js';
 import { interactMethods } from '../world/interact.js';
 import { economyMethods } from '../world/economy.js';
+import { questingMethods, STORY } from '../world/questing.js';
+import { rebuildQuests } from '../sim/quests.js';
 
 export class World extends Phaser.Scene {
   constructor() { super('World'); }
@@ -26,6 +28,7 @@ export class World extends Phaser.Scene {
     setVolume(this.settings.volume);
     this.fx = new FxLayer(this, VIEW_W, VIEW_H);
     this.ui = new UI(this);
+    this.ui.setQuestSource(() => this.questSource());
     this.cool = {};
     // 메이플스토리식: 방향키 이동 · Ctrl 공격 · A/S/D/F 스킬 · Del 물약 · Space 대화/상호작용
     this.keys = this.input.keyboard.addKeys('UP,DOWN,LEFT,RIGHT,CTRL,Z,SPACE,ESC,ENTER');
@@ -46,6 +49,8 @@ export class World extends Phaser.Scene {
   showTitle() {
     this.clearMap();
     this.state = null;
+    this.storyQ = [];
+    this.navReset();
     this.ui.bossBar(null);
     document.body.classList.add('on-title');
     this.ui.title(hasSave(), () => this.startGame(newState(), true), () => this.startGame(load() || newState(), false));
@@ -59,49 +64,25 @@ export class World extends Phaser.Scene {
     this.tut = null;
     this.syncLevelSkills(false);
     this.ui.tip(null);
+    this.storyQ = [];
     if (fresh) {
+      // 새 게임: INTRO 컷 → 마을 → 메인 1 '말하는 솥' + 튜토리얼
       this.clearMap();
-      this.ui.cinematic(this.introShots(), () => {
+      this.playScene('INTRO', () => {
         this.enterMap(s.map, 'P');
-        this.time.delayedCall(500, () =>
-          this.ui.dialog('뭉치', ['...어이, 꼬마. 일어났어? 할아범은 떠났고, 이제 내가 네 솥이다.', '세 군주가 대륙을 더럽히는 동안 넋 놓고 있을 순 없지. 몸부터 풀어 보자.'], () => this.startTutorial()));
+        this.startQuestUI('m1');
+        this.startTutorial();
       });
-    } else this.enterMap(s.map, s.at || 'P');
-  }
-
-  /** 인트로 시네마틱 장면 (스프라이트는 현재 텍스처에서 바로 뽑는다 — VARCO 이미지가 있으면 그걸 쓴다) */
-  introShots() {
-    const img = (k) => { try { return this.textures.getBase64(k); } catch { return ''; } };
-    const tile = (i) => {
-      const c = document.createElement('canvas'); c.width = c.height = 16;
-      const src = this.textures.get('tiles').getSourceImage();
-      c.getContext('2d').drawImage(src, i * 16, 0, 16, 16, 0, 0, 16, 16);
-      return c.toDataURL();
-    };
-    return [
-      { fx: 'red', bg: tile(6), dur: 4600, lines: ['백 년 전, 한 연금술사가 금지된 "검은 증류"에 손을 댔다.', '그날, 대륙 한가운데에 마계의 문이 열렸다.'],
-        sprites: [{ src: img('portal'), x: 50, y: 58, s: 9, anim: 'float' }] },
-      { fx: 'red', bg: tile(10), dur: 5200, lines: ['문을 넘어온 세 군주는 대륙을 나눠 가졌다.', '숲은 포자에, 산은 용암에, 성당은 그림자에 잠겼다.'],
-        sprites: [
-          { src: img('boss1'), x: 26, y: 62, s: 3.2, anim: 'shadow', delay: 0.2 },
-          { src: img('boss2'), x: 50, y: 64, s: 3.6, anim: 'shadow', delay: 0.8 },
-          { src: img('boss3'), x: 74, y: 62, s: 3.2, anim: 'shadow', delay: 1.4 },
-        ] },
-      { fx: 'gray', bg: tile(12), dur: 4400, lines: ['사람들은 모든 불행을 연금술 탓으로 돌렸다.', '솥은 깨지고, 책은 불타고, 연금술은 잊혔다.'],
-        sprites: [{ src: img('cauldron'), x: 50, y: 60, s: 8 }] },
-      { bg: tile(0), dur: 5200, lines: ['그리고 지금 — 변방 마을 에버브루.', '마지막 연금술사의 제자 리나에게, 말하는 솥 하나가 남겨졌다.'],
-        sprites: [
-          { src: img('pl_down0'), x: 42, y: 62, s: 5, anim: 'bob' },
-          { src: img('cauldron'), x: 58, y: 62, s: 6, anim: 'float', delay: 0.6 },
-        ] },
-    ];
+    } else {
+      rebuildQuests(s, STORY); // v1 세이브: flags로 메인 체인 위치 복원 (1회)
+      this.enterMap(s.map, s.at || 'P');
+    }
   }
 
   // ---------- 튜토리얼: 이동 → 솥 대화 → 연성 ----------
   startTutorial() {
     this.tut = { step: 'move', moved: 0 };
     this.ui.tip('<kbd>←</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>→</kbd> 방향키로 걸어 보자');
-    this.refreshObjective();
   }
   updateTutorial(dt) {
     const t = this.tut;
@@ -142,16 +123,6 @@ export class World extends Phaser.Scene {
     this.ui.mode = 'end';
     el.onclick = (e) => { if (e.target.closest('[data-t]')) { el.classList.remove('show'); this.ui.mode = null; this.showTitle(); } };
   }
-
-  objective() {
-    const f = this.state.flags;
-    if (!f.firstBrew) return '광장의 솥(Space)에서 체력 물약 연성하기';
-    if (!f.boss1) return '들판 서쪽 이끼 동굴의 포자 군주 정화';
-    if (!f.boss2) return '잿불 광산의 용암 골렘 정화 (서리 물약 필요)';
-    if (!f.boss3) return '그림자 성당의 사제 정화 (빛의 물약 필요)';
-    return '데모 클리어! 남은 조합을 모두 찾아보자';
-  }
-  refreshObjective() { if (this.state) this.ui.setObjective(this.objective()); }
 
   // ================= 입력 =================
   onKey(ev) {
@@ -198,6 +169,7 @@ export class World extends Phaser.Scene {
     this.fx.update(dt);
     if (!this.state || !this.player) return;
     if (this.cutscene) return;
+    if (!this.ui.mode && !this.fishing && !this.travelling) this.pumpStory(); // 밀린 대화·컷을 하나씩
     const s = this.state;
     const paused = this.ui.isBlocking() || this.fishing;
     this.setPauseDim(paused);
@@ -228,7 +200,7 @@ export class World extends Phaser.Scene {
     this.updateAmbient(dt);
     this.spawnLoop(dt);
     this.nearby();
-    this.updateMission();
+    this.updateNav(dt);
     if (this.dark) {
       this.dark.setTexture(s.buffs.light > 0 ? 'dark_big' : 'dark_small');
       this.dark.setPosition(this.player.x, this.player.y);
@@ -253,5 +225,5 @@ export class World extends Phaser.Scene {
   }
 }
 
-Object.assign(World.prototype, maploaderMethods, combatMethods, skillsMethods, enemiesMethods, bossMethods, interactMethods, economyMethods);
+Object.assign(World.prototype, maploaderMethods, combatMethods, skillsMethods, enemiesMethods, bossMethods, interactMethods, economyMethods, questingMethods);
 installExtras(World);

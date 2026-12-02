@@ -86,7 +86,7 @@ export function trackedLine(s, DATA) {
   const a = s.quests.active[id], step = cur(s, id, DATA.QUESTS);
   const hidden = !!step.hidden && !isRevealed(s, id, a.step);
   const c = step.goal.count || 1;
-  const r = { title: DATA.QUESTS[id].title, text: hidden ? '?' : step.text, hidden };
+  const r = { quest: id, title: DATA.QUESTS[id].title, text: hidden ? '?' : step.text, hidden };
   if (!hidden && c > 1) r.progress = `${a.n}/${c}`;
   return r;
 }

@@ -117,6 +117,8 @@ export function migrate(raw) {
       if (r) s.recipes[id] = r.in.length;
     }
   }
+  // 퀘스트가 이미 진행 중인 v2 세이브는 rebuild(v1 복원) 대상이 아니다 → 중복 방지
+  if (Object.keys(s.quests.active).length || s.quests.done.length) s.quests.rebuilt = true;
   s.ver = 2;
   return s;
 }
@@ -133,7 +135,7 @@ export function wipe() {
   try { localStorage.removeItem(SAVE_KEY); } catch {}
 }
 
-export const DEFAULT_SETTINGS = { volume: 0.5, shake: true, keyHints: true, dmgNumbers: true };
+export const DEFAULT_SETTINGS = { volume: 0.5, shake: true, keyHints: true, dmgNumbers: true, hints: true };
 export function loadSettings() {
   try {
     return Object.assign({}, DEFAULT_SETTINGS, JSON.parse(safeGet(SET_KEY) || '{}'));

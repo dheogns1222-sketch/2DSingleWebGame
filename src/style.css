@@ -57,7 +57,7 @@ body.on-title #hud { display: none; }
 #hud-tr { position: absolute; right: 14px; top: 14px; text-align: right; max-width: 240px; }
 #area { font-weight: 800; font-size: 14px; text-shadow: 0 1px 2px #000; }
 #objective { font-size: 11px; color: var(--accent); text-shadow: 0 1px 2px #000; margin-top: 2px; }
-#minimap { margin-top: 8px; background: rgba(0, 0, 0, 0.5); border: 1px solid var(--line); border-radius: var(--r); image-rendering: pixelated; max-width: 150px; }
+#minimap { margin-top: 8px; background: #0a0c10; border: 2px solid var(--line); border-radius: 12px; box-shadow: 0 0 0 1px #000a, 0 3px 10px #000a, inset 0 0 8px #000c; image-rendering: pixelated; max-width: 150px; }
 
 #menu-btns { position: absolute; right: 14px; bottom: 18px; display: flex; gap: 4px; pointer-events: auto; }
 #menu-btns button { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: 5px 8px; font-size: 11px; }
@@ -342,3 +342,12 @@ input[type=range] { accent-color: var(--accent); }
 #cine .shot.dark { filter: brightness(0.45); }
 @keyframes flashfx { 0% { filter: brightness(4); } 100% { filter: none; } }
 @media (prefers-reduced-motion: reduce) { #banner.show { animation: none; opacity: 1; transform: translate(-50%, 0); } #cine .shot, #cine .shot.flash { animation: none; } }
+
+/* 전체 지도: 프레임 · 지역 연결도 · 범례 아이콘 */
+.mapframe { border: 2px solid var(--line); border-radius: 10px; box-shadow: 0 3px 10px #000a; image-rendering: pixelated; max-width: 100%; }
+.maphub { display: grid; grid-template: repeat(3, 20px) / repeat(3, 64px); gap: 3px; font-size: 11px; text-align: center; }
+.maphub .hub { font-style: normal; border: 1px solid var(--line); border-radius: 6px; background: #0006; line-height: 18px; color: #aab; }
+.maphub .hub.here { background: #2ad4c033; border-color: #2ad4c0; color: #fff; font-weight: bold; }
+.maphub .hub.lock { opacity: 0.5; }
+.maplegend span.lg::before { content: attr(data-g); background: none; width: auto; height: auto; color: var(--c); font-size: 12px; }
+.panel h2 small { font-size: 11px; font-weight: normal; color: #9ab; margin-left: 6px; }

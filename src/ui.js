@@ -1,7 +1,8 @@
 // DOM UI: HUD · 창(가방/프로필/스킬/도감/설정) · 솥 · 상점 · 대화 · 타이틀
 import { ENDINGS } from './story/scenes.js';
-import { ITEMS, RECIPES, SKILLS, SKILL_TYPES, SKILL_SOURCES, SLOT_KEYS, SLOT_LEVELS, ENEMIES, SHOP, BOSSES, expToNext } from './data.js';
+import { MAPS, ITEMS, RECIPES, SKILLS, SKILL_TYPES, SKILL_SOURCES, SLOT_KEYS, SLOT_LEVELS, ENEMIES, SHOP, BOSSES, expToNext } from './data.js';
 import { stats, maxSlots } from './state.js';
+import { fogDecode, fogEncode, fogHas, fogReveal } from './sim/fog.js';
 import { isKnown, hintText } from './sim/recipeHints.js';
 import { sfx } from './audio.js';
 import { createToastQueue } from './ui/popupRules.js';
@@ -9,6 +10,21 @@ import { typedCount, normLine } from './ui/typewriter.js';
 
 const $ = (sel) => document.querySelector(sel);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+// 미니맵: 타일 문자 → 종류, 테마별 팔레트, 미탐험색, 마크 색 → 아이콘(extras.mapMarks 색 규약)
+const MINI_KIND = { '#': 'wall', x: 'wall', R: 'wall', p: 'wall', h: 'house', U: 'house', '~': 'haz', '=': 'bridge', ',': 'path', '|': 'fence' };
+const mp = (floor, path, wall, house, haz, bridge, fence) => ({ floor, path, wall, house, haz, bridge, fence });
+const MINI_PAL = {
+  town: mp('#5f8f4c', '#c9a66b', '#25382a', '#7a4a34', '#2e86c1', '#a0785a', '#6d4c35'),
+  forest: mp('#3f6e3a', '#8a7a4a', '#17301c', '#4a3a2a', '#3a6e8a', '#8a6a4a', '#5a4a30'),
+  volcano: mp('#5a3a32', '#8a6050', '#241414', '#4a2a22', '#e0501e', '#7a5a40', '#4a3028'),
+  cathedral: mp('#6a6478', '#8e86a0', '#2a2636', '#4a4058', '#4a3a6a', '#7a6a8a', '#554a66'),
+  cave: mp('#5a554c', '#7a746a', '#221f1a', '#3a352c', '#2a5a7a', '#7a6a50', '#4a4234'),
+  mine: mp('#6a5a44', '#8a7658', '#2a2218', '#4a3a28', '#3a6a8a', '#8a6a44', '#5a4630'),
+  church: mp('#6a6478', '#8e86a0', '#2a2636', '#4a4058', '#4a3a6a', '#7a6a8a', '#554a66'),
+};
+const MINI_FOG = '#0a0c10';
+const PIN_COL = '#ffd166';
+const MINI_GLYPH = { '#ffd166': '★', '#ff3b3b': '☠', '#c39bd3': '◆', '#7f8c8d': '◇', '#f7dc6f': '●', '#f1c40f': '▣', '#5dade2': '⚑', '#2ad4c0': '♨' };
 const KEYS = SLOT_KEYS;
 const TABS = [['system', '메뉴', 'Esc'], ['bag', '가방', 'I'], ['profile', '프로필', 'E'], ['skills', '스킬', 'K'], ['codex', '도감', 'U'], ['quests', '퀘스트', 'J'], ['settings', '설정', '']];
 
@@ -680,40 +696,75 @@ export class UI {
   }
 
   // ---------- 미니맵 ----------
+  /** 맵 id·테마는 state.map(enterMap이 먼저 설정)에서 읽는다 */
   setMinimap(grid, show, world = false) {
     const cv = $('#minimap');
     cv.style.display = show ? 'block' : 'none';
     this.mini = null;
     if (!show) return;
     const w = grid[0].length, h = grid.length, k = 3;
+    const id = this.state.map;
     const base = document.createElement('canvas');
     base.width = w * k; base.height = h * k;
-    const c = base.getContext('2d');
-    const col = { '#': '#1d2b1d', h: '#5a3a2a', '~': '#2e86c1', '=': '#a0785a', ',': '#c9a66b', '|': '#6d4c35' };
-    for (let y = 0; y < h; y++)
-      for (let x = 0; x < w; x++) {
-        c.fillStyle = col[grid[y][x]] || '#4f7f45';
-        c.fillRect(x * k, y * k, k, k);
-      }
-    this.mini = { base, k, world, grid, ctx: cv.getContext('2d'), cv };
+    const fog = fogDecode(this.state.explored?.[id], w, h);
+    this.mini = { base, k, world, grid, fog, id, pal: MINI_PAL[MAPS[id]?.theme] || MINI_PAL.town, ctx: cv.getContext('2d'), cv };
+    this.paintMiniBase();
     // 큰 월드는 플레이어 주변 창만, 작은 맵은 전체
     cv.width = world ? 150 : Math.min(150, base.width);
     cv.height = world ? 100 : Math.round((cv.width / base.width) * base.height);
   }
-  drawMinimap(px, py, marks) {
+  /** 기본 지형 캔버스 — 탐험 영역이 바뀔 때만 다시 그린다 (미탐험 칸은 어둡게) */
+  paintMiniBase() {
+    const { base, k, grid, fog, pal } = this.mini;
+    const c = base.getContext('2d');
+    const w = grid[0].length;
+    for (let y = 0; y < grid.length; y++)
+      for (let x = 0; x < w; x++) {
+        c.fillStyle = !fogHas(fog, x, y) ? MINI_FOG : pal[MINI_KIND[grid[y][x]] || 'floor'];
+        c.fillRect(x * k, y * k, k, k);
+      }
+  }
+  /** 플레이어 주변 공개 → 바뀌었으면 기본 캔버스 갱신 + 세이브용 base64 기록 */
+  revealMini(px, py) {
+    const m = this.mini;
+    if (!m || !fogReveal(m.fog, px, py)) return;
+    this.paintMiniBase();
+    (this.state.explored ||= {})[m.id] = fogEncode(m.fog);
+  }
+  /** 마크 하나 그리기. 색으로 종류 판별(extras.mapMarks 형식 유지): 글리프 or 점 */
+  drawMark(c, a, b, col, r, big) {
+    const g = MINI_GLYPH[col];
+    if (!g) { c.fillStyle = col; c.fillRect(a - r / 2, b - r / 2, r, r); return; }
+    c.font = `bold ${big ? 15 : 10}px sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.lineWidth = 2.5; c.strokeStyle = '#000c'; c.strokeText(g, a, b);
+    c.fillStyle = col; c.fillText(g, a, b);
+  }
+  /** 플레이어 방향 화살표 (ang: 라디안) */
+  drawArrow(c, a, b, ang, s) {
+    c.save(); c.translate(a, b); c.rotate(ang);
+    c.beginPath(); c.moveTo(s, 0); c.lineTo(-s * 0.8, s * 0.75); c.lineTo(-s * 0.35, 0); c.lineTo(-s * 0.8, -s * 0.75); c.closePath();
+    c.fillStyle = '#2ad4c0'; c.strokeStyle = '#fff'; c.lineWidth = 1.5; c.fill(); c.stroke();
+    c.restore();
+  }
+  drawMinimap(px, py, marks, ang = 0) {
     const m = this.mini;
     if (!m) return;
-    const { ctx, cv, base, k } = m;
+    this.revealMini(px, py);
+    const { ctx, cv, base, k, fog } = m;
     ctx.imageSmoothingEnabled = false;
     ctx.clearRect(0, 0, cv.width, cv.height);
     let sx = 0, sy = 0, sw = base.width, sh = base.height, sc = cv.width / base.width;
     if (m.world) { sc = 1; sw = cv.width; sh = cv.height; sx = Math.max(0, Math.min(base.width - sw, px * k - sw / 2)); sy = Math.max(0, Math.min(base.height - sh, py * k - sh / 2)); }
     ctx.drawImage(base, sx, sy, sw, sh, 0, 0, cv.width, cv.height);
     const pt = (x, y) => [(x * k - sx) * sc, (y * k - sy) * sc];
-    for (const [x, y, col, r = 2] of marks) { const [a, b] = pt(x, y); if (a < 0 || b < 0 || a > cv.width || b > cv.height) continue; ctx.fillStyle = col; ctx.fillRect(a - r / 2, b - r / 2, r, r); }
+    for (const [x, y, col, r = 2] of marks) {
+      if (col !== PIN_COL && !fogHas(fog, Math.floor(x), Math.floor(y))) continue; // 안 가 본 곳의 표시는 숨김(목표 핀 제외)
+      const [a, b] = pt(x, y);
+      if (a < 0 || b < 0 || a > cv.width || b > cv.height) continue;
+      this.drawMark(ctx, a, b, col, r, false);
+    }
     const [a, b] = pt(px, py);
-    ctx.fillStyle = '#fff'; ctx.fillRect(a - 2.5, b - 2.5, 5, 5);
-    ctx.fillStyle = '#2ad4c0'; ctx.fillRect(a - 1.5, b - 1.5, 3, 3);
+    this.drawArrow(ctx, a, b, ang, 5);
   }
   castBar(name, dur) {
     const el = $('#castbar');
@@ -723,23 +774,31 @@ export class UI {
   }
   setCoords(text) { const el = $('#coords'); if (el && el.textContent !== text) el.textContent = text; }
 
-  /** 전체 지도 (M) */
-  worldMap(name, marks, px, py) {
+  /** 전체 지도 (M) — 미니맵과 같은 팔레트·안개·아이콘 + 지역 연결도 */
+  worldMap(name, marks, px, py, ang = 0) {
     const m = this.mini;
     if (!m) return;
+    this.revealMini(px, py);
     this.mode = 'win';
     $('#win').classList.add('show');
-    const k = Math.min(6, Math.floor(Math.min(window.innerWidth * 0.8 / (m.base.width / 3), window.innerHeight * 0.62 / (m.base.height / 3))));
-    $('#win').innerHTML = `<div class="panel wide"><header><h2>${esc(name)} 지도</h2><button class="x" data-close>✕</button></header><div class="body mapbody"><canvas id="bigmap"></canvas>
-      <div class="maplegend"><span style="--c:#2ad4c0">나</span><span style="--c:#ff3b3b">보스</span><span style="--c:#ff8a8a">몬스터</span><span style="--c:#c39bd3">출입구</span><span style="--c:#f7dc6f">NPC</span><span style="--c:#f1c40f">보물상자</span><span style="--c:#5dade2">갇힌 사람</span><span style="--c:#ffd166">목표</span></div></div><footer>M / Esc 닫기</footer></div>`;
+    const k = Math.max(2, Math.min(6, Math.floor(Math.min(window.innerWidth * 0.8 / (m.base.width / 3), window.innerHeight * 0.55 / (m.base.height / 3)))));
+    let seen = 0;
+    const w = m.grid[0].length, h = m.grid.length;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (fogHas(m.fog, x, y)) seen++;
+    const node = (id, label, area, lock) => `<i class="hub${m.id === id ? ' here' : ''}${lock ? ' lock' : ''}" style="grid-area:${area}">${label}${lock ? ' 🔒' : ''}</i>`;
+    const hub = `<div class="maphub">${node('d0', '증류소', '1/2', true)}${node('forest', '포자 숲', '2/1')}${node('town', '마을', '2/2')}${node('volcano', '화산', '2/3')}${node('cathedral', '성당', '3/2')}</div>`;
+    $('#win').innerHTML = `<div class="panel wide"><header><h2>${esc(name)} 지도 <small>탐험 ${Math.round((seen / (w * h)) * 100)}%</small></h2><button class="x" data-close>✕</button></header><div class="body mapbody">${hub}<canvas id="bigmap" class="mapframe"></canvas>
+      <div class="maplegend"><span class="lg" data-g="▲" style="--c:#2ad4c0">나</span><span class="lg" data-g="☠" style="--c:#ff3b3b">보스</span><span class="lg" data-g="■" style="--c:#ff8a8a">몬스터</span><span class="lg" data-g="◆" style="--c:#c39bd3">출입구</span><span class="lg" data-g="●" style="--c:#f7dc6f">NPC</span><span class="lg" data-g="▣" style="--c:#f1c40f">보물상자</span><span class="lg" data-g="⚑" style="--c:#5dade2">갇힌 사람</span><span class="lg" data-g="♨" style="--c:#2ad4c0">솥</span><span class="lg" data-g="★" style="--c:#ffd166">목표</span></div></div><footer>M / Esc 닫기</footer></div>`;
     const cv = $('#bigmap'), sc = k / 3;
     cv.width = m.base.width * sc; cv.height = m.base.height * sc;
     const c = cv.getContext('2d');
     c.imageSmoothingEnabled = false;
     c.drawImage(m.base, 0, 0, cv.width, cv.height);
-    for (const [x, y, col, r = 2] of marks) { c.fillStyle = col; c.fillRect(x * k - r, y * k - r, r * 2, r * 2); }
-    c.fillStyle = '#fff'; c.fillRect(px * k - 4, py * k - 4, 8, 8);
-    c.fillStyle = '#2ad4c0'; c.fillRect(px * k - 3, py * k - 3, 6, 6);
+    for (const [x, y, col, r = 2] of marks) {
+      if (col !== PIN_COL && !fogHas(m.fog, Math.floor(x), Math.floor(y))) continue;
+      this.drawMark(c, x * k, y * k, col, r * 2, true);
+    }
+    this.drawArrow(c, px * k, py * k, ang, 8);
   }
 
   /** 보스 등장 카드 (레터박스) */

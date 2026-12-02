@@ -151,7 +151,9 @@ export class World extends Phaser.Scene {
     else if (k === 'delete' || k === 'end') this.useItem(this.state.quick, true);
     else if (slot >= 0) this.castSlot(slot);
   }
-  openMap() { this.ui.worldMap(this.M.name, this.mapMarks(), this.player.x / TILE, this.player.y / TILE); }
+  openMap() { this.ui.worldMap(this.M.name, this.mapMarks(), this.player.x / TILE, this.player.y / TILE, this.facingAngle()); }
+  /** 플레이어가 마지막으로 향한 방향(라디안) — 미니맵 화살표용 */
+  facingAngle() { const d = this.player.dir; return d && (d.x || d.y) ? Math.atan2(d.y, d.x) : Math.PI / 2; }
   onUiClosed() { this.ui.hud(this.cool, true); }
 
   /** 상호작용(대화·창·낚시)으로 멈춘 동안 화면을 반투명하게 어둡게, 끝나면 원래 밝기로 */
@@ -214,7 +216,7 @@ export class World extends Phaser.Scene {
     this.ui.hud(this.cool);
     if ((this.mmT = (this.mmT || 0) + dt) > 0.1) {
       this.mmT = 0;
-      this.ui.drawMinimap(this.player.x / TILE, this.player.y / TILE, this.mapMarks());
+      this.ui.drawMinimap(this.player.x / TILE, this.player.y / TILE, this.mapMarks(), this.facingAngle());
       this.ui.setCoords(this.locationText());
     }
   }

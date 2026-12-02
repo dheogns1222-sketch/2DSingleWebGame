@@ -47,3 +47,9 @@ test('Phase 3: field 세이브 → 마을 시작점', () => {
   const s = migrate({ ver: 2, map: 'field', at: 'T' });
   assert.equal(s.map, 'town'); assert.equal(s.at, 'P');
 });
+
+test('migrate: explored 기본 {} (구 세이브 호환)', async () => {
+  const { migrate } = await import('../src/state.js');
+  assert.deepEqual(migrate({ ver: 2 }).explored, {});
+  assert.equal(migrate({ ver: 2, explored: { town: 'AA==' } }).explored.town, 'AA==');
+});

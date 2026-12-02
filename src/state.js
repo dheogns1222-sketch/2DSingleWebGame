@@ -16,6 +16,7 @@ export function newState() {
     quick: 'hp_potion',
     recipes: { hp_potion: 2 }, // 공개된 재료 수(0=???, n=해금). 체력 물약은 시작부터 해금(재료 2개)
     seen: {},                  // 만난 몬스터
+    explored: {},              // 탐험 안개: {맵id: base64 비트셋} (src/sim/fog.js)
     flags: {},                 // boss1.., puzzle_d1.., talked..
     talk: 0,
     buffs: {},

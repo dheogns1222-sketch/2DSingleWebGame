@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>솥의 견습생 — Cauldron Apprentice</title>
+<style>/*__CSS__*/</style>
+</head>
+<body class="on-title">
+<div id="stage"></div>
+<div id="hud">
+  <div id="hud-tl">
+    <div class="portrait"></div>
+    <div class="bars">
+      <div class="row"><span id="lv">Lv.1</span><span id="gold">0 G</span></div>
+      <div class="bar hp"><span id="hp-fill"></span><em id="hp-txt"></em></div>
+      <div class="bar mp"><span id="mp-fill"></span><em id="mp-txt"></em></div>
+      <div class="bar exp thin"><span id="exp-fill"></span></div>
+      <div id="buffs"></div>
+    </div>
+  </div>
+  <div id="hud-tr">
+    <div id="area"></div>
+    <div id="objective"></div>
+    <canvas id="minimap"></canvas>
+  </div>
+  <div id="menu-btns">
+    <button data-open="bag" title="가방 (I)">가방<small>I</small></button>
+    <button data-open="profile" title="프로필 (C)">프로필<small>C</small></button>
+    <button data-open="skills" title="스킬 (K)">스킬<small>K</small></button>
+    <button data-open="codex" title="도감 (R)">도감<small>R</small></button>
+    <button data-open="settings" title="설정 (Esc)">설정<small>Esc</small></button>
+  </div>
+  <div id="slots"></div>
+  <div id="prompt"></div>
+  <div id="bossbar"><b id="boss-name"></b><div class="bar boss"><span id="boss-fill"></span></div></div>
+  <div id="toasts"></div>
+  <div id="area-banner"></div>
+</div>
+<div id="win"></div>
+<div id="dialog"><b id="dlg-name"></b><p id="dlg-text"></p><small>E / 클릭으로 계속</small></div>
+<div id="title"></div>
+<script>/*__EMBED__*/</script>
+<script>/*__JS__*/</script>
+</body>
+</html>

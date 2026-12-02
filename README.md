@@ -1,2 +1,21 @@
-# 2DSingleWebGame
+# 2DSingleWebGame — 솥의 견습생 (Cauldron Apprentice)
 K-뉴딜 NC AI 교육_2D Web game 개인 프로젝트 저장소
+
+견습 연금술사 리나가 말하는 솥 "뭉치"와 함께 마계 3군주를 정화하는 탑다운 액션 RPG. 프로토타입 v0.1.
+
+## 실행
+- `index.html` 더블클릭 (모든 코드·이미지가 한 파일에 들어 있음)
+- 수정 후 다시 빌드: `npm install` → `npm run build` (로컬 서버: `npm run dev` → http://localhost:5173)
+
+## 조작
+WASD/방향키 이동 · J/Space 공격 · 1~4 스킬 · Q 물약 · E 상호작용 · I 가방 · C 프로필 · K 스킬 · R 도감 · Esc 메뉴/설정 · 마우스로 모든 UI
+
+## 구성
+- 마을 1 · 들판 1 · 던전 3(이끼 동굴 / 잿불 광산 / 그림자 성당) · 보스 3(소환형 / 돌진형 / 탄막형)
+- 연금술 조합 13종, 도감 ??? → 힌트 → 제작 3단계, 상점, 레벨·장비·스킬 슬롯, 자동 저장
+- 설계: [docs/superpowers/specs/2026-12-02-alchemist-design.md](docs/superpowers/specs/2026-12-02-alchemist-design.md)
+
+## 크레딧
+- 엔진: Phaser 3 (MIT)
+- 이펙트: [pixelfx](https://github.com/patch-gg/pixelfx) (MIT) — `src/vendor/pixelfx/LICENSE`, `NOTICE.md`
+- 그래픽: 현재 코드로 그린 자리표시. 다음 단계에서 VARCO 생성 이미지로 교체 (`assets/sprites/<key>.png`)

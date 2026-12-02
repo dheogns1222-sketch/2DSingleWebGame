@@ -18,8 +18,8 @@ html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text);
   font: 13px/1.45 var(--font-body); user-select: none; }
 #stage { position: fixed; inset: 0; }
 #stage canvas { image-rendering: pixelated; }
-#hud, button { font-family: var(--font-ui); }
-button { font: inherit; color: inherit; cursor: pointer; }
+#hud { font-family: var(--font-ui); }
+button { font: inherit; font-family: var(--font-ui); color: inherit; cursor: pointer; }
 .dim { color: var(--dim); }
 .tiny { font-size: 11px; color: var(--dim); }
 
@@ -35,7 +35,7 @@ body.on-title #hud { display: none; }
 #gold { color: var(--exp); }
 .bar { position: relative; height: 12px; background: rgba(0, 0, 0, 0.55); border: 1px solid var(--line); border-radius: 2px; margin-bottom: 3px; overflow: hidden; }
 .bar span { display: block; height: 100%; transition: width 0.15s; }
-.bar em { position: absolute; inset: 0; font: 600 9px/11px system-ui; font-style: normal; text-align: center; text-shadow: 0 1px 1px #000; }
+.bar em { position: absolute; inset: 0; font: 600 9px/11px var(--font-ui); font-style: normal; text-align: center; text-shadow: 0 1px 1px #000; }
 .bar.hp span { background: var(--hp); }
 .bar.mp span { background: var(--mp); }
 .bar.thin { height: 4px; }
@@ -69,7 +69,7 @@ body.nohints small, body.nohints .key { display: none; }
 /* 화면 하단 끝-끝 반투명 경험치 바 (마법 슬롯 아래) */
 #expbar { position: absolute; left: 0; right: 0; bottom: 0; height: 10px; background: rgba(0, 0, 0, 0.45); border-top: 1px solid rgba(255, 255, 255, 0.12); }
 #expbar span { display: block; height: 100%; width: 0; background: var(--exp); opacity: 0.6; transition: width 0.15s; }
-#expbar em { position: absolute; inset: 0; font: 600 8px/10px system-ui; font-style: normal; text-align: center; color: #fff; text-shadow: 0 1px 1px #000; opacity: 0.85; }
+#expbar em { position: absolute; inset: 0; font: 600 8px/10px var(--font-ui); font-style: normal; text-align: center; color: #fff; text-shadow: 0 1px 1px #000; opacity: 0.85; }
 #slots { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); display: flex; gap: 6px; pointer-events: auto; }
 .slot { position: relative; width: 44px; height: 44px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); display: grid; place-items: center; cursor: pointer; }
 .slot.quick { margin-left: 10px; }
@@ -189,8 +189,8 @@ input[type=range] { accent-color: var(--accent); }
 #title { position: fixed; inset: 0; display: none; place-items: center; background: radial-gradient(circle at 50% 40%, #1b1530, #07060c 70%); }
 #title.show { display: grid; }
 .title-box { text-align: center; max-width: 460px; padding: 20px; }
-.title-box h1 { font-size: 42px; margin: 0; letter-spacing: 4px; }
-.title-box .sub { color: var(--accent); letter-spacing: 6px; font-size: 12px; margin: 4px 0 24px; }
+.title-box h1 { font-family: var(--font-ui); font-size: 42px; margin: 0; letter-spacing: 4px; }
+.title-box .sub { font-family: var(--font-ui); color: var(--accent); letter-spacing: 6px; font-size: 12px; margin: 4px 0 24px; }
 .title-box button { display: block; width: 220px; margin: 8px auto; font-size: 15px; }
 
 /* ---------- 시스템 메뉴 ---------- */

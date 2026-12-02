@@ -60,7 +60,7 @@ export const economyMethods = {
     addItem(s, r.id);
     sfx('brew');
     if (this.player) this.fx.spawn('collect', this.player.x, this.player.y - 4, { palette: ['#0e6655', '#2ad4c0', '#ffffff'] });
-    this.ui.toast(`${ITEMS[r.id].name} 연성 성공!${first ? ' (새 조합)' : ''}`, ITEMS[r.id].color);
+    this.ui.toast(`${ITEMS[r.id].name} 연성 성공!${first ? ' (새 조합)' : ''}`, ITEMS[r.id].color, 'loot');
     if (first) this.giveExp(8);
     if (!s.flags.firstBrew) {
       s.flags.firstBrew = true;

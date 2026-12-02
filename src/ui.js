@@ -2,6 +2,7 @@
 import { ITEMS, RECIPES, SKILLS, SKILL_TYPES, SKILL_SOURCES, SLOT_KEYS, SLOT_LEVELS, ENEMIES, SHOP, BOSSES, expToNext } from './data.js';
 import { stats, maxSlots } from './state.js';
 import { sfx } from './audio.js';
+import { createToastQueue } from './ui/popupRules.js';
 
 const $ = (sel) => document.querySelector(sel);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -147,15 +148,34 @@ export class UI {
     $('#boss-fill').style.width = `${Math.max(0, ratio) * 100}%`;
   }
 
-  toast(text, color = '#e8f6f3') {
-    const el = document.createElement('div');
-    el.className = 'toast';
-    el.style.setProperty('--c', color);
-    el.textContent = text;
-    $('#toasts').appendChild(el);
-    setTimeout(() => el.remove(), 2600);
-    const all = $('#toasts').children;
-    if (all.length > 5) all[0].remove();
+  // 토스트: 규칙은 popupRules(큐), 여기서는 rAF로 tick하고 변경 시에만 DOM 재구성
+  toast(text, color = '#e8f6f3', channel = 'system') {
+    if (!this.toastQ) {
+      this.toastQ = createToastQueue({ max: 4, ttl: 2.6 });
+      this.toastSig = '';
+      let last = performance.now();
+      const loop = (t) => {
+        const dt = Math.min(0.1, (t - last) / 1000); last = t;
+        this.toastQ.pauseWhile(this.mode === 'dialog'); // 대화 중 숨김·정지
+        const list = this.toastQ.tick(dt);
+        const sig = list.map((x) => x.id + ':' + x.count).join();
+        if (sig !== this.toastSig) {
+          this.toastSig = sig;
+          const box = $('#toasts');
+          box.textContent = '';
+          for (const x of list) {
+            const el = document.createElement('div');
+            el.className = 'toast';
+            el.style.setProperty('--c', x.color);
+            el.textContent = x.label;
+            box.appendChild(el);
+          }
+        }
+        requestAnimationFrame(loop);
+      };
+      requestAnimationFrame(loop);
+    }
+    this.toastQ.push(text, channel, color);
   }
 
   // ---------- 대화 ----------
@@ -187,16 +207,22 @@ export class UI {
     if (this.mode === 'win' && this.tab === tab) return this.close();
     this.open(tab);
   }
+  // 창 단일화: 대화/타이틀/엔딩 중엔 무시, 다른 창이 열려 있으면 먼저 닫는다
+  guardOpen() {
+    if (this.mode === 'dialog' || this.mode === 'title' || this.mode === 'end') return false;
+    if (this.mode === 'win' || this.mode === 'cauldron' || this.mode === 'shop') this.close();
+    return true;
+  }
   open(tab) {
-    if (this.mode === 'dialog' || this.mode === 'title' || this.mode === 'end') return;
+    if (!this.guardOpen()) return;
     this.tab = tab;
     this.mode = 'win';
     this.pickSkill = null;
     $('#win').classList.add('show');
     this.render();
   }
-  openCauldron() { this.mode = 'cauldron'; this.pot = []; $('#win').classList.add('show'); this.render(); }
-  openShop(list = SHOP, title = '피오나의 물약 가게') { this.mode = 'shop'; this.shopTab = 'buy'; this.shopList = list; this.shopTitle = title; $('#win').classList.add('show'); this.render(); }
+  openCauldron() { if (!this.guardOpen()) return; this.mode = 'cauldron'; this.pot = []; $('#win').classList.add('show'); this.render(); }
+  openShop(list = SHOP, title = '피오나의 물약 가게') { if (!this.guardOpen()) return; this.mode = 'shop'; this.shopTab = 'buy'; this.shopList = list; this.shopTitle = title; $('#win').classList.add('show'); this.render(); }
   close() {
     if (this.mode === 'cauldron' && this.pot.length) this.pot = [];
     $('#win').classList.remove('show');

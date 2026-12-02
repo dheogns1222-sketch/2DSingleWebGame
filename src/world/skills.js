@@ -19,13 +19,13 @@ export const skillsMethods = {
     const s = this.state, sk = SKILLS[id], p = this.player;
     if (!sk || !p) return;
     if (this.cool[id] > 0) return;
-    if (s.mp < sk.mp) return this.ui.toast('마력이 부족하다', '#85c1e9');
-    if (this.M.safe && !['wind', 'heal_mist', 'sprint', 'recall'].includes(id)) return this.ui.toast('마을에서는 마법을 아끼자', '#aaa');
+    if (s.mp < sk.mp) return this.ui.toast('마력이 부족하다', '#85c1e9', 'combat');
+    if (this.M.safe && !['wind', 'heal_mist', 'sprint', 'recall'].includes(id)) return this.ui.toast('마을에서는 마법을 아끼자', '#aaa', 'combat');
     const st = stats(s);
     const dmg = st.atk * sk.mult;
     if (sk.type === 'auto') {
       const t = this.nearestEnemy(p.x, p.y, sk.range);
-      if (!t) return this.ui.toast('사거리 안에 대상이 없다', '#aaa');
+      if (!t) return this.ui.toast('사거리 안에 대상이 없다', '#aaa', 'combat');
       if (sk.chain) this.castChain(t, sk, dmg);
       else if (sk.strike) {
         const x = t.x, y = t.y;
@@ -64,7 +64,7 @@ export const skillsMethods = {
         if (sk.buff === 'shield') s.shieldHp = 60;
         this.ring(p.x, p.y, 22, Phaser.Display.Color.HexStringToColor(sk.color).color, 600, 0.2);
         this.fx.spawn('heal', p.x, p.y + 8, { palette: ['#1b2631', sk.color, '#ffffff'] });
-        this.ui.toast(`${sk.name}! (${sk.dur}초)`, sk.color);
+        this.ui.toast(`${sk.name}! (${sk.dur}초)`, sk.color, 'combat');
         sfx('level');
       } else if (sk.freeze) {
         this.ring(p.x, p.y, sk.radius, 0xa569bd, 700, 0.12);
@@ -138,7 +138,7 @@ export const skillsMethods = {
   /** 마을 귀환: 집중 시간 동안 움직이거나 맞으면 취소 */
   startRecall(id, sk) {
     if (this.M.safe) return this.ui.toast('이미 마을이다', '#aaa');
-    if (this.boss && this.boss.awake && this.boss.active) return this.ui.toast('보스의 기운이 귀환을 막는다!', '#ff8a8a');
+    if (this.boss && this.boss.awake && this.boss.active) return this.ui.toast('보스의 기운이 귀환을 막는다!', '#ff8a8a', 'combat');
     if (this.recalling) return;
     const p = this.player;
     this.recalling = { t: sk.channel, x: p.x, y: p.y, hp: this.state.hp };
@@ -151,7 +151,7 @@ export const skillsMethods = {
     if (!r) return;
     const p = this.player;
     if (Phaser.Math.Distance.Between(p.x, p.y, r.x, r.y) > 4 || this.state.hp < r.hp) {
-      this.recalling = null; this.ui.castBar(null); this.ui.toast('귀환이 취소됐다', '#aaa');
+      this.recalling = null; this.ui.castBar(null); this.ui.toast('귀환이 취소됐다', '#aaa', 'combat');
       return;
     }
     r.t -= dt;

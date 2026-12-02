@@ -153,7 +153,7 @@ export function installExtras(World) {
       addItem(s, fish);
       hint(s, { fish_carp: 'fish_soup', fish_silver: 'silver_tonic', fish_gold: 'gold_elixir' }[fish], 1);
       this.fx.spawn('collect', this.player.x, this.player.y - 6, { palette: ['#1b4f72', '#5dade2', '#ffffff'] });
-      this.ui.toast(`${ITEMS[fish].name}을(를) 낚았다!${fish === 'fish_gold' ? ' ✨' : ''}`, ITEMS[fish].color);
+      this.ui.toast(`${ITEMS[fish].name}을(를) 낚았다!${fish === 'fish_gold' ? ' ✨' : ''}`, ITEMS[fish].color, 'loot');
       sfx('level');
       this.giveExp(fish === 'fish_gold' ? 40 : 4);
     });

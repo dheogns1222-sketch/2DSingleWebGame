@@ -122,7 +122,7 @@ export const enemiesMethods = {
       this.shake(300, 0.01);
       for (let k = 0; k < 3; k++) this.dropItem(e.x + k * 4, e.y, item);
       this.dropItem(e.x, e.y + 4, Math.random() < 0.5 ? 'hp_potion2' : 'rage_potion');
-      this.ui.toast(`필드 보스 ${def.name} 처치!`, '#f1c40f');
+      this.ui.toast(`필드 보스 ${def.name} 처치!`, '#f1c40f', 'combat');
       if (MINI_SKILL[e.type]) this.grantSkill(MINI_SKILL[e.type], def.name + ' 전리품');
     }
     e.destroy();
@@ -164,7 +164,7 @@ export const enemiesMethods = {
     if (d.item === 'gold') { s.gold += d.amount; sfx('pick'); }
     else {
       addItem(s, d.item, d.amount);
-      this.ui.toast(`+ ${ITEMS[d.item].name}`, ITEMS[d.item].color);
+      this.ui.toast(`+ ${ITEMS[d.item].name}`, ITEMS[d.item].color, 'loot');
       this.fx.spawn('collect', d.x, d.y);
       sfx('pick');
     }

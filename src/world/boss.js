@@ -45,7 +45,7 @@ export const bossMethods = {
     b.sealed = false;
     b.clearTint().setAlpha(1);
     this.fx.spawn('darkBoom', b.x, b.y);
-    this.ui.toast(`${b.def.name}의 봉인이 풀렸다. 기척이 느껴진다...`, '#ff6b6b');
+    this.ui.toast(`${b.def.name}의 봉인이 풀렸다. 기척이 느껴진다...`, '#ff6b6b', 'combat');
   },
 
   /** 첫 등장 연출: 레터박스 + 카메라가 보스에게 다가갔다가 돌아온다 */
@@ -53,7 +53,7 @@ export const bossMethods = {
     const s = this.state, key = 'intro_' + b.bossId;
     const cam = this.cameras.main;
     this.ui.bossBar(b.def.name, 1);
-    if (s.flags[key]) { this.ui.toast(`${b.def.name} 등장!`, '#ff6b6b'); this.shake(300, 0.01); return; }
+    if (s.flags[key]) { this.ui.toast(`${b.def.name} 등장!`, '#ff6b6b', 'combat'); this.shake(300, 0.01); return; }
     s.flags[key] = true;
     this.cutscene = true;
     this.physics.world.pause();

@@ -86,7 +86,7 @@ export const interactMethods = {
     this.dropItem(o.x, o.y + 6, 'gold', gold);
     if (this.M.potionChest !== false && Math.random() < 0.5) this.dropItem(o.x, o.y + 6, 'hp_potion');
     this.fx.spawn('collect', o.x, o.y, { palette: ['#7d6608', '#f1c40f', '#ffffff'] });
-    this.ui.toast('보물상자를 열었다!', '#f1c40f');
+    this.ui.toast('보물상자를 열었다!', '#f1c40f', 'loot');
     if (o.key === 'chest_field_11_60') this.grantSkill('rune_circle', '옛 연금술사의 보물');
     sfx('level');
     this.saveNow(true);
@@ -130,7 +130,7 @@ export const interactMethods = {
       o.used = true;
       o.setAlpha(0.35);
       this.fx.spawn('collect', o.x, o.y);
-      this.ui.toast(`+ ${ITEMS[o.item].name} ×${n}`, ITEMS[o.item].color);
+      this.ui.toast(`+ ${ITEMS[o.item].name} ×${n}`, ITEMS[o.item].color, 'loot');
       sfx('pick');
     } else if (o.kind === 'link') {
       if (o.locked) return this.ui.toast('검은 봉인이 길을 막고 있다. 앞의 군주를 먼저 정화하자.', '#d2b4de');

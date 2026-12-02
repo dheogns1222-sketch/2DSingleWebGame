@@ -148,28 +148,35 @@ export class UI {
     $('#boss-fill').style.width = `${Math.max(0, ratio) * 100}%`;
   }
 
-  // 토스트: 규칙은 popupRules(큐), 여기서는 rAF로 tick하고 변경 시에만 DOM 재구성
+  // 토스트: 규칙은 popupRules(큐), 여기서는 rAF로 tick하며 id별 DOM 요소를 유지
   toast(text, color = '#e8f6f3', channel = 'system') {
     if (!this.toastQ) {
       this.toastQ = createToastQueue({ max: 4, ttl: 2.6 });
-      this.toastSig = '';
+      this.toastEls = new Map();
       let last = performance.now();
       const loop = (t) => {
         const dt = Math.min(0.1, (t - last) / 1000); last = t;
         this.toastQ.pauseWhile(this.mode === 'dialog'); // 대화 중 숨김·정지
         const list = this.toastQ.tick(dt);
-        const sig = list.map((x) => x.id + ':' + x.count).join();
-        if (sig !== this.toastSig) {
-          this.toastSig = sig;
-          const box = $('#toasts');
-          box.textContent = '';
-          for (const x of list) {
-            const el = document.createElement('div');
+        // 토스트당 DOM 1개 유지: 신규만 추가, 병합 시 텍스트만 갱신, 만료는 퇴장 후 제거
+        const box = $('#toasts'), els = this.toastEls;
+        const live = new Set(list.map((x) => x.id));
+        for (const x of list) {
+          let el = els.get(x.id);
+          if (!el) {
+            el = document.createElement('div');
             el.className = 'toast';
             el.style.setProperty('--c', x.color);
-            el.textContent = x.label;
+            els.set(x.id, el);
             box.appendChild(el);
           }
+          if (el.textContent !== x.label) el.textContent = x.label;
+        }
+        for (const [id, el] of els) {
+          if (live.has(id)) continue;
+          els.delete(id);
+          el.classList.add('out');
+          setTimeout(() => el.remove(), 250);
         }
         requestAnimationFrame(loop);
       };

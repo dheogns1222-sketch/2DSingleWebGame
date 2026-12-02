@@ -18,6 +18,11 @@
 - 레퍼런스 요약: REFERENCES.md
 
 ## 팀 협업 (2026-12-02~)
-- 협업자: wnsxod0997-artS, zkfks4545 (쓰기 권한). 각자 `feature/아이디-작업명` 브랜치 → PR.
-- main 보호: PR 필수·승인 1명·대화 해결 필수·강제 푸시/삭제 금지. 관리자(저장소 주인)는 예외 → 주인 환경에서 직접 빌드·커밋·태그.
-- PR 병합 후: Desktop 클론 pull → 빌드 → 릴리스 순서 진행.
+- 협업자: wnsxod0997-artS, zkfks4545 (쓰기 권한). 각자 `feature/아이디-작업명` 브랜치 → **dev로 PR** (기본 브랜치 = dev).
+- 흐름: feature → dev(검수) → main(배포).
+  1. 팀원 PR 도착 → dev 기준으로 체크아웃·빌드·`npm run check`·실플레이로 버그/이슈 확인.
+  2. FX·연출·밸런스 등 다듬을 부분은 Claude가 dev에 추가 커밋.
+  3. 작업물별로 사용자에게 기능 하나씩 브리핑 → 사용자 확인.
+  4. 사용자 **최종 승인** 후에만 dev → main 병합 → 릴리스 순서(CHANGELOG~Render 배포~exe~Desktop pull).
+- 승인 없이 main 병합·배포 금지.
+- main·dev 보호: PR 필수·강제 푸시/삭제 금지(main은 승인 1명·대화 해결 필수). 관리자(저장소 주인)는 예외.

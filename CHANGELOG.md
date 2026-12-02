@@ -1,7 +1,10 @@
 # 변경 이력 (CHANGELOG)
 
-형식: [Keep a Changelog](https://keepachangelog.com/ko/1.1.0/) · 버전: [유의적 버전](https://semver.org/lang/ko/) `MAJOR.MINOR.PATCH`
-- MINOR: 플레이 가능한 기능 묶음이 추가될 때 · PATCH: 버그 수정·문서
+형식: [Keep a Changelog](https://keepachangelog.com/ko/1.1.0/) · 버전 `a.b.c` (2026-12-02 규칙)
+- **a**: Render 배포(deploy)할 때 +1 (b·c는 0으로)
+- **b**: 대규모 기능이 추가될 때 +1 (c는 0으로)
+- **c**: 커밋된 작업 코드 기능이 들어갈 때 +1
+- 0.6.0까지는 이전 규칙(SemVer)으로 매김. 다음 배포가 1.0.0.
 - 각 버전은 git 태그 `vX.Y.Z`와 GitHub Release로 남긴다. 게임 안 타이틀 화면에도 버전이 표시된다.
 
 ## [0.6.0] — 2026-12-02 · 팀 작업 1차 (HUD·상호작용)

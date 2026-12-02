@@ -1,5 +1,6 @@
 // DOM UI: HUD · 창(가방/프로필/스킬/도감/설정) · 솥 · 상점 · 대화 · 타이틀
 import { ENDINGS } from './story/scenes.js';
+import { resolveSkill, skillLv } from './sim/skillLevels.js';
 import { MAPS, ITEMS, RECIPES, SKILLS, SKILL_TYPES, SKILL_SOURCES, SLOT_KEYS, SLOT_LEVELS, ENEMIES, SHOP, BOSSES, expToNext } from './data.js';
 import { stats, maxSlots } from './state.js';
 import { fogDecode, fogEncode, fogHas, fogReveal } from './sim/fog.js';
@@ -63,7 +64,8 @@ function icon(id, cls = '') {
 }
 function skillIcon(id, cls = '') {
   const sk = SKILLS[id];
-  const url = iconUrl('icon_' + id);
+  if (!sk) return '';
+  const url = iconUrl(sk.icon || 'icon_' + id);
   if (url) return `<img class="sk-img ${cls}" src="${url}" alt="" style="--c:${sk.color}">`;
   return `<span class="sk ${cls}" style="--c:${sk.color}">${esc(sk.name.slice(0, 2))}</span>`;
 }
@@ -156,7 +158,7 @@ export class UI {
     for (let i = 0; i < 6; i++) {
       const id = s.slots[i];
       const locked = i >= n;
-      const sk = id && SKILLS[id];
+      const sk = id && resolveSkill(id, skillLv(s, id) || 1);
       const c = id ? cool[id] || 0 : 0;
       const pct = sk ? Math.min(1, c / sk.cd) : 0;
       const lowmp = sk && s.mp < sk.mp;
@@ -166,7 +168,7 @@ export class UI {
         <b class="key">${KEYS[i]}</b></div>`;
     }
     const rc = cool.recall || 0;
-    html += `<div class="slot recall" title="마을 귀환 (B)">${skillIcon('recall')}${rc > 0 ? `<span class="cd" style="--p:${Math.min(1, rc / SKILLS.recall.cd)}"></span>` : ''}<b class="key">B</b></div>`;
+    html += `<div class="slot recall" title="마을 귀환 (B)">${skillIcon('recall')}${rc > 0 ? `<span class="cd" style="--p:${Math.min(1, rc / resolveSkill('recall').cd)}"></span>` : ''}<b class="key">B</b></div>`;
     const q = s.quick;
     const qn = q ? s.inv[q] || 0 : 0;
     html += `<div class="slot quick ${qn ? '' : 'empty'}" title="퀵 물약 (Del)">${q ? icon(q) : ''}<i class="cnt">${qn || ''}</i><b class="key">Del</b></div>`;
@@ -445,16 +447,17 @@ export class UI {
         const id = s.slots[i];
         const locked = i >= n;
         return `<div class="aslot ${locked ? 'locked' : ''} ${this.pickSkill ? 'ready' : ''}" data-assign="${locked ? '' : i}">
-          <b class="k">${KEYS[i]}</b>${locked ? `<small>Lv${SLOT_LEVELS[i]} 해금</small>` : id ? `${skillIcon(id, 'sm')}<span>${esc(SKILLS[id].name)}</span>` : '<small>비어 있음</small>'}</div>`;
+          <b class="k">${KEYS[i]}</b>${locked ? `<small>Lv${SLOT_LEVELS[i]} 해금</small>` : id ? `${skillIcon(id, 'sm')}<span>${esc(SKILLS[id]?.name || '')}</span>` : '<small>비어 있음</small>'}</div>`;
       })
       .join('');
     const legend = Object.entries(SKILL_TYPES).map(([k, t]) => `<span>${typeBadge(k)} ${esc(t.desc)}</span>`).join('');
     const all = Object.entries(SKILLS)
-      .map(([id, sk]) => {
+      .map(([id, base]) => {
+        const sk = resolveSkill(id, skillLv(s, id) || 1);
         const has = s.skills.includes(id);
         if (id === 'recall') return '';
         if (!has) {
-          const how = sk.src === 'level' ? `Lv.${sk.lv} 달성 시 해금` : sk.src === 'boss' ? `${BOSSES[sk.from].name} 정화 시 획득` : sk.src === 'mini' ? `필드 보스 ${ENEMIES[sk.from].name} 처치 시 획득` : sk.src === 'secret' ? '어딘가 숨겨진 방의 보물' : '마을 사람 셋을 모두 구하면';
+          const how = sk.src === 'level' ? `Lv.${sk.lv} 달성 시 해금` : sk.src === 'boss' ? `${BOSSES[sk.from].name} 정화 시 획득` : '기본 마법';
           return `<div class="scard locked"><div class="sicon">${skillIcon(id)}</div><div class="sbody"><div class="shead"><b>${esc(sk.name)}</b>${typeBadge(sk.type)}<em class="ssrc">${SKILL_SOURCES[sk.src]}</em></div><p>🔒 ${how}</p></div></div>`;
         }
         const stat = [

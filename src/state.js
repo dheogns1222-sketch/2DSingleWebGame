@@ -1,5 +1,6 @@
 // 플레이어 상태 · 저장/불러오기
 import { giveHint } from './sim/recipeHints.js';
+import { migrateSkills } from './sim/skillLevels.js';
 import { PLAYER_BASE, RECIPES, LEVEL_GAIN, ITEMS, START_SKILLS, expToNext, slotsForLevel } from './data.js';
 
 const SAVE_KEY = 'cauldron_apprentice_save_v1';
@@ -13,6 +14,7 @@ export function newState() {
     equip: { staff: null, robe: null, charm: null },
     skills: [...START_SKILLS],
     slots: ['ember', 'frost', 'brazier', null, null, null],
+    skillLv: {},               // 보유 스킬 투자 레벨(없으면 Lv1). 마법 포인트는 파생값(src/sim/skillLevels.js)
     quick: 'hp_potion',
     recipes: { hp_potion: 2 }, // 공개된 재료 수(0=???, n=해금). 체력 물약은 시작부터 해금(재료 2개)
     seen: {},                  // 만난 몬스터
@@ -123,6 +125,8 @@ export function migrate(raw) {
   if (Object.keys(s.quests.active).length || s.quests.done.length) s.quests.rebuilt = true;
   // Phase 3: 단일 들판(field) 제거 → 마을 시작점으로
   if (s.map === 'field') { s.map = 'town'; s.at = 'P'; }
+  // Phase 4: 스킬 체계 개편(구 id 변환·제거, 슬롯 재배치)
+  migrateSkills(s);
   s.ver = 2;
   return s;
 }

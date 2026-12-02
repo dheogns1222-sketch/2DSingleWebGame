@@ -86,7 +86,7 @@ export const interactMethods = {
     if (this.M.potionChest !== false && Math.random() < 0.5) this.dropItem(o.x, o.y + 6, 'hp_potion');
     this.fx.spawn('collect', o.x, o.y, { palette: ['#7d6608', '#f1c40f', '#ffffff'] });
     this.ui.toast('보물상자를 열었다!', '#f1c40f', 'loot');
-    if (o.key === 'chest_forest_32_7') this.grantSkill('rune_circle', '옛 연금술사의 보물');
+    if (o.key === 'chest_forest_32_7' && !this.state.flags.bonus_rune) { this.state.flags.bonus_rune = true; this.ui.toast('✦ 옛 연금술사의 보물: 마법 포인트 +1', '#f7dc6f'); }
     sfx('level');
     this.saveNow(true);
   },

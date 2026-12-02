@@ -62,6 +62,7 @@ export const questingMethods = {
     for (const [id, n] of Object.entries(r.items || {})) { addItem(s, id, n); parts.push(`${ITEMS[id]?.name || id} ×${n}`); }
     if (parts.length) this.ui.toast(`보상: ${parts.join(' · ')}`, '#f7dc6f', 'loot');
     if (r.skill) this.grantSkill(r.skill, title);
+    if (r.points) this.ui.toast(`✦ 마법 포인트 +${r.points} (${title})`, '#f7dc6f');
     for (const h of r.hints || []) this.giveHint(h, title);
   },
 

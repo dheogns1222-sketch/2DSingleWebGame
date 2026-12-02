@@ -2,6 +2,7 @@
 import Phaser from 'phaser';
 import { SKILLS, SLOT_LEVELS } from '../data.js';
 import { stats, maxSlots } from '../state.js';
+import { resolveSkill, skillLv } from '../sim/skillLevels.js';
 import { sfx } from '../audio.js';
 
 export const skillsMethods = {
@@ -16,11 +17,11 @@ export const skillsMethods = {
 
   /** 스킬 시전 — 데이터(SKILLS)의 type·필드만으로 동작이 정해진다 */
   castSkill(id) {
-    const s = this.state, sk = SKILLS[id], p = this.player;
+    const s = this.state, sk = resolveSkill(id, skillLv(s, id) || 1), p = this.player;
     if (!sk || !p) return;
     if (this.cool[id] > 0) return;
     if (s.mp < sk.mp) return this.ui.toast('마력이 부족하다', '#85c1e9', 'combat');
-    if (this.M.safe && !['wind', 'heal_mist', 'sprint', 'recall'].includes(id)) return this.ui.toast('마을에서는 마법을 아끼자', '#aaa', 'combat');
+    if (this.M.safe && !['heal_mist', 'mana_shield', 'recall'].includes(id)) return this.ui.toast('마을에서는 마법을 아끼자', '#aaa', 'combat');
     const st = stats(s);
     const dmg = st.atk * sk.mult;
     if (sk.type === 'auto') {
@@ -37,9 +38,9 @@ export const skillsMethods = {
         for (let k = 0; k < (sk.shots || 1); k++) {
           const spread = (sk.shots || 1) > 1 ? (k - ((sk.shots || 1) - 1) / 2) * 0.9 : 0;
           const a = Math.atan2(t.y - p.y, t.x - p.x) + spread;
-          const b = this.shoot(id === 'ice_shard' ? 'bolt' : 'ember', new Phaser.Math.Vector2(Math.cos(a), Math.sin(a)), sk.speed || 200, st.atk, sk.mult, { explode: sk.radius || 0, life: 1.6, target: t });
+          const b = this.shoot(id === 'ice_shard' || id === 'wind_blade' ? 'bolt' : 'ember', new Phaser.Math.Vector2(Math.cos(a), Math.sin(a)), sk.speed || 200, st.atk, sk.mult, { explode: sk.radius || 0, life: 1.6, target: t });
           b.slowOnHit = sk.slow || 0; b.pierce = !!sk.pierce;
-          if (id === 'ice_shard') b.setTint(0x7fc8ff).setScale(1.4, 0.8);
+          if (id === 'ice_shard' || id === 'wind_blade') b.setTint(Phaser.Display.Color.HexStringToColor(sk.color).color).setScale(1.4, 0.8);
         }
       }
       sfx('shoot');
@@ -61,7 +62,7 @@ export const skillsMethods = {
         sfx('pick');
       } else if (sk.buff) {
         s.buffs[sk.buff] = sk.dur;
-        if (sk.buff === 'shield') s.shieldHp = 60;
+        if (sk.buff === 'shield') s.shieldHp = sk.absorb || 60;
         this.ring(p.x, p.y, 22, Phaser.Display.Color.HexStringToColor(sk.color).color, 600, 0.2);
         this.fx.spawn('heal', p.x, p.y + 8, { palette: ['#1b2631', sk.color, '#ffffff'] });
         this.ui.toast(`${sk.name}! (${sk.dur}초)`, sk.color, 'combat');
@@ -91,10 +92,9 @@ export const skillsMethods = {
       const t = sk.range ? this.nearestEnemy(p.x, p.y, sk.range) : null;
       const x = sk.range === 0 ? p.x : t ? t.x : p.x + p.dir.x * 48;
       const y = sk.range === 0 ? p.y : t ? t.y : p.y + p.dir.y * 48;
-      const tex = { brazier: 'brazier', golem: 'mudgolem', spirit: 'ghost', lava: 'totem' }[id] || 'rune';
+      const tex = { brazier: 'brazier', lava: 'totem' }[id] || 'rune';
       const z = this.add.image(x, y + 4, this.textures.exists(tex) ? tex : 'totem').setDepth(4);
       z.kind = 'totem'; z.skill = id; z.sk = sk; z.dmg = dmg; z.life = sk.dur; z.tick = 0; z.atk = st.atk;
-      if (id === 'spirit') z.setAlpha(0.8).setTint(0xbfc9ff);
       this.traps.add(z);
       this.tweens.add({ targets: z, y: z.y - 2, yoyo: true, repeat: -1, duration: 300 });
       const ac = Phaser.Display.Color.HexStringToColor(sk.color).color;
@@ -157,7 +157,7 @@ export const skillsMethods = {
     r.t -= dt;
     if (r.t <= 0) {
       this.recalling = null; this.ui.castBar(null);
-      this.cool.recall = SKILLS.recall.cd;
+      this.cool.recall = resolveSkill('recall').cd;
       this.fx.spawn('blinkOut', p.x, p.y, { palette: ['#1b4f72', '#5dade2', '#ffffff'] });
       this.cameras.main.fadeOut(300, 255, 255, 255);
       this.time.delayedCall(320, () => this.enterMap('town', 'P'));
@@ -191,7 +191,6 @@ export const skillsMethods = {
             const t = this.nearestEnemy(m.x, m.y, sk.radius);
             if (t) {
               const b = this.shoot('bolt', new Phaser.Math.Vector2(t.x - m.x, t.y - m.y).normalize(), 230, m.atk, sk.mult, { from: m, target: t, explode: sk.explode || 0 });
-              if (m.skill === 'spirit') b.setTint(0xbfc9ff);
               this.morph(m, 1.2, 0.8, 80);
             }
           } else {

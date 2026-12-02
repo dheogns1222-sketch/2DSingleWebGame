@@ -72,51 +72,8 @@ export const RECIPES = [
 export const recipeKey = (arr) => [...arr].sort().join('+');
 export const RECIPE_BY_KEY = Object.fromEntries(RECIPES.map((r) => [recipeKey(r.in), r]));
 
-// ---------- 스킬 ----------
-// type: auto(자동 타겟) | instant(즉발) | install(설치) | mine(매설)
-export const SKILL_TYPES = {
-  auto: { name: '자동 타겟', color: '#ff8c42', desc: '사거리 안 가장 가까운 적을 스스로 쫓는다' },
-  instant: { name: '즉발', color: '#9ee7ff', desc: '누르는 즉시 내 주변에 발동' },
-  install: { name: '설치', color: '#ffb347', desc: '바닥에 놓으면 일정 시간 스스로 공격' },
-  mine: { name: '매설', color: '#c39bd3', desc: '묻어 두면 적이 밟을 때 터진다' },
-};
-// 획득 경로: start(기본) | level(레벨 해금) | boss(군주 마법서) | mini(필드 보스) | secret(숨은 방) | quest(구출 퀘스트) | system(전용 키)
-export const SKILL_SOURCES = {
-  start: '기본 마법', level: '레벨 해금', boss: '군주의 마법서', mini: '필드 보스 전리품', secret: '숨겨진 보물', quest: '퀘스트 보상', system: '전용 키',
-};
-export const SKILLS = {
-  // ── 기본 마법 (4)
-  ember:   { name: '불씨탄', type: 'auto', src: 'start', mp: 6, cd: 0.6, mult: 1.6, range: 220, shots: 2, speed: 190, radius: 22, color: '#ff8c42', desc: '유도 불씨 두 발. 맞으면 반경 22 폭발.' },
-  frost:   { name: '서리 고리', type: 'instant', src: 'start', mp: 14, cd: 4, mult: 1.4, radius: 80, slow: 2.5, fx: 'frostNova', color: '#9ee7ff', desc: '내 주변 반경 80에 피해 + 2.5초 둔화.' },
-  wind:    { name: '바람 걸음', type: 'instant', src: 'start', mp: 8, cd: 1.8, mult: 0, dash: true, color: '#d5f5e3', desc: '바라보는 방향으로 돌진. 도중 무적.' },
-  brazier: { name: '연금 화로', type: 'install', src: 'start', mp: 16, cd: 8, mult: 0.9, range: 140, radius: 90, dur: 7, mode: 'turret', interval: 0.55, color: '#ffb347', desc: '7초간 반경 90 안의 적을 자동 사격하는 화로.' },
-  // ── 레벨 해금 (9)
-  ice_shard:   { name: '얼음 화살', type: 'auto', src: 'level', lv: 2, mp: 8, cd: 1.2, mult: 2.6, range: 240, shots: 1, speed: 260, radius: 0, slow: 1.5, pierce: true, color: '#7fc8ff', desc: '적을 꿰뚫는 유도 얼음 화살. 맞은 적 1.5초 둔화.' },
-  heal_mist:   { name: '치유의 김', type: 'instant', src: 'level', lv: 3, mp: 20, cd: 12, mult: 0, heal: 0.3, color: '#7bd389', desc: '최대 체력의 30%를 즉시 회복.' },
-  poison_pool: { name: '독 웅덩이', type: 'install', src: 'level', lv: 4, mp: 14, cd: 6, mult: 0.5, range: 180, radius: 48, dur: 6, mode: 'pulse', interval: 0.5, status: 'poison', color: '#58d68d', desc: '6초간 반경 48 독 웅덩이. 0.5초마다 피해·중독.' },
-  shock_trap:  { name: '번개 덫', type: 'mine', src: 'level', lv: 5, mp: 10, cd: 2, mult: 2.4, radius: 54, trigger: 16, max: 3, status: 'stun', color: '#f7dc6f', desc: '밟으면 반경 54 번개. 1.2초 기절.' },
-  mana_shield: { name: '마력 방패', type: 'instant', src: 'level', lv: 6, mp: 25, cd: 20, mult: 0, buff: 'shield', dur: 8, color: '#5dade2', desc: '8초간 받는 피해를 마력 방패가 대신 흡수(최대 60).' },
-  fire_ring:   { name: '화염 고리', type: 'instant', src: 'level', lv: 7, mp: 24, cd: 7, mult: 3.2, radius: 96, fx: 'bigBoom', color: '#ff6f3c', desc: '내 주변 반경 96을 불태우는 큰 폭발.' },
-  golem:       { name: '연금 골렘', type: 'install', src: 'level', lv: 8, mp: 30, cd: 18, mult: 1.6, range: 120, radius: 130, dur: 12, mode: 'turret', interval: 0.8, explode: 26, color: '#c49a6c', desc: '12초간 폭발탄을 쏘는 골렘 포탑(사거리 130).' },
-  meteor:      { name: '유성 낙하', type: 'auto', src: 'level', lv: 9, mp: 32, cd: 9, mult: 6, range: 240, strike: 0.7, radius: 60, color: '#e74c3c', desc: '가장 가까운 적 위치에 0.7초 뒤 유성 낙하(반경 60).' },
-  time_stop:   { name: '시간 정지', type: 'instant', src: 'level', lv: 10, mp: 40, cd: 30, mult: 0, radius: 160, freeze: 3, color: '#a569bd', desc: '반경 160의 적과 적 탄환을 3초간 멈춘다.' },
-  // ── 군주의 마법서 (3)
-  spore: { name: '포자 지뢰', type: 'mine', src: 'boss', from: 'boss1', mp: 12, cd: 1.5, mult: 3.0, radius: 64, trigger: 16, max: 3, status: 'poison', color: '#c39bd3', desc: '최대 3개 매설. 밟으면 반경 64 독 폭발.' },
-  lava:  { name: '용암 기둥', type: 'install', src: 'boss', from: 'boss2', mp: 18, cd: 5, mult: 1.5, range: 200, radius: 36, dur: 4, mode: 'pulse', interval: 0.5, fx: 'flamePillar', color: '#ff5733', desc: '대상 발밑에 4초간 0.5초마다 분출(반경 36).' },
-  chain: { name: '그림자 사슬', type: 'auto', src: 'boss', from: 'boss3', mp: 22, cd: 5, mult: 2.2, range: 160, chain: 5, color: '#8e44ad', desc: '가까운 적부터 최대 5명을 잇달아 꿰뚫고 둔화.' },
-  // ── 필드 보스 전리품 (4)
-  sprint:     { name: '질주 본능', type: 'instant', src: 'mini', from: 'alpha_wolf', mp: 12, cd: 15, mult: 0, buff: 'sprint', dur: 6, color: '#d5dbdb', desc: '6초간 이동 속도 +60%. (흉터 늑대왕)' },
-  slime_mine: { name: '점액 덫', type: 'mine', src: 'mini', from: 'king_slime', mp: 8, cd: 1.2, mult: 1.6, radius: 70, trigger: 18, max: 4, status: 'slow', color: '#7bd389', desc: '밟으면 반경 70 점액 폭발, 3초 둔화. (킹 슬라임)' },
-  spirit:     { name: '망령 소환', type: 'install', src: 'mini', from: 'knight', mp: 26, cd: 14, mult: 1.3, range: 0, radius: 150, dur: 10, mode: 'turret', interval: 0.45, follow: true, color: '#bfc9ff', desc: '10초간 나를 따라다니며 쏘는 망령. (저주받은 갑옷)' },
-  gold_bomb:  { name: '황금 폭탄', type: 'mine', src: 'mini', from: 'mimic', mp: 20, cd: 6, mult: 5, radius: 60, trigger: 16, max: 1, status: 'gold', color: '#f1c40f', desc: '큰 폭발 + 맞은 적이 금화를 흘린다. (미믹)' },
-  // ── 숨겨진 보물 / 퀘스트 (2)
-  rune_circle: { name: '고대 연성진', type: 'install', src: 'secret', mp: 28, cd: 16, mult: 0.8, range: 0, radius: 64, dur: 8, mode: 'pulse', interval: 0.5, heal: 3, color: '#f7dc6f', desc: '8초간 발밑 연성진: 적 피해 + 안에 있으면 체력 회복. (폐허 비밀 방)' },
-  blessing:    { name: '마을의 축복', type: 'instant', src: 'quest', mp: 30, cd: 40, mult: 0, buff: 'bless', dur: 20, color: '#f9e79f', desc: '20초간 공격·방어 +30%. (구출 퀘스트 완료)' },
-  // ── 전용 키 (1)
-  recall: { name: '마을 귀환', type: 'instant', src: 'system', mp: 0, cd: 20, mult: 0, channel: 1.2, color: '#5dade2', desc: 'B키. 1.2초 집중 후 에버브루 마을로 귀환. 보스전·이동 중에는 취소.' },
-};
-export const START_SKILLS = ['ember', 'frost', 'wind', 'brazier'];
-export const MINI_SKILL = { alpha_wolf: 'sprint', king_slime: 'slime_mine', knight: 'spirit', mimic: 'gold_bomb' };
+// ---------- 스킬 (src/data/skills.js) ----------
+export { SKILLS, SKILL_TYPES, SKILL_SOURCES, VIS_STEPS, START_SKILLS, MINI_REWARD, SKILL_RENAME } from './data/skills.js';
 
 // ---------- 적 ----------
 export const ENEMIES = {

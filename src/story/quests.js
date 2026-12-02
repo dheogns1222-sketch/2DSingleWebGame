@@ -7,7 +7,7 @@
 //   quest.giver = 의뢰인 키(talk 대상 또는 표지판 'map:idx'), quest.after = 이 퀘스트를 끝내야 의뢰 가능
 //   quest.trigger = {type,target} 이 이벤트(예: 던전 첫 진입)가 오면 giver 대사와 함께 자동 의뢰
 //   quest.offer = 의뢰 수락 대사, quest.doneSay = 완료 대사
-//   reward      = { gold?, exp?, items?: {id: n}, skill?, hints?: [레시피 id] }
+//   reward      = { gold?, exp?, items?: {id: n}, skill?, points?(표시용), hints?: [레시피 id] }
 // 좌표 메모(마을): 솥 [26,18]·장로 [11,10]·브론 [46,11]·피오나 [37,10]·어부 [38,30]·미아 [21,27]·서문 [0,18]·동문 [51,17]·남문 [26,35]
 // 지역 필드: 숲 d1 입구 [3,29]·호숫가 [57,13] / 화산 d2 입구 [75,10] / 성당 지구 d3 입구 [40,53]
 const POT = { map: 'town', tile: [26, 18] };
@@ -82,7 +82,7 @@ export const QUESTS = {
     desc: '돌아오지 못한 이웃 셋.',
     offer: ['장로 오르반', '레아, 토르, 엘린. 셋이 안 돌아왔다.', '연금술사든 뭐든, 데려오면 그만이다.'],
     doneSay: ['장로 오르반', '셋 다 왔구나.', '옛 연금술사가 두고 간 부적이다.', '……네가 갖는 게 맞겠지.'],
-    reward: { gold: 240, items: { lava_charm: 1 }, skill: 'blessing' },
+    reward: { gold: 240, items: { lava_charm: 1 }, points: 1 }, // 포인트는 퀘스트 완료(s1)로 파생 계산
     steps: [
       { text: '약초꾼 레아 구출 (이끼 동굴)', goal: { type: 'rescue', target: 'd1' }, nav: { map: 'd1', tile: [2, 16] } },
       { text: '광부 토르 구출 (잿불 광산)', goal: { type: 'rescue', target: 'd2' }, nav: { map: 'd2', tile: [22, 14] } },

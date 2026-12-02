@@ -1,6 +1,6 @@
 // World 씬 믹스인: enemies
 import Phaser from 'phaser';
-import { ITEMS, ENEMIES, SLOT_LEVELS, MINI_SKILL, TILE } from '../data.js';
+import { ITEMS, ENEMIES, SLOT_LEVELS, TILE } from '../data.js';
 import { stats, addItem, gainExp } from '../state.js';
 import { sfx } from '../audio.js';
 import { AI_DEFAULTS, newAI, nextMobState, wanderStep, newStuck, trackStuck, aggroOnHit } from '../sim/mobAI.js';
@@ -211,7 +211,7 @@ export const enemiesMethods = {
       for (let k = 0; k < 3; k++) this.dropItem(e.x + k * 4, e.y, item);
       this.dropItem(e.x, e.y + 4, Math.random() < 0.5 ? 'hp_potion2' : 'rage_potion');
       this.ui.toast(`필드 보스 ${def.name} 처치!`, '#f1c40f', 'combat');
-      if (MINI_SKILL[e.type]) this.grantSkill(MINI_SKILL[e.type], def.name + ' 전리품');
+      // 전리품 장비(MINI_REWARD)는 Task 3에서 지급
     }
     e.destroy();
     this.giveExp(def.exp * (e.elite ? 4 : 1));

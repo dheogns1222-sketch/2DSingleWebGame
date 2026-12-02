@@ -62,6 +62,11 @@ export const memoryNo = (id) => +(/^MEMORY_(\d+)$/.exec(id)?.[1] || 0);
 export const pendingEnding = (s) => !!s.flags.boss3 && !s.story.ending;
 /** 엔딩 id → 컷 키 */
 export const endingScene = (id) => ({ reseal: 'ENDING_RESEAL', purify: 'ENDING_PURIFY' }[id] || null);
+/** 한 번만 보는 컷의 기록 키: MEMORY_n → n, TRUTH → 'truth', 그 외 null */
+export const onceKey = (id) => memoryNo(id) || (id === 'TRUTH' ? 'truth' : null);
+/** 퀘스트는 끝났는데 못 본 기억 컷 (새로고침으로 끊긴 경우) */
+export const missedMemories = (s) => [['m2', 1], ['m3', 2]]
+  .filter(([q, n]) => s.quests.done.includes(q) && !s.story.memories.includes(n)).map(([, n]) => 'MEMORY_' + n);
 
 /** 큐 앞에서 한 덩어리 꺼내기: 이어진 say 들은 화자별 줄로 합쳐 대화 하나로 ({ lines:[{who,text}] }) */
 export function nextChunk(q) {

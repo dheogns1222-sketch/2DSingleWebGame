@@ -16,6 +16,7 @@ const ICONS = {};
 const PORTRAITS = {};
 const reduced = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 // 초상화: fn(who, face) → dataURL|null. null이면 이름 이니셜 배지
+import { ENDINGS } from './story/scenes.js';
 export function setPortraitSource(fn) { PORTRAITS.fn = fn; }
 export function setIconSource(fn) { ICONS.fn = fn; }
 function iconUrl(key) {
@@ -630,10 +631,8 @@ export class UI {
   }
   ending(s, onContinue, endingId) {
     this.mode = 'end';
-    const E = {
-      reseal: ['엔딩 · 재봉인', '뭉치는 다시 잠들었다', '뚜껑은 늘, 조금 열어 둔다.'],
-      purify: ['엔딩 · 정화', '찌꺼기를 함께 짊어졌다', '솥은 여전히 시끄럽다.'],
-    }[endingId] || ['마법서 완성', '세 군주가 정화되었다', '뭉치가 처음으로 조용히 웃었다.'];
+    const e = ENDINGS[endingId];
+    const E = e ? [e.title, e.sub, e.last] : ['마법서 완성', '세 군주가 정화되었다', '뭉치가 처음으로 조용히 웃었다.'];
     const el = $('#title');
     const m = Math.floor(s.playTime / 60);
     const known = RECIPES.filter((r) => s.brewed[r.id]).length;

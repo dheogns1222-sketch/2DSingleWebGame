@@ -98,6 +98,13 @@ export const ENDING_PURIFY = [
     sprites: [{ key: 'pl_down0', x: 44, y: 62, s: 5 }, { key: 'cauldron', x: 58, y: 62, s: 6, anim: 'float' }] },
 ];
 
+// 엔딩 화면 문구 (ui.ending). last = 엔딩 컷의 마지막 줄 (단일 출처)
+const lastLine = (shots) => shots.at(-1).lines.at(-1);
+export const ENDINGS = {
+  reseal: { title: '엔딩 · 재봉인', sub: '뭉치는 다시 잠들었다', last: lastLine(ENDING_RESEAL), scene: 'ENDING_RESEAL' },
+  purify: { title: '엔딩 · 정화', sub: '찌꺼기를 함께 짊어졌다', last: lastLine(ENDING_PURIFY), scene: 'ENDING_PURIFY' },
+};
+
 export const SCENES = { INTRO, MEMORY_1, MEMORY_2, TRUTH, ENDING_RESEAL, ENDING_PURIFY };
 
 // Task 9 VARCO 프롬프트 조각 (공통 화풍 문구는 컨트롤러가 붙인다)

@@ -14,6 +14,7 @@ import { bossMethods } from '../world/boss.js';
 import { interactMethods } from '../world/interact.js';
 import { economyMethods } from '../world/economy.js';
 import { questingMethods, STORY } from '../world/questing.js';
+import { missedMemories } from '../sim/storyFlow.js';
 import { rebuildQuests } from '../sim/quests.js';
 
 export class World extends Phaser.Scene {
@@ -76,7 +77,7 @@ export class World extends Phaser.Scene {
     } else {
       rebuildQuests(s, STORY); // v1 세이브: flags로 메인 체인 위치 복원 (1회)
       this.enterMap(s.map, s.at || 'P');
-      this.story([{ fn: () => this.startEnding() }]); // 엔딩 선택 전 새로고침이면 재개 (이미 정했으면 무시)
+      this.story([...missedMemories(s).map((scene) => ({ scene })), { fn: () => this.startEnding() }]); // 엔딩 선택 전 새로고침이면 재개 (이미 정했으면 무시)
     }
   }
 

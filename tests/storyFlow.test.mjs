@@ -94,3 +94,15 @@ test('기억·엔딩 판정', () => {
   assert.equal(endingScene('reseal'), 'ENDING_RESEAL');
   assert.equal(endingScene('x'), null);
 });
+
+import { onceKey, missedMemories } from '../src/sim/storyFlow.js';
+import { ENDINGS, ENDING_RESEAL } from '../src/story/scenes.js';
+test('한 번만 보는 컷·놓친 기억·엔딩 문구 단일 출처', () => {
+  assert.equal(onceKey('MEMORY_1'), 1);
+  assert.equal(onceKey('TRUTH'), 'truth');
+  assert.equal(onceKey('INTRO'), null);
+  const s = newState();
+  s.quests.done.push('m2', 'm3'); s.story.memories.push(1);
+  assert.deepEqual(missedMemories(s), ['MEMORY_2']);
+  assert.equal(ENDINGS.reseal.last, ENDING_RESEAL.at(-1).lines.at(-1));
+});

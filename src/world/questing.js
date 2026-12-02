@@ -7,7 +7,7 @@ import { sfx } from '../audio.js';
 import { startQuest, questEvent as engineEvent, addClue, navTarget, trackedLine } from '../sim/quests.js';
 import { nextHop } from '../sim/mapPath.js';
 import { giveHint as revealHint } from '../sim/recipeHints.js';
-import { cluesFor, offersFor, planStory, nextChunk, memoryNo, pendingEnding, endingScene } from '../sim/storyFlow.js';
+import { cluesFor, offersFor, planStory, nextChunk, memoryNo, pendingEnding, endingScene, onceKey } from '../sim/storyFlow.js';
 import { QUESTS, COMBOS } from '../story/quests.js';
 import { CLUES } from '../story/clues.js';
 import { SCENES, ENDING_CHOICE } from '../story/scenes.js';
@@ -85,9 +85,9 @@ export const questingMethods = {
     if (c.fn) c.fn();
     else if (c.scene) {
       // 기억 컷은 한 번만 (story.memories로 판정)
-      const m = memoryNo(c.scene), st = this.state.story;
-      if (m && st.memories.includes(m)) return;
-      if (m) { st.memories.push(m); st.stage = Math.max(st.stage || 0, m); this.saveNow(true); }
+      const k = onceKey(c.scene), m = memoryNo(c.scene), st = this.state.story;
+      if (k && st.memories.includes(k)) return;
+      if (k) { st.memories.push(k); if (m) st.stage = Math.max(st.stage || 0, m); this.saveNow(true); }
       this.playScene(c.scene);
     }
     else if (c.lines) this.ui.dialog(c.lines[0].who, c.lines);
@@ -100,14 +100,21 @@ export const questingMethods = {
   startEnding() {
     const s = this.state;
     if (!s || !pendingEnding(s)) return;
+    // 진실 컷을 못 보고 끊겼으면 먼저
+    if (!s.story.memories.includes('truth')) {
+      s.story.memories.push('truth'); this.saveNow(true);
+      return this.playScene('TRUTH', () => this.startEnding());
+    }
     const C = ENDING_CHOICE;
     this.ui.dialog('뭉치', [...C.lead, { text: C.q, choices: C.options.map((o) => ({ label: o.label, value: o.id })) }], (id) => {
       s.story.ending = id || 'reseal';
       s.story.stage = 3;
+      s.map = 'town'; s.at = 'P'; // 엔딩 도중 새로고침해도 마을에서 재개
       this.saveNow(true);
       this.playScene(endingScene(s.story.ending), () => this.ui.ending(s, () => {
         this.enterMap('town', 'P');
         this.refreshTracker();
+        this.saveNow(true);
       }, s.story.ending));
     });
   },

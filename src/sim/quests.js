@@ -1,33 +1,49 @@
 // 퀘스트·단서·네비 엔진 (순수: Phaser/DOM 없음). 상태: s.quests.active[id]={step,n}, s.quests.done[], s.clues[]
-const cur = (s, id, QUESTS) => QUESTS[id].steps[s.quests.active[id].step];
 const revKey = (q, i) => `reveal_${q}_${i}`;
 const isRevealed = (s, q, i) => !!s.flags[revKey(q, i)];
+// 저장된 퀘스트가 데이터에 없거나 단계 범위를 벗어나면 null (크래시 방지)
+const cur = (s, id, QUESTS) => (s.quests.active[id] && QUESTS[id]?.steps[s.quests.active[id].step]) || null;
 
-export function startQuest(s, id, QUESTS) {
-  if (!QUESTS[id] || s.quests.active[id] || s.quests.done.includes(id)) return [];
-  s.quests.active[id] = { step: 0, n: 0 };
-  return [{ kind: 'start', quest: id, text: QUESTS[id].title }];
+// 현재 단계가 이미 flags로 충족돼 있으면 계속 앞으로 (소프트락 방지). 마지막 단계 넘으면 완료.
+function settle(s, id, QUESTS, out) {
+  const q = QUESTS[id];
+  for (;;) {
+    const a = s.quests.active[id];
+    if (a.step >= q.steps.length) {
+      delete s.quests.active[id];
+      s.quests.done.push(id);
+      out.push({ kind: 'complete', quest: id, text: q.title });
+      if (q.reward) out.push({ kind: 'reward', quest: id, reward: q.reward, text: q.title });
+      if (q.next) out.push(...startQuest(s, q.next, QUESTS));
+      return;
+    }
+    if (a.step > 0 || a.advanced) out.push({ kind: 'step', quest: id, step: a.step, text: q.steps[a.step].text });
+    if (!satisfiedByFlags(q.steps[a.step].goal, s)) return;
+    a.step++; a.n = 0; a.advanced = true;
+  }
 }
 
-function finish(s, id, DATA, out) {
-  const q = DATA.QUESTS[id];
-  delete s.quests.active[id];
-  s.quests.done.push(id);
-  out.push({ kind: 'complete', quest: id, text: q.title });
-  if (q.reward) out.push({ kind: 'reward', quest: id, reward: q.reward, text: q.title });
-  if (q.next) out.push(...startQuest(s, q.next, DATA.QUESTS));
+// s.quests.rebuilt: 퀘스트를 한 번이라도 시작했거나 v1 복원을 마쳤다는 표식
+export function startQuest(s, id, QUESTS) {
+  if (!QUESTS[id] || s.quests.active[id] || s.quests.done.includes(id)) return [];
+  s.quests.rebuilt = true;
+  s.quests.active[id] = { step: 0, n: 0 };
+  const out = [{ kind: 'start', quest: id, text: QUESTS[id].title }];
+  settle(s, id, QUESTS, out);
+  return out;
 }
 
 export function questEvent(s, evt, DATA) {
   const out = [];
   for (const id of Object.keys(s.quests.active)) {
-    const a = s.quests.active[id], step = cur(s, id, DATA.QUESTS), g = step.goal;
+    const step = cur(s, id, DATA.QUESTS);
+    if (!step) continue;
+    const a = s.quests.active[id], g = step.goal;
     if (g.type !== evt.type || g.target !== evt.target) continue;
     a.n += evt.n || 1;
     if (a.n < (g.count || 1)) continue;
-    a.step++; a.n = 0;
-    if (a.step >= DATA.QUESTS[id].steps.length) finish(s, id, DATA, out);
-    else out.push({ kind: 'step', quest: id, step: a.step, text: DATA.QUESTS[id].steps[a.step].text });
+    a.step++; a.n = 0; a.advanced = true;
+    settle(s, id, DATA.QUESTS, out);
   }
   return out;
 }
@@ -51,8 +67,9 @@ export function addClue(s, id, DATA) {
 // 추적 퀘스트: s.quests.tracked(활성일 때) → 없으면 첫 활성 main
 function tracked(s, DATA) {
   const t = s.quests.tracked;
-  if (t && s.quests.active[t]) return t;
-  return Object.keys(s.quests.active).find((id) => DATA.QUESTS[id].kind === 'main') || null;
+  if (t && cur(s, t, DATA.QUESTS)) return t;
+  const ids = Object.keys(s.quests.active).filter((id) => cur(s, id, DATA.QUESTS));
+  return ids.find((id) => DATA.QUESTS[id].kind === 'main') || ids[0] || null; // main 우선, 없으면 sub
 }
 
 export function navTarget(s, DATA) {
@@ -85,18 +102,22 @@ export function satisfiedByFlags(goal, s) {
   }
 }
 
-// v1 세이브: 메인 체인을 flags로 앞으로 감기 (퀘스트 상태가 비어 있을 때만)
+// v1 세이브: 메인 체인을 flags로 앞으로 감기. s.quests.rebuilt 가 없을 때 1회만.
+// flags로 충족된 가장 뒤 단계(체인 전체 기준)까지는 모두 완료로 본다 (talk/enter 등 판정 불가 단계 포함).
 export function rebuildQuests(s, DATA) {
   const { QUESTS } = DATA;
-  if (s.quests.done.length || Object.keys(s.quests.active).length) return;
+  if (s.quests.rebuilt) return;
+  s.quests.rebuilt = true;
   const nexts = new Set(Object.values(QUESTS).map((q) => q.next).filter(Boolean));
   let id = Object.keys(QUESTS).find((k) => QUESTS[k].kind === 'main' && !nexts.has(k));
-  while (id && QUESTS[id]) {
-    const steps = QUESTS[id].steps;
-    let i = 0;
-    while (i < steps.length && satisfiedByFlags(steps[i].goal, s)) i++;
-    if (i < steps.length) { s.quests.active[id] = { step: i, n: 0 }; return; }
-    s.quests.done.push(id);
-    id = QUESTS[id].next;
-  }
+  const chain = [];
+  for (; id && QUESTS[id] && !chain.includes(id); id = QUESTS[id].next) chain.push(id);
+  let qi = 0, si = 0; // 시작 위치 = 마지막으로 충족된 단계의 다음
+  chain.forEach((q, i) => QUESTS[q].steps.forEach((st, j) => {
+    if (satisfiedByFlags(st.goal, s)) { qi = i; si = j + 1; }
+  }));
+  for (let i = 0; i < qi; i++) s.quests.done.push(chain[i]);
+  if (!chain.length) return;
+  s.quests.active[chain[qi]] = { step: si, n: 0, advanced: true };
+  settle(s, chain[qi], QUESTS, []);
 }

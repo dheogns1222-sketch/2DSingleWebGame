@@ -32,6 +32,6 @@ test('null/잘못된 타입 필드는 기본값 유지(load 실패 방지)', () 
 
 test('v2 부분 quests/story 병합', () => {
   const s = migrate({ ver: 2, quests: {}, story: { stage: 2 } });
-  assert.deepEqual(s.quests, { active: {}, done: [] });
+  assert.deepEqual(s.quests, { active: {}, done: [], rebuilt: false });
   assert.deepEqual(s.story, { stage: 2, memories: [], ending: null });
 });

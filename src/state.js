@@ -22,7 +22,7 @@ export function newState() {
     playTime: 0,
     ver: 2,
     kills: 0,
-    quests: { active: {}, done: [] }, // id → { step, n } (복원은 rebuildQuests)
+    quests: { active: {}, done: [], rebuilt: false }, // id → { step, n } (복원은 rebuildQuests)
     clues: [],
     story: { stage: 0, memories: [], ending: null },
     brewed: {},                       // 실제 제작해 본 레시피

@@ -65,18 +65,45 @@ test('hidden 단계 navTarget null → reveal 후 Nav', () => {
   assert.equal(trackedLine(s, DATA).hidden, false);
 });
 
-test('rebuildQuests: boss1 처치 세이브 → M2 완료 이후', () => {
-  const s = newState();
-  s.flags.boss1 = 1;
-  s.flags.talked_elder = 1; // enter/talk 등은 방문 기록 없어 미충족
-  rebuildQuests(s, DATA);
-  assert.ok(!s.quests.done.includes('m2') || s.quests.active.m3);
-  // m1은 talk/kill이라 flags로 판정 불가 → m1에서 멈춤
-  assert.equal(s.quests.active.m1.step, 0);
+test('rebuildQuests: killBoss 충족 체인(m1 단일 단계)도 감김', () => {
   const s2 = newState();
   s2.flags.boss1 = 1;
   const Q2 = { ...QUESTS, m1: { ...QUESTS.m1, steps: [{ text: '보스', goal: { type: 'killBoss', target: 'boss1' } }] } };
   rebuildQuests(s2, { QUESTS: Q2, COMBOS });
   assert.ok(s2.quests.done.includes('m1') && s2.quests.done.includes('m2'));
   assert.equal(s2.quests.active.m3.step, 0);
+});
+
+test('선행 처치 후 퀘스트 도달 → 자동 완료(소프트락 없음)', () => {
+  const s = newState();
+  s.flags.boss1 = 1;
+  startQuest(s, 'm2', QUESTS);
+  assert.ok(s.quests.done.includes('m2'));
+  assert.equal(s.quests.active.m3.step, 0);
+});
+
+test('v1: boss1 처치 + talk/kill 단계 미충족 → 앞 단계 완료로 간주, m3로', () => {
+  const s = newState();
+  s.flags.boss1 = 1;
+  rebuildQuests(s, DATA);
+  assert.deepEqual(s.quests.done, ['m1', 'm2']);
+  assert.equal(s.quests.active.m3.step, 0);
+  rebuildQuests(s, DATA); // 1회만
+  assert.equal(s.quests.done.length, 2);
+});
+
+test('sub만 활성이어도 trackedLine/navTarget 동작, 없으면 null', () => {
+  const s = newState();
+  assert.equal(trackedLine(s, DATA), null);
+  const Q = { ...QUESTS, sq: { id: 'sq', kind: 'sub', title: '심부름', steps: [{ text: '전달', goal: { type: 'talk', target: 'x' }, nav: { map: 'town', tile: [2, 2] } }] } };
+  startQuest(s, 'sq', Q);
+  assert.equal(trackedLine(s, { QUESTS: Q, COMBOS }).title, '심부름');
+  assert.deepEqual(navTarget(s, { QUESTS: Q, COMBOS }), { map: 'town', tile: [2, 2] });
+});
+
+test('데이터에 없는 저장 퀘스트는 무시', () => {
+  const s = newState();
+  s.quests.active.ghost = { step: 0, n: 0 };
+  assert.equal(trackedLine(s, DATA), null);
+  assert.deepEqual(questEvent(s, { type: 'talk', target: 'a' }, DATA), []);
 });

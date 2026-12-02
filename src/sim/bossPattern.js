@@ -18,6 +18,7 @@ export function createPatternRunner(boss, rng = Math.random) {
       for (let guard = 0; guard < 64; guard++) {
         const m = cycle[move];
         if (st === 'tele') {
+          runner.current = m; // 예고 시점에 action 세부(장판 모양용)를 볼 수 있게
           if (!started) { started = true; if (m.telegraph > 0) out.push({ type: 'telegraph', of: m.action.type, dur: m.telegraph }); }
           if (t < m.telegraph) break;
           t -= m.telegraph; out.push(m.action); st = 'rec';

@@ -103,32 +103,32 @@ export const ENEMIES = {
   king_slime: { name: '킹 슬라임', hp: 380, spd: 30, dmg: 16, exp: 90, gold: [40, 70], drop: ['slime_gel', 1], mini: true },
   alpha_wolf: { name: '흉터 늑대왕', hp: 320, spd: 84, dmg: 15, exp: 90, gold: [40, 70], drop: ['hard_shell', 1], mini: true },
   knight:     { name: '저주받은 갑옷', hp: 520, spd: 34, dmg: 20, exp: 130, gold: [60, 90], drop: ['ghost_ess', 1], mini: true },
-  mimic:      { name: '미믹', hp: 260, spd: 60, dmg: 18, exp: 110, gold: [120, 200], drop: ['glowshroom', 1], mini: true },
+  mimic:      { name: '미믹', tex: 'boss_mimic2', texScale: 0.6, hp: 260, spd: 60, dmg: 18, exp: 110, gold: [120, 200], drop: ['glowshroom', 1], mini: true },
 };
 export const BOSSES = {
-  boss1: { name: '포자 군주', hp: 420, spd: 26, dmg: 14, exp: 80,  type: 'summoner', drop: 'spore_core', skill: 'spore', tex: 'boss1',
+  boss1: { name: '포자 군주', hp: 420, spd: 26, dmg: 14, exp: 80,  type: 'summoner', drop: 'spore_core', skill: 'spore', tex: 'boss1', sub: '썩은 숲의 군주',
     phases: [
     // 4초 주기: 소환 + 독웅덩이 / 체력 절반 미만 ÷1.35
     { hpBelow: 1, cycle: [
       { telegraph: 0.8, action: { type: 'summon', n: 3, kinds: ['slime', 'shroom'] }, recover: 0 },
-      { telegraph: 0, action: { type: 'puddle', n: 2 }, recover: 3.2 }] },
+      { telegraph: 0.7, action: { type: 'puddle', n: 2 }, recover: 2.5 }] },
     { hpBelow: 0.5, cycle: [
       { telegraph: 0.6, action: { type: 'summon', n: 3, kinds: ['slime', 'shroom'] }, recover: 0 },
-      { telegraph: 0, action: { type: 'puddle', n: 2 }, recover: 2.36 }] },
+      { telegraph: 0.6, action: { type: 'puddle', n: 3 }, recover: 1.8 }] },
   ] },
-  boss2: { name: '용암 골렘', hp: 900, spd: 40, dmg: 22, exp: 160, type: 'charger',  drop: 'lava_heart', skill: 'lava',  tex: 'boss2',
+  boss2: { name: '용암 골렘', hp: 900, spd: 40, dmg: 22, exp: 160, type: 'charger',  drop: 'lava_heart', skill: 'lava',  tex: 'boss2', sub: '불타는 산의 군주',
     phases: [
     // 추격 2.6 → 예고 0.6 → 돌진(260, 0.7초) → 충격파 → 경직 1.6 / 절반 미만 ÷1.35
     { hpBelow: 1, cycle: [
       { telegraph: 0, action: { type: 'chase' }, recover: 2.6 },
       { telegraph: 0.6, action: { type: 'charge', speed: 260, dur: 0.7 }, recover: 0.7 },
-      { telegraph: 0, action: { type: 'shockwave', n: 10, dmg: 12 }, recover: 1.6 }] },
+      { telegraph: 0.4, action: { type: 'shockwave', n: 10, dmg: 12 }, recover: 1.2 }] },
     { hpBelow: 0.5, cycle: [
       { telegraph: 0, action: { type: 'chase' }, recover: 1.93 },
       { telegraph: 0.6, action: { type: 'charge', speed: 260, dur: 0.7 }, recover: 0.7 },
-      { telegraph: 0, action: { type: 'shockwave', n: 10, dmg: 12 }, recover: 1.19 }] },
+      { telegraph: 0.35, action: { type: 'shockwave', n: 12, dmg: 12 }, recover: 0.85 }] },
   ] },
-  boss3: { name: '그림자 사제', hp: 1400, spd: 48, dmg: 20, exp: 0,  type: 'caster',   drop: 'shadow_gem', skill: 'chain', tex: 'boss3',
+  boss3: { name: '그림자 사제', hp: 1400, spd: 48, dmg: 20, exp: 0,  type: 'caster',   drop: 'shadow_gem', skill: 'chain', tex: 'boss3', sub: '그림자 성당의 군주',
     phases: [
     // 링 2.2초 간격 ×2 + 순간이동(6초 주기, 유령 2) / 절반 미만: 링 18발, 간격 ÷1.35
     { hpBelow: 1, cycle: [
@@ -139,6 +139,66 @@ export const BOSSES = {
       { telegraph: 0.4, action: { type: 'ring', n: 18, dmg: 14 }, recover: 1.23 },
       { telegraph: 0.4, action: { type: 'ring', n: 18, dmg: 14 }, recover: 1.23 },
       { telegraph: 0.4, action: { type: 'teleport', summon: { kind: 'ghost', n: 2 } }, recover: 1.74 }] },
+  ] },
+  // ── Phase 5: 던전 1층 부하 (lt*) · 최종 (boss4). tex = VARCO 시트 키(없으면 ph 자리표시: 기존 텍스처+틴트+배율)
+  // 행동: slam = 예고 원(플레이어 발밑) 뒤 내려찍기(jump: 보스가 그 자리로 도약) / fan = 예고 부채꼴 뒤 부채 탄막
+  lt1: { name: '킹 슬라임', sub: '이끼 동굴의 문지기', hp: 520, spd: 30, dmg: 16, exp: 120, gold: 90, type: 'charger', drop: 'slime_gel', tex: 'king_slime', ph: { tint: 0x9be15d, scale: 1.8 },
+    phases: [
+    { hpBelow: 1, cycle: [
+      { telegraph: 0, action: { type: 'chase' }, recover: 2.2 },
+      { telegraph: 0.9, action: { type: 'slam', r: 34, dmg: 16, jump: true }, recover: 0.9 },
+      { telegraph: 0.7, action: { type: 'summon', n: 2, kinds: ['slime'] }, recover: 1.2 }] },
+    { hpBelow: 0.5, cycle: [
+      { telegraph: 0, action: { type: 'chase' }, recover: 1.5 },
+      { telegraph: 0.75, action: { type: 'slam', r: 40, dmg: 18, jump: true }, recover: 0.5 },
+      { telegraph: 0.75, action: { type: 'slam', r: 40, dmg: 18, jump: true }, recover: 0.8 },
+      { telegraph: 0.6, action: { type: 'summon', n: 3, kinds: ['slime'] }, recover: 1 }] },
+  ] },
+  lt2: { name: '용암 도마뱀 기사', sub: '잿불 광산의 문지기', hp: 1000, spd: 46, dmg: 20, exp: 200, gold: 140, type: 'charger', drop: 'ember_dust', tex: 'boss_lava_knight', ph: { base: 'knight', tint: 0xff7a3d, scale: 1.6 },
+    phases: [
+    { hpBelow: 1, cycle: [
+      { telegraph: 0, action: { type: 'chase' }, recover: 2 },
+      { telegraph: 0.7, action: { type: 'fan', n: 5, spread: 0.9, dmg: 13 }, recover: 0.8 },
+      { telegraph: 0.6, action: { type: 'charge', speed: 280, dur: 0.6 }, recover: 0.6 },
+      { telegraph: 0.7, action: { type: 'puddle', n: 3, lava: true }, recover: 1.2 }] },
+    { hpBelow: 0.5, cycle: [
+      { telegraph: 0, action: { type: 'chase' }, recover: 1.4 },
+      { telegraph: 0.6, action: { type: 'fan', n: 7, spread: 1.2, dmg: 14 }, recover: 0.5 },
+      { telegraph: 0.5, action: { type: 'charge', speed: 300, dur: 0.6 }, recover: 0.4 },
+      { telegraph: 0.4, action: { type: 'shockwave', n: 10, dmg: 12 }, recover: 0.8 },
+      { telegraph: 0.6, action: { type: 'summon', n: 2, kinds: ['imp'] }, recover: 1 }] },
+  ] },
+  lt3: { name: '종지기 망령', sub: '그림자 성당의 문지기', hp: 1300, spd: 40, dmg: 18, exp: 260, gold: 180, type: 'caster', drop: 'ghost_ess', tex: 'boss_bell_wraith', ph: { base: 'ghost', tint: 0xb8a8ff, scale: 2.6 },
+    phases: [
+    { hpBelow: 1, cycle: [
+      { telegraph: 0.6, action: { type: 'ring', n: 14, dmg: 14 }, recover: 1.2 },
+      { telegraph: 0.9, action: { type: 'slam', r: 38, dmg: 18 }, recover: 1 },
+      { telegraph: 0.5, action: { type: 'teleport', summon: { kind: 'ghost', n: 1 } }, recover: 1.2 }] },
+    { hpBelow: 0.5, cycle: [
+      { telegraph: 0.5, action: { type: 'ring', n: 18, dmg: 14 }, recover: 0.8 },
+      { telegraph: 0.8, action: { type: 'slam', r: 44, dmg: 18 }, recover: 0.4 },
+      { telegraph: 0.8, action: { type: 'slam', r: 44, dmg: 18 }, recover: 0.8 },
+      { telegraph: 0.5, action: { type: 'teleport', summon: { kind: 'ghost', n: 2 } }, recover: 1 }] },
+  ] },
+  // 검은 증류체: 3페이즈 = 포자 군주(소환·독) → 용암 골렘(돌진·충격파) → 그림자 사제(링·순간이동) 융합
+  boss4: { name: '검은 증류체', sub: '검은 증류의 잔재', hp: 2600, spd: 44, dmg: 24, exp: 600, gold: 400, type: 'charger', drop: 'shadow_gem', tex: 'boss_distill_final', ph: { base: 'boss3', tint: 0x6a2a8a, scale: 1.5 },
+    phases: [
+    { hpBelow: 1, cycle: [
+      { telegraph: 0, action: { type: 'chase' }, recover: 1.8 },
+      { telegraph: 0.7, action: { type: 'summon', n: 2, kinds: ['shroom', 'slime'] }, recover: 0.6 },
+      { telegraph: 0.7, action: { type: 'puddle', n: 3 }, recover: 0.8 },
+      { telegraph: 0.7, action: { type: 'fan', n: 5, spread: 0.8, dmg: 14 }, recover: 1 }] },
+    { hpBelow: 0.66, cycle: [
+      { telegraph: 0, action: { type: 'chase' }, recover: 1.4 },
+      { telegraph: 0.55, action: { type: 'charge', speed: 300, dur: 0.7 }, recover: 0.5 },
+      { telegraph: 0.4, action: { type: 'shockwave', n: 12, dmg: 14 }, recover: 0.6 },
+      { telegraph: 0.7, action: { type: 'puddle', n: 3, lava: true }, recover: 1 }] },
+    { hpBelow: 0.33, cycle: [
+      { telegraph: 0.5, action: { type: 'ring', n: 18, dmg: 15 }, recover: 0.7 },
+      { telegraph: 0.5, action: { type: 'teleport', summon: { kind: 'ghost', n: 1 } }, recover: 0.4 },
+      { telegraph: 0.7, action: { type: 'slam', r: 46, dmg: 20 }, recover: 0.5 },
+      { telegraph: 0.5, action: { type: 'charge', speed: 320, dur: 0.6 }, recover: 0.4 },
+      { telegraph: 0.6, action: { type: 'fan', n: 9, spread: 1.4, dmg: 15 }, recover: 1 }] },
   ] },
 };
 

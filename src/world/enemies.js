@@ -14,13 +14,15 @@ export const enemiesMethods = {
     type = type || this.enemyTypeAt(x, y);
     const def = ENEMIES[type];
     const lvBoost = 1 + 0.06 * Math.max(0, this.state.lv - 1);
-    const tex = this.textures.exists(type) ? type : 'slime';
+    // def.tex(VARCO 리디자인 시트)가 있으면 우선, 없으면 타입 키 → slime
+    const tex = def.tex && this.textures.exists(def.tex) ? def.tex : this.textures.exists(type) ? type : 'slime';
     const e = this.enemies.create(x, y, tex);
     e.def = def; e.type = type;
     e.hp = e.maxHp = Math.round(def.hp * (this.M.world ? 1 : lvBoost));
     e.slow = 0; e.poison = 0; e.shot = Phaser.Math.FloatBetween(1, 2.5); e.hitT = 0;
     e.body.setSize(Math.min(e.width - 4, def.mini ? 18 : 10), Math.min(e.height - 6, def.mini ? 16 : 9)).setOffset(e.width / 2 - Math.min(e.width - 4, def.mini ? 18 : 10) / 2, e.height - Math.min(e.height - 6, def.mini ? 16 : 9) - 2);
-    e.baseScale = 1;
+    e.baseScale = tex === def.tex ? (def.texScale || 1) : 1;
+    if (tex === def.tex && this.bossAnims(tex)) e.play(tex + '_move');
     if (elite) {
       e.elite = true; e.baseScale = 1.5; e.setScale(1.5);
       e.hp = e.maxHp = e.maxHp * 3.5;

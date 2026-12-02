@@ -221,6 +221,8 @@ export function installExtras(World) {
     for (const e of this.enemies.getChildren()) if (e.active) marks.push([e.x / TILE, e.y / TILE, e.isBoss || e.def.mini ? '#ff3b3b' : '#ff8a8a', e.isBoss || e.def.mini ? 3 : 2]);
     for (const o of this.objects.getChildren()) {
       if (o.kind === 'link') marks.push([o.x / TILE, o.y / TILE, o.locked ? '#7f8c8d' : '#c39bd3', 3]);
+      else if (o.kind === 'merchant' || (o.kind === 'npc' && o.npc === 's') || (o.kind === 'door' && (o.door.talk === 'merchant' || o.door.talk === 's'))) marks.push([o.x / TILE, o.y / TILE, '#e8a33d', 3]); // 상점·대장간
+      else if (o.kind === 'bed' || (o.kind === 'door' && o.door.rest)) marks.push([o.x / TILE, o.y / TILE, '#9fa8ff', 3]); // 휴식처
       else if (o.kind === 'npc') marks.push([o.x / TILE, o.y / TILE, '#f7dc6f', 3]);
       else if (o.kind === 'chest') marks.push([o.x / TILE, o.y / TILE, '#f1c40f', 2]);
       else if (o.kind === 'cage') marks.push([o.x / TILE, o.y / TILE, '#5dade2', 3]);

@@ -34,7 +34,7 @@ const legacy = ({ floor, path, wall, hazard, house, alt, altChance = 0.12, altSt
 export const THEMES = {
   town:      conv('tiles_town', { cluster: [[1, 0.93, 2]] }), // 변형 바닥은 밝아 보여서 드물게·한 종류만
   forest:    conv('tiles_forest'),
-  volcano:   conv('tiles_volcano', { cluster: [[1, 0.8, 2], [2, 0.93, 3]] }), // 변형B가 밝아서 드물게
+  volcano:   conv('tiles_volcano', { cluster: [[1, 0.8, 2], [2, 0.93, 3]], wallMix: 0.45 }), // 변형B가 밝아서 드물게 / 벽 윗면 줄무늬 완화
   cathedral: conv('tiles_cathedral', { cluster: [[1, 0.8, 2], [2, 0.92, 3]] }), // 이끼 바닥(2)은 밝아서 드물게
   cave:   legacy({ floor: 4, path: 4, wall: 5, hazard: 3, house: 5, alt: 14, altChance: 0.02, altStar: 4 }),
   mine:   legacy({ floor: 7, path: 7, wall: 8, hazard: 6, house: 8, alt: 15 }),

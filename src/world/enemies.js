@@ -38,7 +38,7 @@ export const enemiesMethods = {
     const M = this.M;
     const extra = (M.spawns || []).map((q) => ({ ...q, x: q.x * TILE + TILE / 2, y: q.y * TILE + TILE / 2 }));
     this.spawnPts = normalizePoints([...this.spawnPts, ...extra]);
-    this.spawner = createSpawner(this.spawnPts, { mapCap: M.cap, elite: M.elite || 0.08, walkable: (x, y) => { const t = this.layer?.getTileAtWorldXY(x, y); return !t || !t.collides; } });
+    this.spawner = createSpawner(this.spawnPts, { mapCap: M.cap, elite: M.elite || 0.08, walkable: (x, y) => { const t = this.layer?.getTileAtWorldXY(x, y); return t && !t.collides; } });
     if (!M.enemies && !M.world) return;
     const near = (p) => !M.world || Phaser.Math.Distance.Between(p.x, p.y, sx, sy) < 520;
     for (const o of this.spawner.initial(near)) this.spawnAt(o, false);

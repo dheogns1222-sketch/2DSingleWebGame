@@ -1,4 +1,5 @@
 // World 씬 믹스인: maploader
+import { resolveStart } from './startpos.js';
 import Phaser from 'phaser';
 import { TILE, MAPS, THEMES, BOSSES } from '../data.js';
 import { sfx } from '../audio.js';
@@ -30,6 +31,7 @@ export const maploaderMethods = {
   clearMap() {
     if (this.colliders) { this.colliders.forEach((c) => c.destroy()); this.colliders = null; }
     if (this.layer) { this.layer.destroy(); this.map.destroy(); this.layer = null; }
+    for (const t of this.traps?.getChildren() || []) t.area && t.area.destroy(); // clear 전에 영역부터 파괴
     for (const g of ['solids', 'objects', 'enemies', 'bullets', 'ebullets', 'drops', 'zones', 'traps', 'npcs']) if (this[g]) this[g].clear(true, true);
     if (this.player) { this.player.destroy(); this.player = null; this.pshadow.destroy(); }
     if (this.dark) { this.dark.destroy(); this.dark = null; }
@@ -39,7 +41,6 @@ export const maploaderMethods = {
     for (const em of this.ambients || []) em.destroy();
     this.ambients = [];
     this.clearDecor();
-    for (const t of this.traps?.getChildren() || []) t.area && t.area.destroy();
   },
 
   enterMap(id, at) {
@@ -79,19 +80,19 @@ export const maploaderMethods = {
     this.spawnPts = [];
     this.puzzleParts = [];
     this.gates = [];
-    let start = null;
     const signIdx = { n: 0 };
     grid.forEach((row, y) =>
       [...row].forEach((ch, x) => {
         if (!OBJ.has(ch)) return;
         const cx = x * TILE + 8, cy = y * TILE + 8;
-        if (ch === at && !start) start = { x: cx, y: cy, ch };
         this.placeObject(ch, cx, cy, x, y, signIdx);
       }),
     );
     this.placeBuildings(th); // 마을 건물·이름표
     this.placeMinis();
-    if (!start) start = { x: 64, y: 64, ch: 'P' };
+    // at 불일치(벽 안 시작 방지): 'P' → 링크 문자 → 첫 걸을 수 있는 칸 순으로 폴백
+    const rs = resolveStart(grid, at, M.links) || { tx: 4, ty: 4, ch: 'P' };
+    const start = { x: rs.tx * TILE + 8, y: rs.ty * TILE + 8, ch: rs.ch };
     // 출구로 들어왔으면 한 칸 안쪽에 세운다
     let sx = start.x, sy = start.y;
     if (start.ch !== 'P') {

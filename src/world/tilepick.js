@@ -22,7 +22,8 @@ export function makeTileOf(grid, th, id) {
       if (ch !== '#') return th.house;
       if (th.wallTop === th.wall) return th.wall;
       // 벽 덩어리 안쪽은 윗면 하나로, 바닥과 맞닿는 앞면 줄만 아주 드물게 변형
-      if (isWall(grid[y + 1]?.[x] ?? '#')) return th.wallTop;
+      // wallMix: 윗면 줄무늬가 큰 덩어리에서 가로줄로 보이므로 저주파 노이즈로 wallVar와 섞는다
+      if (isWall(grid[y + 1]?.[x] ?? '#')) return th.wallMix && noise(seed, x, y, 3, 5) > th.wallMix ? th.wallVar : th.wallTop;
       return th.wallVar != null && r < 0.05 ? th.wallVar : th.wall;
     }
     if (ch === '~') return th.hazA;

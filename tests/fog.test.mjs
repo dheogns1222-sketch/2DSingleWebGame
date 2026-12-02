@@ -17,3 +17,7 @@ test('encode/decode 왕복, 깨진 값은 빈 안개', () => {
   assert.ok(!fogHas(fogDecode('###', 13, 7), 6, 3));
   assert.ok(!fogHas(fogDecode(fogEncode(f), 50, 50), 6, 3));
 });
+test('52x36 맵에 길이가 다른 base64 → 전부 미탐색, 예외 없음', () => {
+  const g = fogDecode(fogEncode(fogNew(13, 7)), 52, 36);
+  assert.ok(g.bits.every((b) => !b));
+});

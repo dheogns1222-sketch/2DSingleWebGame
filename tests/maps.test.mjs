@@ -47,3 +47,13 @@ test('spawns·minis: 걷는 칸 위, 적 id 유효', () => {
     for (const t of M.enemies || []) assert.ok(ENEMIES[t], `${id} 적 ${t}`);
   }
 });
+
+test('모든 맵: at 없이도 걸을 수 있는 시작 칸이 정해진다', async () => {
+  const { resolveStart } = await import('../src/world/startpos.js');
+  const { pad } = await import('../src/world/constants.js');
+  for (const [id, M] of Object.entries(MAPS)) {
+    const g = pad(M.grid), r = resolveStart(g, undefined, M.links);
+    assert.ok(r, id);
+    assert.ok(!'#hU~|'.includes(g[r.ty][r.tx]), `${id} 시작 칸이 벽/위험: ${g[r.ty][r.tx]}`);
+  }
+});

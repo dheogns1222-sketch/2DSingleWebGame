@@ -133,7 +133,7 @@ export class World extends Phaser.Scene {
     if (free >= 0) s.slots[free] = id;
     if (why) {
       this.ui.toast(`✦ 새 마법 습득: ${SKILLS[id].name} (${why}) — K에서 슬롯 지정`, SKILLS[id].color);
-      if (this.player) this.fx.spawn('levelUp', this.player.x, this.player.y + 8, { palette: ['#1b2631', SKILLS[id].color, '#ffffff'] });
+      if (this.player) this.fx.spawn('levelUp', this.player.x, this.player.y + 8, { follow: this.player, palette: ['#1b2631', SKILLS[id].color, '#ffffff'] });
     }
   }
 
@@ -792,8 +792,11 @@ export class World extends Phaser.Scene {
 
   floatText(x, y, text, color = '#ffffff') {
     if (!this.settings.dmgNumbers) return;
-    const t = this.add.text(x, y - 8, text, { fontFamily: 'monospace', fontSize: '8px', color, stroke: '#000', strokeThickness: 2, resolution: 3 }).setOrigin(0.5).setDepth(950);
-    this.tweens.add({ targets: t, y: y - 22, alpha: 0, duration: 600, onComplete: () => t.destroy() });
+    // 같은 자리에 겹치지 않게 좌우로 흩뿌리고, 떠오르며 바깥쪽으로 조금 더 벌어짐
+    this._ftSide = (this._ftSide || 1) * -1;
+    const dx = this._ftSide * Phaser.Math.Between(2, 7);
+    const t = this.add.text(x + dx, y - 8, text, { fontFamily: 'monospace', fontSize: '8px', color, stroke: '#000', strokeThickness: 2, resolution: 3, letterSpacing: 1 }).setOrigin(0.5).setDepth(950);
+    this.tweens.add({ targets: t, x: x + dx * 1.3, y: y - 22, alpha: 0, duration: 600, onComplete: () => t.destroy() });
   }
 
   // ================= 적 =================
@@ -925,7 +928,7 @@ export class World extends Phaser.Scene {
     const ups = gainExp(this.state, n);
     if (ups) {
       sfx('level');
-      this.fx.spawn('levelUp', this.player.x, this.player.y + 8);
+      this.fx.spawn('levelUp', this.player.x, this.player.y + 8, { follow: this.player });
       this.ui.toast(`레벨 업! Lv.${this.state.lv}`, '#2ad4c0');
       this.syncLevelSkills(true);
       const si = SLOT_LEVELS.indexOf(this.state.lv);

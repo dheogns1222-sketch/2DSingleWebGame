@@ -85,10 +85,13 @@ export class UI {
     const st = stats(s);
     $('#hp-fill').style.width = `${(100 * s.hp) / st.hp}%`;
     $('#mp-fill').style.width = `${(100 * s.mp) / st.mp}%`;
+    $('#lowhp').classList.toggle('on', s.hp > 0 && s.hp / st.hp <= 0.25);
     $('#hp-txt').textContent = `${Math.ceil(s.hp)} / ${st.hp}`;
     $('#mp-txt').textContent = `${Math.floor(s.mp)} / ${st.mp}`;
     $('#lv').textContent = `Lv.${s.lv}`;
-    $('#exp-fill').style.width = `${(100 * s.exp) / expToNext(s.lv)}%`;
+    const expPct = (100 * s.exp) / expToNext(s.lv);
+    $('#expbar-fill').style.width = `${expPct}%`;
+    $('#expbar-txt').textContent = `EXP ${s.exp} / ${expToNext(s.lv)} (${expPct.toFixed(1)}%)`;
     $('#gold').textContent = `${s.gold} G`;
     const n = maxSlots(s);
     let html = '';

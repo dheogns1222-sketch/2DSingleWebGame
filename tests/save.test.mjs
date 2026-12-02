@@ -42,3 +42,8 @@ test('v2 부분 quests/story 병합', () => {
   assert.deepEqual(s.quests, { active: {}, done: [], rebuilt: false });
   assert.deepEqual(s.story, { stage: 2, memories: [], ending: null });
 });
+
+test('Phase 3: field 세이브 → 마을 시작점', () => {
+  const s = migrate({ ver: 2, map: 'field', at: 'T' });
+  assert.equal(s.map, 'town'); assert.equal(s.at, 'P');
+});

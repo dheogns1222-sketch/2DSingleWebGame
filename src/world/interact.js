@@ -81,12 +81,12 @@ export const interactMethods = {
     const pool = (this.M.enemies || ['slime']).map((e) => ENEMIES[e].drop[0]).concat(['herb', 'water', 'glowshroom']);
     const n = Phaser.Math.Between(2, 3);
     for (let i = 0; i < n; i++) this.dropItem(o.x, o.y + 6, Phaser.Utils.Array.GetRandom(pool));
-    const gold = Phaser.Math.Between(15, 40) * (1 + ['field', 'd1', 'd2', 'd3'].indexOf(this.mapId));
+    const gold = Phaser.Math.Between(15, 40) * ({ forest: 1, d1: 2, volcano: 2, d2: 3, cathedral: 3, d3: 4 }[this.mapId] || 1);
     this.dropItem(o.x, o.y + 6, 'gold', gold);
     if (this.M.potionChest !== false && Math.random() < 0.5) this.dropItem(o.x, o.y + 6, 'hp_potion');
     this.fx.spawn('collect', o.x, o.y, { palette: ['#7d6608', '#f1c40f', '#ffffff'] });
     this.ui.toast('보물상자를 열었다!', '#f1c40f', 'loot');
-    if (o.key === 'chest_field_11_60') this.grantSkill('rune_circle', '옛 연금술사의 보물');
+    if (o.key === 'chest_forest_32_7') this.grantSkill('rune_circle', '옛 연금술사의 보물');
     sfx('level');
     this.saveNow(true);
   },
@@ -147,7 +147,7 @@ export const interactMethods = {
         o.destroy();
         this.solvePuzzle();
       } else this.ui.dialog('뭉치', ['펄펄 끓는 바위야. 맨손으론 무리.', '근처에 뭔가 적혀 있던데... 차가운 재료들을 섞어 보자.']);
-    } else if (o.kind === 'gate') this.ui.toast(this.mapId === 'd1' ? '꽃 세 송이에 순서대로 불을 밝혀야 열린다.' : '네 개의 빛 결정이 깨어나야 열린다.', '#d2b4de');
+    } else if (o.kind === 'gate') this.ui.toast(this.mapId === 'town' ? '검은 증류소로 가는 봉인문. 아직은 열리지 않는다.' : this.mapId === 'd1' ? '꽃 세 송이에 순서대로 불을 밝혀야 열린다.' : '네 개의 빛 결정이 깨어나야 열린다.', '#d2b4de');
   },
 
   puzzle(o) {

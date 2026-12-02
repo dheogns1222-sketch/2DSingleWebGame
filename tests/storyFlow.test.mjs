@@ -49,12 +49,12 @@ test('d1 진입: m2 숨은 단계 대사 + s6 트리거 의뢰, 트리거는 1�
 
 test('단서: after 조건 + 조합 reveal 배너', () => {
   const s = newState();
-  assert.deepEqual(cluesFor(s, { type: 'read', target: 'field:0' }, CLUES), ['forest_stone']);
+  assert.deepEqual(cluesFor(s, { type: 'read', target: 'forest:0' }, CLUES), ['forest_stone']);
   s.quests.done.push('m2');
   s.clues.push('forest_stone'); s.flags.combo_0 = 1;
-  assert.deepEqual(cluesFor(s, { type: 'read', target: 'field:0' }, CLUES), ['lava_map']);
+  assert.deepEqual(cluesFor(s, { type: 'read', target: 'forest:0' }, CLUES), ['lava_map']);
   s.clues.push('smith_journal');
-  const p = fire(s, { type: 'read', target: 'field:0' });
+  const p = fire(s, { type: 'read', target: 'forest:0' });
   assert.deepEqual(p.banners.map((b) => b[0]), ['단서 발견', '길이 드러났다', '단서 발견']);
 });
 

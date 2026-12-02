@@ -97,7 +97,7 @@ export class World extends Phaser.Scene {
     } else if (t.step === 'cauldron' && this.ui.mode === 'cauldron') {
       t.step = 'brew'; this.ui.tip('<b>들풀</b>과 <b>맑은 물</b>을 눌러 솥에 넣고 <b>연성!</b>');
     } else if (t.step === 'brew' && this.state.flags.firstBrew) {
-      t.step = 'fight'; this.ui.tip('남쪽 출구를 밟아 들판으로. 싸울 땐 <kbd>Ctrl</kbd>, 마법은 <kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><kbd>F</kbd>');
+      t.step = 'fight'; this.ui.tip('서문을 밟아 포자 숲으로. 싸울 땐 <kbd>Ctrl</kbd>, 마법은 <kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><kbd>F</kbd>');
       this.time.delayedCall(9000, () => { if (this.tut?.step === 'fight') { this.ui.tip(null); this.tut = null; } });
     } else if (t.step === 'fight' && this.mapId !== 'town') { this.ui.tip(null); this.tut = null; }
   }

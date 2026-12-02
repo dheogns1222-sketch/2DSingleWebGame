@@ -55,14 +55,14 @@ export const maploaderMethods = {
     // 변형 타일은 (맵 id 해시, x, y)로 결정 — 맵 크기·길이와 무관하게 늘 같은 무늬
     const seed = hashStr(id);
     const rnd = (x, y) => (Math.imul(seed ^ Math.imul(x + 1, 73856093) ^ Math.imul(y + 1, 19349663), 2654435761) >>> 0) / 4294967296;
-    const isWall = (c) => c === '#' || c === 'h';
+    const isWall = (c) => c === '#' || c === 'h' || c === 'U';
     const tileOf = (ch, x, y) => {
       const r = rnd(x, y);
-      if (ch === '#' || ch === 'h') {
-        const base = ch === 'h' ? th.house : th.wall;
+      if (ch === '#' || ch === 'h' || ch === 'U') { // U = 건물 앵커: 그림은 Task 5, 지금은 집벽 타일
+        const base = ch === '#' ? th.wall : th.house;
         // 자연스러운 경계: 아래 칸이 벽이 아니면 앞면(wall), 벽 덩어리 안쪽이면 윗면(wallTop)
         if (th.wallTop === th.wall) return base;
-        if (ch === 'h') return base;
+        if (ch !== '#') return base;
         if (isWall(grid[y + 1]?.[x] ?? '#')) return r < 0.2 && th.wallVar != null ? th.wallVar : th.wallTop;
         return th.wall;
       }
@@ -109,6 +109,7 @@ export const maploaderMethods = {
         this.placeObject(ch, cx, cy, x, y, signIdx);
       }),
     );
+    this.placeMinis();
     if (!start) start = { x: 64, y: 64, ch: 'P' };
     // 출구로 들어왔으면 한 칸 안쪽에 세운다
     let sx = start.x, sy = start.y;
@@ -198,8 +199,8 @@ export const maploaderMethods = {
       if (!s.flags['puzzle_' + id]) { const o = add('gate'); o.kind = 'gate'; this.gates.push(o); }
     } else if (link) {
       const locked = link.need && !s.flags[link.need];
-      // 마을↔들판 출구(F/T)는 VARCO 포탈(32px) — 없으면 기존 화살표 표시로 대체
-      const townGate = (ch === 'F' || ch === 'T');
+      // 마을↔지역 필드 출구(F/T/L/S)는 VARCO 포탈(32px) — 없으면 기존 화살표 표시로 대체. 던전 입구(1~3)는 소용돌이 포탈
+      const townGate = !'123'.includes(ch);
       const key = townGate ? (this.textures.exists('portal_town') ? 'portal_town' : 'exit') : locked ? 'portal_lock' : 'portal';
       const o = add(key, false, key === 'portal_town' ? cy : 1);
       o.kind = 'link'; o.link = link; o.locked = locked;

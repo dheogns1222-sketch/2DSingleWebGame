@@ -8,8 +8,9 @@
 //   quest.trigger = {type,target} 이 이벤트(예: 던전 첫 진입)가 오면 giver 대사와 함께 자동 의뢰
 //   quest.offer = 의뢰 수락 대사, quest.doneSay = 완료 대사
 //   reward      = { gold?, exp?, items?: {id: n}, skill?, hints?: [레시피 id] }
-// 좌표 메모: 마을 솥 [16,8]·장로 [6,9]·브론 [3,5]·피오나 [23,4]·어부 [30,14]·미아 [22,16]·레아 [13,17]·토르 [20,17]
-const POT = { map: 'town', tile: [16, 8] };
+// 좌표 메모(마을): 솥 [26,18]·장로 [11,10]·브론 [46,11]·피오나 [37,10]·어부 [38,30]·미아 [21,27]·서문 [0,18]·동문 [51,17]·남문 [26,35]
+// 지역 필드: 숲 d1 입구 [3,29]·호숫가 [57,13] / 화산 d2 입구 [75,10] / 성당 지구 d3 입구 [40,53]
+const POT = { map: 'town', tile: [26, 18] };
 
 export const QUESTS = {
   // ───────── 메인 ─────────
@@ -23,7 +24,7 @@ export const QUESTS = {
         say: ['뭉치', '드디어 말 거네. 난 뭉치.', '이름만 기억나. 나머진 하얘.', '들풀이랑 물, 나한테 넣어 봐.'] },
       { text: '체력 물약을 끓이자', goal: { type: 'brew', target: 'hp_potion' }, nav: POT,
         say: ['뭉치', '오, 된다! 맛은 별로지만.', '장로 할배한테 보여 줘. 놀랄걸.'] },
-      { text: '장로 오르반을 찾아가자', goal: { type: 'talk', target: 'e' }, nav: { map: 'town', tile: [6, 9] },
+      { text: '장로 오르반을 찾아가자', goal: { type: 'talk', target: 'e' }, nav: { map: 'town', tile: [11, 10] },
         say: ['장로 오르반', '……그 솥, 아직 남아 있었나.', '연금술은 이 마을에서 금지다.', '허나 숲이 썩어 가는 건 사실이지.', '숲 어딘가 비석이 있다. 거기까지만 봐라.'] },
     ],
   },
@@ -32,9 +33,9 @@ export const QUESTS = {
     desc: '숲이 숨을 못 쉰다. 뭉치도 그렇다.',
     reward: { exp: 60, gold: 50 },
     steps: [
-      { text: '남쪽 길로 들판에 나가자', goal: { type: 'enter', target: 'field' }, nav: { map: 'town', tile: [17, 20] } },
-      { text: '이끼 동굴로 들어가자', hidden: true, hint: '숲의 비석이 길을 안다던데. (들판 북쪽)',
-        goal: { type: 'enter', target: 'd1' }, nav: { map: 'field', tile: [12, 12] },
+      { text: '서문으로 나가 포자 숲에 가자', goal: { type: 'enter', target: 'forest' }, nav: { map: 'town', tile: [0, 18] } },
+      { text: '이끼 동굴로 들어가자', hidden: true, hint: '숲의 비석이 길을 안다던데. (숲 북서쪽 오솔길)',
+        goal: { type: 'enter', target: 'd1' }, nav: { map: 'forest', tile: [3, 29] },
         say: ['뭉치', '공기가 끈적해. 숨 참아.', '안에 있는 거, 원래 내 거야.', '다시 담아야 해. 그래야 숨이 돌아와.'] },
       { text: '갇힌 약초꾼을 구하자', goal: { type: 'rescue', target: 'd1' }, nav: { map: 'd1', tile: [2, 16] } },
       { text: '꽃 세 송이에 불을 밝히자', goal: { type: 'solve', target: 'd1' }, nav: { map: 'd1', find: 'puzzle' } },
@@ -48,10 +49,10 @@ export const QUESTS = {
     desc: '광산 불이 석 달째 꺼지지 않는다.',
     reward: { exp: 150, gold: 100 },
     steps: [
-      { text: '대장장이 브론을 찾아가자', goal: { type: 'talk', target: 's' }, nav: { map: 'town', tile: [3, 5] },
+      { text: '대장장이 브론을 찾아가자', goal: { type: 'talk', target: 's' }, nav: { map: 'town', tile: [46, 11] },
         say: ['대장장이 브론', '광산? 내 일지에 적어 뒀다.', '불이 번진 날부터 갱도가 막혔지.', '샛길은 레아가 안다. 약초 캐러 다녔거든.'] },
       { text: '잿불 광산으로 들어가자', hidden: true, hint: '레아가 광산 샛길을 안다고 했다. (마을)',
-        goal: { type: 'enter', target: 'd2' }, nav: { map: 'field', tile: [104, 40] },
+        goal: { type: 'enter', target: 'd2' }, nav: { map: 'volcano', tile: [75, 10] },
         say: ['뭉치', '뜨거워. 근데 낯설지가 않아.', '여기 있는 놈도 내 안에 있던 거야.'] },
       { text: '갇힌 광부를 구하자', goal: { type: 'rescue', target: 'd2' }, nav: { map: 'd2', tile: [22, 14] } },
       { text: '달궈진 바위를 얼려 깨자', goal: { type: 'solve', target: 'd2' }, nav: { map: 'd2', find: 'rock' } },
@@ -65,8 +66,8 @@ export const QUESTS = {
     desc: '성당 종은 백 년째 울리지 않는다.',
     reward: { exp: 300 },
     steps: [
-      { text: '그림자 성당으로 들어가자', hidden: true, hint: '토르의 기억, 그리고 종지기의 쪽지. (들판 남동쪽)',
-        goal: { type: 'enter', target: 'd3' }, nav: { map: 'field', tile: [30, 66] },
+      { text: '그림자 성당으로 들어가자', hidden: true, hint: '토르의 기억, 그리고 종지기의 쪽지. (성당 지구 서쪽)',
+        goal: { type: 'enter', target: 'd3' }, nav: { map: 'cathedral', tile: [40, 53] },
         say: ['뭉치', '여긴 들어오기 싫어.', '……그래도 가. 내가 같이 있잖아.'] },
       { text: '수도사 엘린을 구하자', goal: { type: 'rescue', target: 'd3' }, nav: { map: 'd3', tile: [10, 10] } },
       { text: '빛 결정 넷을 깨우자', goal: { type: 'solve', target: 'd3' }, nav: { map: 'd3', find: 'puzzle' } },
@@ -75,7 +76,7 @@ export const QUESTS = {
   },
 
   // ───────── 서브 ─────────
-  // 노출: 마을(s5·s1·s3) → 들판(s2·s4·s5 채집) → 이끼 동굴(s6·s1) → 잿불 광산(s7·s8·s1) → 그림자 성당(s9·s10·s1)
+  // 노출: 마을(s5·s1·s3) → 지역 필드(s2 숲 낚시·s4 현상수배·s5 숲 채집) → 이끼 동굴(s6·s1) → 잿불 광산(s7·s8·s1) → 그림자 성당(s9·s10·s1)
   s1: {
     id: 's1', kind: 'sub', title: '장로의 부탁', recLv: [1, 12], giver: 'e', after: 'm1',
     desc: '돌아오지 못한 이웃 셋.',
@@ -86,7 +87,7 @@ export const QUESTS = {
       { text: '약초꾼 레아 구출 (이끼 동굴)', goal: { type: 'rescue', target: 'd1' }, nav: { map: 'd1', tile: [2, 16] } },
       { text: '광부 토르 구출 (잿불 광산)', goal: { type: 'rescue', target: 'd2' }, nav: { map: 'd2', tile: [22, 14] } },
       { text: '수도사 엘린 구출 (그림자 성당)', goal: { type: 'rescue', target: 'd3' }, nav: { map: 'd3', tile: [10, 10] } },
-      { text: '장로에게 알리자', goal: { type: 'talk', target: 'e' }, nav: { map: 'town', tile: [6, 9] } },
+      { text: '장로에게 알리자', goal: { type: 'talk', target: 'e' }, nav: { map: 'town', tile: [11, 10] } },
     ],
   },
   s2: {
@@ -96,8 +97,8 @@ export const QUESTS = {
     doneSay: ['어부 할아범', '허, 제법 낚는구먼.', '붕어에 풀하고 물. 그게 다야.'],
     reward: { gold: 40, hints: ['fish_soup', 'fish_soup', 'fish_soup'] },
     steps: [
-      { text: '붕어를 낚자', goal: { type: 'collect', target: 'fish_carp', count: 3 }, nav: { map: 'field', tile: [66, 12] } },
-      { text: '어부에게 보여 주자', goal: { type: 'talk', target: 'f' }, nav: { map: 'town', tile: [30, 14] } },
+      { text: '붕어를 낚자', goal: { type: 'collect', target: 'fish_carp', count: 3 }, nav: { map: 'forest', tile: [57, 13] } },
+      { text: '어부에게 보여 주자', goal: { type: 'talk', target: 'f' }, nav: { map: 'town', tile: [38, 30] } },
     ],
   },
   s3: {
@@ -110,21 +111,21 @@ export const QUESTS = {
       { text: '마력 물약 끓이기', goal: { type: 'brew', target: 'mp_potion' }, nav: POT },
       { text: '고급 체력 물약 끓이기', goal: { type: 'brew', target: 'hp_potion2' }, nav: POT },
       { text: '분노 물약 끓이기', goal: { type: 'brew', target: 'rage_potion' }, nav: POT },
-      { text: '피오나에게 건네자', goal: { type: 'talk', target: 'merchant' }, nav: { map: 'town', tile: [23, 4] } },
+      { text: '피오나에게 건네자', goal: { type: 'talk', target: 'merchant' }, nav: { map: 'town', tile: [37, 10] } },
     ],
   },
   s4: {
     id: 's4', kind: 'sub', title: '현상수배', recLv: [4, 10], giver: 'town:0',
     desc: '게시판에 붙은 누런 종이 넉 장.',
-    offer: ['마을 게시판', '"현상수배: 들판의 큰 놈 넷."', '"잡으면 장로에게. 보상 두둑."'],
+    offer: ['마을 게시판', '"현상수배: 숲·화산·성당 지구의 큰 놈 넷."', '"잡으면 장로에게. 보상 두둑."'],
     doneSay: ['장로 오르반', '넷 다? 혼자서?', '……게시판 종이는 내가 떼마.'],
     reward: { gold: 300, exp: 120 },
     steps: [
-      { text: '흉터 늑대왕 처치', goal: { type: 'kill', target: 'alpha_wolf' }, nav: { map: 'field', tile: [30, 18] } },
-      { text: '저주받은 갑옷 처치', goal: { type: 'kill', target: 'knight' }, nav: { map: 'field', tile: [24, 44] } },
-      { text: '미믹 처치', goal: { type: 'kill', target: 'mimic' }, nav: { map: 'field', tile: [66, 66] } },
-      { text: '킹 슬라임 처치', goal: { type: 'kill', target: 'king_slime' }, nav: { map: 'field', tile: [98, 66] } },
-      { text: '장로에게 보고하자', goal: { type: 'talk', target: 'e' }, nav: { map: 'town', tile: [6, 9] } },
+      { text: '흉터 늑대왕 처치', goal: { type: 'kill', target: 'alpha_wolf' }, nav: { map: 'forest', tile: [21, 47] } },
+      { text: '저주받은 갑옷 처치', goal: { type: 'kill', target: 'knight' }, nav: { map: 'cathedral', tile: [58, 30] } },
+      { text: '미믹 처치', goal: { type: 'kill', target: 'mimic' }, nav: { map: 'volcano', tile: [55, 9] } },
+      { text: '킹 슬라임 처치', goal: { type: 'kill', target: 'king_slime' }, nav: { map: 'forest', tile: [60, 47] } },
+      { text: '장로에게 보고하자', goal: { type: 'talk', target: 'e' }, nav: { map: 'town', tile: [11, 10] } },
     ],
   },
   s5: {
@@ -134,8 +135,8 @@ export const QUESTS = {
     doneSay: ['꼬마 미아', '예쁘다! 하나는 언니 거.', '솥한테도 하나 줄까?'],
     reward: { gold: 20, items: { hp_potion: 2 } },
     steps: [
-      { text: '들풀 모으기', goal: { type: 'collect', target: 'herb', count: 5 }, nav: { map: 'field', find: 'gather' } },
-      { text: '미아에게 건네자', goal: { type: 'talk', target: 'g' }, nav: { map: 'town', tile: [22, 16] } },
+      { text: '들풀 모으기', goal: { type: 'collect', target: 'herb', count: 5 }, nav: { map: 'forest', find: 'gather' } },
+      { text: '미아에게 건네자', goal: { type: 'talk', target: 'g' }, nav: { map: 'town', tile: [21, 27] } },
     ],
   },
   s6: {
@@ -166,7 +167,7 @@ export const QUESTS = {
     reward: { gold: 80, items: { shell_robe: 1 } },
     steps: [
       { text: '단단한 껍질 모으기', goal: { type: 'collect', target: 'hard_shell', count: 5 }, nav: { map: 'd2', tile: [16, 4] } },
-      { text: '브론에게 가져가자', goal: { type: 'talk', target: 's' }, nav: { map: 'town', tile: [3, 5] } },
+      { text: '브론에게 가져가자', goal: { type: 'talk', target: 's' }, nav: { map: 'town', tile: [46, 11] } },
     ],
   },
   s9: {
@@ -187,7 +188,7 @@ export const QUESTS = {
     reward: { gold: 120, items: { ghost_ring: 1 } },
     steps: [
       { text: '유령 정수 모으기', goal: { type: 'collect', target: 'ghost_ess', count: 3 }, nav: { map: 'd3', tile: [22, 9] } },
-      { text: '피오나에게 건네자', goal: { type: 'talk', target: 'merchant' }, nav: { map: 'town', tile: [23, 4] } },
+      { text: '피오나에게 건네자', goal: { type: 'talk', target: 'merchant' }, nav: { map: 'town', tile: [37, 10] } },
     ],
   },
 };

@@ -26,5 +26,5 @@ export default {
   ],
   signs: [['이끼 낀 비석', '"꽃에 불을 밝혀라. 문이 열린다."', '"붉은 꽃, 다음은 푸른 꽃, 마지막은 노란 꽃."']],
   puzzle: { type: 'flowers', order: [0, 2, 1] }, // X 왼→오 = 붉은, 노란, 푸른
-  links: { F: { to: 'field', at: '1' } },
+  links: { F: { to: 'forest', at: '1' } },
 };

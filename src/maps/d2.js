@@ -21,5 +21,5 @@ export default {
   ],
   signs: [['광부의 경고문', '"달군 바위다. 곡괭이로 치지 마라."', '"얼려서 쪼개라. 서리 물약 한 병이면 된다."']],
   puzzle: { type: 'rock' },
-  links: { F: { to: 'field', at: '2' } },
+  links: { F: { to: 'volcano', at: '2' } },
 };

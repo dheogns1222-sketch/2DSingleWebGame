@@ -25,7 +25,7 @@ export const ITEMS = {
   lava_heart:  { name: '용암 심장', kind: 'mat', price: 80, color: '#ff5733', desc: '아직도 뜨겁게 뛴다.' },
   shadow_gem:  { name: '그림자 결정', kind: 'mat', price: 100, color: '#5b2c6f', desc: '빛을 빨아들이는 보석.' },
   sludge:      { name: '수상한 찌꺼기', kind: 'mat', price: 1, color: '#6e6e5a', desc: '실패작. 뭉치가 싫어한다.' },
-  fish_carp:   { name: '붕어', kind: 'mat', price: 8, color: '#f39c12', desc: '들판 물가 어디서나 잡힌다.' },
+  fish_carp:   { name: '붕어', kind: 'mat', price: 8, color: '#f39c12', desc: '물가 어디서나 잡힌다.' },
   fish_silver: { name: '은빛 송어', kind: 'mat', price: 25, color: '#d5dbdb', desc: '맑은 호수에서만 가끔 문다.' },
   fish_gold:   { name: '황금 잉어', kind: 'mat', price: 120, color: '#f1c40f', desc: '전설의 물고기. 호수의 축복.' },
   rod:         { name: '낚싯대', kind: 'key', price: 0, color: '#a0785a', desc: '물가에서 Space로 낚시.' },
@@ -192,7 +192,7 @@ export const MERCHANT_LINES = [
 // 상인 대화로 얻는 힌트(레시피 id) — 대화 순서대로. 시작부터 아는 체력 물약은 제외
 export const MERCHANT_HINTS = ['mp_potion', 'hp_potion2', 'wing_charm', 'rage_potion'];
 // 표지판 힌트: [맵, 표지판 번호] → 레시피
-export const SIGN_HINTS = { 'field:1': 'frost_potion', 'field:4': 'light_potion', 'd2:0': 'frost_potion', 'd3:0': 'light_potion' };
+export const SIGN_HINTS = { 'forest:2': 'frost_potion', 'cathedral:0': 'light_potion', 'd2:0': 'frost_potion', 'd3:0': 'light_potion' };
 // 보스 마법서가 알려주는 레시피
 export const BOSS_HINTS = { boss1: ['moss_robe', 'spore_staff', 'mp_potion'], boss2: ['ember_staff', 'shell_robe', 'lava_charm'], boss3: ['ghost_ring', 'hp_potion2'] };
 // 퍼즐 보상 힌트

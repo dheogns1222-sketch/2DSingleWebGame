@@ -215,8 +215,8 @@ export const bossMethods = {
     s.gold += 50 + 50 * Number(id.slice(-1));
     const sk = SKILLS[def.skill];
     const lines = [`${def.name}을(를) 정화했다!`, `마법서 페이지를 되찾았다: 「${sk.name}」 — ${sk.desc}`, `${ITEMS[def.drop].name}을(를) 얻었다. 마법서 여백에 새 조합 힌트가 적혀 있다. (U 도감)`];
-    if (id === 'boss1') lines.push('들판 동쪽 잿불 광산의 봉인이 풀렸다.');
-    if (id === 'boss2') lines.push('들판 남쪽 그림자 성당의 봉인이 풀렸다.');
+    if (id === 'boss1') lines.push('마을 동문, 잿불 화산 가는 봉인이 풀렸다.');
+    if (id === 'boss2') lines.push('마을 남문, 그림자 성당 지구 가는 봉인이 풀렸다.');
     // 처치 대사 → 퀘스트 연출(step.scene 등) → 마무리. Task 7: 기억 컷·엔딩 선택은 이 큐에 끼운다
     this.story([{ say: ['뭉치', ...lines] }]);
     this.questEvent({ type: 'killBoss', target: id });

@@ -163,15 +163,15 @@ test('시뮬레이션: M1 → M4 끝까지, 길 밖 단서로 숨은 단계가 �
   startQuest(s, 'm1', QUESTS);
   const at = (q, i) => assert.equal(s.quests.active[q]?.step, i, `${q} step ${i}`);
   fire('talk', 'cauldron'); fire('brew', 'hp_potion'); fire('talk', 'e');
-  at('m2', 0); fire('enter', 'field');
-  at('m2', 1); hiddenUntil(s, DATA, () => fire('read', 'field:0'));
+  at('m2', 0); fire('enter', 'forest');
+  at('m2', 1); hiddenUntil(s, DATA, () => fire('read', 'forest:0'));
   fire('enter', 'd1'); fire('rescue', 'd1'); fire('solve', 'd1'); fire('killBoss', 'boss1'); fire('talk', 'cauldron');
   assert.ok(s.quests.done.includes('m2'));
   at('m3', 0); fire('talk', 's');
   at('m3', 1); hiddenUntil(s, DATA, () => fire('talk', 'rd1'));
   assert.ok(s.clues.includes('mine_route'));
   fire('enter', 'd2'); fire('rescue', 'd2'); fire('solve', 'd2'); fire('killBoss', 'boss2'); fire('talk', 'cauldron');
-  at('m4', 0); hiddenUntil(s, DATA, () => { fire('talk', 'rd2'); assert.equal(navTarget(s, DATA), null); fire('read', 'field:4'); });
+  at('m4', 0); hiddenUntil(s, DATA, () => { fire('talk', 'rd2'); assert.equal(navTarget(s, DATA), null); fire('read', 'cathedral:0'); });
   assert.ok(s.clues.includes('cathedral_way'));
   fire('enter', 'd3'); fire('rescue', 'd3'); fire('solve', 'd3'); fire('killBoss', 'boss3');
   assert.deepEqual(['m1', 'm2', 'm3', 'm4'].filter((q) => s.quests.done.includes(q)), ['m1', 'm2', 'm3', 'm4']);
@@ -183,7 +183,7 @@ test('지도 단서는 레아 대신 숲의 비석으로도 (m2 이후)', () => 
   for (const q of ['m1', 'm2']) s.quests.done.push(q);
   startQuest(s, 'm3', QUESTS);
   fire('talk', 's');
-  hiddenUntil(s, DATA, () => fire('read', 'field:0'));
+  hiddenUntil(s, DATA, () => fire('read', 'forest:0'));
 });
 
 test('m3 중 토르와 말해도 증언은 m3 뒤에만', () => {

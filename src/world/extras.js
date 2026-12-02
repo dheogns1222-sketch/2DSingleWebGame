@@ -3,7 +3,6 @@ import Phaser from 'phaser';
 import { TILE, ITEMS, ENEMIES, MAPS, SMITH_SHOP } from '../data.js';
 import { addItem } from '../state.js';
 import { NPC_LINES, RESCUED_LINES } from '../story/lines.js';
-import { regionAt, REGION_NAMES, REGION_ENEMIES, MINI_AT } from '../worldgen.js';
 import { sfx } from '../audio.js';
 
 const NPCS = {
@@ -20,10 +19,12 @@ const RESCUE = {
 };
 const AMBIENT = {
   town: { tex: 'amb_petal', tint: 0xffc0cb, qty: 0.25, gravityY: 6, speedX: [8, 18] },
-  field: { tex: 'amb_leaf', tint: 0xffffff, qty: 0.35, gravityY: 8, speedX: [10, 24], extra: { tex: 'amb_firefly', tint: 0xfff3a0, qty: 0.2 } },
+  forest: { tex: 'amb_leaf', tint: 0xffffff, qty: 0.35, gravityY: 8, speedX: [10, 24], extra: { tex: 'amb_firefly', tint: 0xfff3a0, qty: 0.2 } },
   cave: { tex: 'amb_firefly', tint: 0x9be37a, qty: 0.3, gravityY: -4, speedX: [-6, 6] },
   mine: { tex: 'amb_ember', tint: 0xffa040, qty: 0.5, gravityY: -18, speedX: [-8, 8] },
   church: { tex: 'amb_firefly', tint: 0xb0a8d0, qty: 0.25, gravityY: -2, speedX: [-4, 4] },
+  volcano: { tex: 'amb_ember', tint: 0xff8c40, qty: 0.45, gravityY: -16, speedX: [-6, 10] },
+  cathedral: { tex: 'amb_firefly', tint: 0xb0a8d0, qty: 0.2, gravityY: -2, speedX: [-4, 4] },
 };
 
 export function installExtras(World) {
@@ -66,19 +67,29 @@ export function installExtras(World) {
     if (ch === 'p') { solid('ruin_pillar'); return true; }
     if (ch === 'm') { const o = this.add.image(cx, cy, 'blue_shrooms').setDepth(2); this.objects.add(o); this.tweens.add({ targets: o, alpha: 0.7, yoyo: true, repeat: -1, duration: 900 }); return true; }
     if (ch === 'c') { const o = solid('campfire'); this.tweens.add({ targets: o, scaleY: 1.08, yoyo: true, repeat: -1, duration: 180 }); return true; }
-    if (ch === 'b' && this.M.world) { const o = solid(regionAt(tx, ty) === 'forest' || Math.random() < 0.4 ? 'big_tree' : 'deco_field', cy + 8); o.body.setSize(10, 8).setOffset(o.width / 2 - 5, o.height - 10); return true; }
-    if (ch === 'Q') {
-      const type = MINI_AT[tx + ',' + ty];
-      if (type && !s.flags[`mini_${tx}_${ty}`]) { const e = this.spawnEnemy(cx, cy, type); if (e) { e.mini = `mini_${tx}_${ty}`; e.home = { x: cx, y: cy }; } }
+    if (ch === 'b' && this.M.world) { // 지역 장식: 숲=나무, 화산=광산 잔해, 성당 지구=묘비·잔해 (Task 5가 지역 소품으로 교체)
+      const th = this.M.theme;
+      const key = th === 'forest' ? (Math.random() < 0.75 ? 'big_tree' : 'deco_field') : th === 'volcano' ? 'deco_mine' : 'deco_church';
+      const o = solid(key, cy + 8);
+      if (key === 'big_tree') o.body.setSize(10, 8).setOffset(o.width / 2 - 5, o.height - 10);
       return true;
     }
-    if (ch === 'E' && this.M.world) { this.spawnPts.push({ x: cx, y: cy, region: regionAt(tx, ty) }); return true; }
     return false;
   };
 
-  P.enemyTypeAt = function (x, y) {
-    if (!this.M.world) return Phaser.Utils.Array.GetRandom(this.M.enemies);
-    return Phaser.Utils.Array.GetRandom(REGION_ENEMIES[regionAt(Math.floor(x / TILE), Math.floor(y / TILE))]);
+  // 필드 보스: 맵 minis[] (타일 좌표). 처치 플래그 mini_<map>_<x>_<y>
+  P.placeMinis = function () {
+    for (const m of this.M.minis || []) {
+      const flag = `mini_${this.mapId}_${m.x}_${m.y}`;
+      if (this.state.flags[flag]) continue;
+      const cx = m.x * TILE + 8, cy = m.y * TILE + 8;
+      const e = this.spawnEnemy(cx, cy, m.type);
+      if (e) { e.mini = flag; e.home = { x: cx, y: cy }; }
+    }
+  };
+
+  P.enemyTypeAt = function () {
+    return Phaser.Utils.Array.GetRandom(this.M.enemies);
   };
 
   // ---------- NPC ----------
@@ -134,7 +145,7 @@ export function installExtras(World) {
   P.startFish = function () {
     const s = this.state;
     if (!s.inv.rod) return this.ui.toast('낚싯대가 없다. 마을 어부를 찾아가 보자.', '#aaa');
-    const lake = this.M.world && regionAt(Math.floor(this.player.x / TILE), Math.floor(this.player.y / TILE)) === 'lake';
+    const lake = this.mapId === 'forest'; // 거울 호수: 은빛·황금 어종
     this.fishing = true;
     this.player.setVelocity(0, 0);
     this.ui.fishing(lake, (ok, quality) => {
@@ -179,7 +190,7 @@ export function installExtras(World) {
   // ---------- 좌표·지도 ----------
   P.locationText = function () {
     const p = this.player, tx = Math.floor(p.x / TILE), ty = Math.floor(p.y / TILE);
-    const reg = this.M.world ? REGION_NAMES[regionAt(tx, ty)] + ' · ' : '';
+    const reg = this.M.world ? this.M.name + ' · ' : '';
     return `${reg}X ${tx} · Y ${ty}`;
   };
   P.mapMarks = function () {

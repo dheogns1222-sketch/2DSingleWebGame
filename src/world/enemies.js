@@ -17,7 +17,7 @@ export const enemiesMethods = {
     const tex = this.textures.exists(type) ? type : 'slime';
     const e = this.enemies.create(x, y, tex);
     e.def = def; e.type = type;
-    e.hp = e.maxHp = Math.round(def.hp * (this.mapId === 'field' ? 1 : lvBoost));
+    e.hp = e.maxHp = Math.round(def.hp * (this.M.world ? 1 : lvBoost));
     e.slow = 0; e.poison = 0; e.shot = Phaser.Math.FloatBetween(1, 2.5); e.hitT = 0;
     e.body.setSize(Math.min(e.width - 4, def.mini ? 18 : 10), Math.min(e.height - 6, def.mini ? 16 : 9)).setOffset(e.width / 2 - Math.min(e.width - 4, def.mini ? 18 : 10) / 2, e.height - Math.min(e.height - 6, def.mini ? 16 : 9) - 2);
     e.baseScale = 1;

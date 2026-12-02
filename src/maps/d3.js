@@ -23,5 +23,5 @@ export default {
   ],
   signs: [['무너진 제단', '"빛 결정 넷이 깨면 사제의 문이 열린다."', '"어둠 속에선 결정이 안 보인다. 빛을 마셔라."']],
   puzzle: { type: 'crystals' },
-  links: { F: { to: 'field', at: '3' } },
+  links: { F: { to: 'cathedral', at: '3' } },
 };

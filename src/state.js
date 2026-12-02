@@ -120,6 +120,8 @@ export function migrate(raw) {
   }
   // 퀘스트가 이미 진행 중인 v2 세이브는 rebuild(v1 복원) 대상이 아니다 → 중복 방지
   if (Object.keys(s.quests.active).length || s.quests.done.length) s.quests.rebuilt = true;
+  // Phase 3: 단일 들판(field) 제거 → 마을 시작점으로
+  if (s.map === 'field') { s.map = 'town'; s.at = 'P'; }
   s.ver = 2;
   return s;
 }

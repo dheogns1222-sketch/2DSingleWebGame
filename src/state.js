@@ -53,6 +53,9 @@ export function stats(s) {
   return out;
 }
 
+/** 장비의 골드 획득 배율(황금 부적 등) */
+export const goldMul = (s) => 1 + Object.values(s.equip).reduce((a, id) => a + ((id && ITEMS[id].gold) || 0), 0);
+
 export const maxSlots = (s) => slotsForLevel(s.lv);
 
 export function addItem(s, id, n = 1) {

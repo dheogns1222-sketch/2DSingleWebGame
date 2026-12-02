@@ -69,6 +69,7 @@ export class World extends Phaser.Scene {
     this.state = s;
     while (s.slots.length < 6) s.slots.push(null);
     this.tut = null;
+    this.dashState = newDash(dashInfo(s.equip).max); // 불러오기/새 게임 시 대시 초기화
     this.syncLevelSkills(false);
     this.ui.tip(null);
     this.storyQ = [];
@@ -189,6 +190,7 @@ export class World extends Phaser.Scene {
     if (paused) {
       this.physics.world.pause();
       this.updateTutorial(0);
+      Phaser.Input.Keyboard.JustDown(this.keys.SHIFT); // 일시정지 중 눌린 Shift는 버려서 닫을 때 발동 안 하게
       this.ui.hud(this.cool);
       return;
     }
@@ -200,7 +202,7 @@ export class World extends Phaser.Scene {
     s.mp = Math.min(st.mp, s.mp + dt * (2.2 + st.mp * 0.02));
     if (this.M.safe) s.hp = Math.min(st.hp, s.hp + dt * 4);
     tickDash(this.dashState, dt, dashInfo(s.equip).max);
-    if (Phaser.Input.Keyboard.JustDown(this.keys.SHIFT)) this.alchemyDash(st);
+    if (Phaser.Input.Keyboard.JustDown(this.keys.SHIFT) && !this.cutscene && !this.travelling) this.alchemyDash(st);
     this.movePlayer(dt, st);
     if (this.keys.CTRL.isDown) this.basicAttack(st);
     this.checkStep();

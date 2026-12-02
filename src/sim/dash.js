@@ -28,5 +28,8 @@ export function tryDash(d) {
   return true;
 }
 
+/** 프레임당 이동량이 maxStep(px)을 넘지 않게 속도 제한 — 프레임 지연 때 벽 뚫림 방지 */
+export const clampDashSpeed = (speed, dt, maxStep = 14) => Math.min(speed, maxStep / Math.max(dt, 1e-3));
+
 /** HUD용 쿨 진행도 0..1 (1=방금 사용, 0=준비됨). 충전이 남아 있으면 0 */
 export const dashCoolPct = (d) => (d.left > 0 ? 0 : Math.max(0, Math.min(1, d.cd / DASH.cd)));

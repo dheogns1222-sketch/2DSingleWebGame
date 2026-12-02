@@ -1,7 +1,7 @@
 // World 씬 믹스인: enemies
 import Phaser from 'phaser';
 import { ITEMS, ENEMIES, SLOT_LEVELS, TILE, MINI_REWARD } from '../data.js';
-import { stats, addItem, gainExp } from '../state.js';
+import { stats, addItem, gainExp, goldMul } from '../state.js';
 import { sfx } from '../audio.js';
 import { AI_DEFAULTS, newAI, nextMobState, wanderStep, newStuck, trackStuck, aggroOnHit } from '../sim/mobAI.js';
 import { createSpawner, normalizePoints, MIN_PLAYER_DIST } from '../sim/spawner.js';
@@ -202,8 +202,7 @@ export const enemiesMethods = {
     if (e.elite || Math.random() < chance) this.dropItem(e.x, e.y, item);
     if (e.elite) { this.dropItem(e.x - 4, e.y, item); this.fx.spawn('collect', e.x, e.y, { palette: ['#7d6608', '#f1c40f', '#ffffff'] }); }
     // 황금 부적 등 골드 보너스
-    const goldMul = 1 + Object.values(s.equip).reduce((a, id) => a + (id && ITEMS[id].gold || 0), 0);
-    const gold = Math.round(Phaser.Math.Between(def.gold[0], def.gold[1]) * goldMul);
+    const gold = Math.round(Phaser.Math.Between(def.gold[0], def.gold[1]) * goldMul(s));
     if (gold) this.dropItem(e.x + 4, e.y, 'gold', gold);
     if (e.mini) {
       s.flags[e.mini] = true;

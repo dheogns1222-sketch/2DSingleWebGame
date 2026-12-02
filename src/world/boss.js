@@ -1,7 +1,7 @@
 // World 씬 믹스인: boss
 import Phaser from 'phaser';
 import { TILE, ITEMS, SKILLS, BOSSES, BOSS_HINTS } from '../data.js';
-import { addItem, maxSlots } from '../state.js';
+import { addItem, maxSlots, goldMul } from '../state.js';
 import { sfx } from '../audio.js';
 import { createPatternRunner } from '../sim/bossPattern.js';
 
@@ -212,7 +212,7 @@ export const bossMethods = {
     if (free >= 0) s.slots[free] = def.skill;
     for (const r of BOSS_HINTS[id]) this.giveHint(r, def.name);
     if (def.exp) this.giveExp(def.exp);
-    s.gold += 50 + 50 * Number(id.slice(-1));
+    s.gold += Math.round((50 + 50 * Number(id.slice(-1))) * goldMul(s));
     const sk = SKILLS[def.skill];
     const lines = [`${def.name}을(를) 정화했다!`, `마법서 페이지를 되찾았다: 「${sk.name}」 — ${sk.desc}`, `${ITEMS[def.drop].name}을(를) 얻었다. 마법서 여백에 새 조합 힌트가 적혀 있다. (U 도감)`];
     if (id === 'boss1') lines.push('마을 동문, 잿불 화산 가는 봉인이 풀렸다.');

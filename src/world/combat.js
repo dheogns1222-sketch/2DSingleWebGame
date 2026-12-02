@@ -2,7 +2,7 @@
 import Phaser from 'phaser';
 import { stats } from '../state.js';
 import { sfx } from '../audio.js';
-import { DASH, dashInfo, tryDash } from '../sim/dash.js';
+import { DASH, dashInfo, tryDash, clampDashSpeed } from '../sim/dash.js';
 
 export const combatMethods = {
 
@@ -14,6 +14,9 @@ export const combatMethods = {
       p.dash -= dt;
       p.setAlpha(0.6);
       // 잔상 3개: 대시 중 일정 간격으로 현재 모습을 남기고 서서히 사라짐
+      // 프레임 지연 시 한 프레임 이동량 제한(터널링 방지)
+      const sp = clampDashSpeed(p.dashSp, dt);
+      p.setVelocity(p.dir.x * sp, p.dir.y * sp);
       p.aiT = (p.aiT || 0) - dt;
       if (p.aiT <= 0 && p.aiN < 3) {
         p.aiN++; p.aiT = DASH.time / 3;
@@ -53,7 +56,8 @@ export const combatMethods = {
     const v = new Phaser.Math.Vector2((K.RIGHT.isDown ? 1 : 0) - (K.LEFT.isDown ? 1 : 0), (K.DOWN.isDown ? 1 : 0) - (K.UP.isDown ? 1 : 0));
     if (v.lengthSq()) { v.normalize(); p.dir.copy(v); } else v.copy(p.dir);
     p.dash = DASH.time; p.inv = Math.max(p.inv, DASH.inv); p.aiN = 0; p.aiT = 0; p.dashBlast = info.blast;
-    p.setVelocity(v.x * info.dist / DASH.time, v.y * info.dist / DASH.time);
+    p.dashSp = info.dist / DASH.time;
+    p.setVelocity(v.x * p.dashSp, v.y * p.dashSp);
     this.fx.spawn('poof', p.x, p.y + 4);
     this.fx.spawn('blinkOut', p.x, p.y, { palette: ['#1b4f72', '#5dade2', '#ffffff'] });
     this.morph(p, 0.7, 1.3, 120);

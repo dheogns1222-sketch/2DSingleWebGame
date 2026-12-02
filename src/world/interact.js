@@ -40,7 +40,7 @@ export const interactMethods = {
   showHighlight(o, label) {
     const h = this.hl;
     const alive = h && h.parts.every((p) => p.active) && h.pop.active;
-    if (!alive || h.target !== o || h.texKey !== o.texture.key) {
+    if (!alive || h.target !== o || h.texKey !== o.texture.key || h.frameName !== o.frame.name) {
       this.hideHighlight();
       const parts = [[-1, 0], [1, 0], [0, -1], [0, 1]].map(([dx, dy]) =>
         this.add.image(0, 0, o.texture.key, o.frame.name).setTintFill(0xffffff).setData('d', [dx, dy]));
@@ -48,7 +48,7 @@ export const interactMethods = {
         fontFamily: 'Galmuri11, "Malgun Gothic", sans-serif', fontSize: '9px', fontStyle: 'bold', color: '#ffffff',
         backgroundColor: 'rgba(12,10,22,0.88)', padding: { x: 4, y: 2 }, resolution: 6,
       }).setOrigin(0, 0.5).setDepth(960);
-      this.hl = { target: o, texKey: o.texture.key, parts, pop };
+      this.hl = { target: o, texKey: o.texture.key, frameName: o.frame.name, parts, pop };
     }
     const { parts, pop } = this.hl;
     for (const p of parts) {
@@ -98,6 +98,7 @@ export const interactMethods = {
     sfx('ui');
     if (o.kind === 'chest') return this.openChest(o);
     if (o.kind === 'npc') return this.npcTalk(o);
+    if (o.kind === 'door') return this.doorTalk(o);
     if (o.kind === 'cage') return this.freeCage(o);
     if (o.kind === 'crack') return this.ui.toast('금이 간 벽이다. 강한 폭발이라면...', '#f7dc6f');
     if (o.kind === 'cauldron') {

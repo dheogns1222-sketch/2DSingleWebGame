@@ -67,11 +67,10 @@ export function installExtras(World) {
     if (ch === 'p') { solid('ruin_pillar'); return true; }
     if (ch === 'm') { const o = this.add.image(cx, cy, 'blue_shrooms').setDepth(2); this.objects.add(o); this.tweens.add({ targets: o, alpha: 0.7, yoyo: true, repeat: -1, duration: 900 }); return true; }
     if (ch === 'c') { const o = solid('campfire'); this.tweens.add({ targets: o, scaleY: 1.08, yoyo: true, repeat: -1, duration: 180 }); return true; }
-    if (ch === 'b' && this.M.world) { // 지역 장식: 숲=나무, 화산=광산 잔해, 성당 지구=묘비·잔해 (Task 5가 지역 소품으로 교체)
+    if (ch === 'b' && this.M.world) { // 지역 장식: 테마 소품(없으면 기존 그림)
+      if (this.placeDecorChar(cx, cy, tx, ty)) return true;
       const th = this.M.theme;
-      const key = th === 'forest' ? (Math.random() < 0.75 ? 'big_tree' : 'deco_field') : th === 'volcano' ? 'deco_mine' : 'deco_church';
-      const o = solid(key, cy + 8);
-      if (key === 'big_tree') o.body.setSize(10, 8).setOffset(o.width / 2 - 5, o.height - 10);
+      solid(th === 'forest' ? 'big_tree' : th === 'volcano' ? 'deco_mine' : 'deco_church', cy + 8);
       return true;
     }
     return false;

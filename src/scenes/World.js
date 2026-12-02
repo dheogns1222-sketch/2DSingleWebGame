@@ -6,6 +6,7 @@ import { FxLayer } from '../fxlayer.js';
 import { UI, setIconSource, setPortraitSource, embedPortrait } from '../ui.js';
 import { setVolume, unlockAudio } from '../audio.js';
 import { installExtras } from '../world/extras.js';
+import { installDecor } from '../world/decor.js';
 import { maploaderMethods } from '../world/maploader.js';
 import { combatMethods } from '../world/combat.js';
 import { skillsMethods } from '../world/skills.js';
@@ -205,6 +206,7 @@ export class World extends Phaser.Scene {
     this.updateRecall(dt);
     this.updateDrops();
     this.updateAmbient(dt);
+    this.updateDecor(dt);
     this.spawnLoop(dt);
     this.nearby();
     this.updateNav(dt);
@@ -234,3 +236,4 @@ export class World extends Phaser.Scene {
 
 Object.assign(World.prototype, maploaderMethods, combatMethods, skillsMethods, enemiesMethods, bossMethods, interactMethods, economyMethods, questingMethods);
 installExtras(World);
+installDecor(World);

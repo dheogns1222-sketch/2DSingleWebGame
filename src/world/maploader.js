@@ -37,6 +37,7 @@ export const maploaderMethods = {
     this.arena = null;
     this.cutscene = false;
     if (this.ambient) { this.ambient.destroy(); this.ambient = null; }
+    this.clearDecor();
     for (const t of this.traps?.getChildren() || []) t.area && t.area.destroy();
   },
 
@@ -87,6 +88,7 @@ export const maploaderMethods = {
         this.placeObject(ch, cx, cy, x, y, signIdx);
       }),
     );
+    this.placeBuildings(th); // 마을 건물·이름표
     this.placeMinis();
     if (!start) start = { x: 64, y: 64, ch: 'P' };
     // 출구로 들어왔으면 한 칸 안쪽에 세운다
@@ -145,14 +147,14 @@ export const maploaderMethods = {
     };
     const link = this.M.links?.[ch];
     if (this.placeExtra(ch, cx, cy, tx, ty)) return;
-    if (ch === 'C') { const o = add('cauldron'); o.kind = 'cauldron'; this.bob(o); }
+    if (ch === 'C') { const big = this.makeBigCauldron(cx, cy); const o = big || add('cauldron'); o.kind = 'cauldron'; if (!big) this.bob(o); }
     else if (ch === 'M') { const o = add('merchant'); o.kind = 'merchant'; this.bob(o); }
     else if (ch === 'B') { const o = add('bed'); o.kind = 'bed'; }
     else if (ch === 'N') { const o = add('sign'); o.kind = 'sign'; o.idx = signIdx.n++; }
     else if (ch === 'W') { const o = add('water_node'); o.kind = 'gather'; o.item = 'water'; }
     else if (ch === 'H') { const o = add('herb_node', false, 1); o.kind = 'gather'; o.item = 'herb'; }
     else if (ch === 'E') this.spawnPts.push({ x: cx, y: cy });
-    else if (ch === 'b') add('deco_' + (this.M.theme === 'town' ? 'field' : this.M.theme));
+    else if (ch === 'b') { if (!this.placeDecorChar(cx, cy, tx, ty)) add('deco_' + (this.M.theme === 'town' ? 'field' : this.M.theme)); }
     else if (ch === 't') {
       const o = add('torch');
       this.tweens.add({ targets: o, alpha: 0.75, yoyo: true, repeat: -1, duration: 220 + Math.random() * 200 });
@@ -183,6 +185,7 @@ export const maploaderMethods = {
       const o = add(key, false, key === 'portal_town' ? cy : 1);
       o.kind = 'link'; o.link = link; o.locked = locked;
       if (key === 'portal_town') o.setOrigin(0.5, 0.75);
+      this.swirlPortal(o, key);
       if (key === 'exit') this.tweens.add({ targets: o, alpha: 0.4, yoyo: true, repeat: -1, duration: 700 });
     }
   },

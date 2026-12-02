@@ -11,6 +11,7 @@
 
 - 작업 단위가 끝나면 양쪽 모두 커밋·푸시. 히스토리 쪽은 이번 작업이 만든 파일만 스테이징(기존 미커밋 변경은 건드리지 않음).
 - 릴리스 순서: CHANGELOG → package.json 버전 → 빌드 → 커밋 → 태그 vX.Y.Z → push → gh release → Render Manual Deploy → `npm run build:launcher` → GitHub Desktop 클론 `D:\개인 프로젝트\ghost\2DSingleWebGame`에서 `git pull --ff-only`.
+- 버전 `a.b.c`: a = Render 배포 때 +1(b·c 0) · b = 대규모 기능 추가 +1(c 0) · c = 커밋된 기능 코드 반영 +1. 다음 배포 = 1.0.0.
 - 배포: 2DSingleWebGame → Render Static Site (Build 비움, Publish `.`).
 
 ## 링크

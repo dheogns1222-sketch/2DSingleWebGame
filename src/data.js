@@ -141,9 +141,40 @@ export const ENEMIES = {
   mimic:      { name: '미믹', hp: 260, spd: 60, dmg: 18, exp: 110, gold: [120, 200], drop: ['glowshroom', 1], mini: true },
 };
 export const BOSSES = {
-  boss1: { name: '포자 군주', hp: 420, spd: 26, dmg: 14, exp: 80,  type: 'summoner', drop: 'spore_core', skill: 'spore', tex: 'boss1' },
-  boss2: { name: '용암 골렘', hp: 900, spd: 40, dmg: 22, exp: 160, type: 'charger',  drop: 'lava_heart', skill: 'lava',  tex: 'boss2' },
-  boss3: { name: '그림자 사제', hp: 1400, spd: 48, dmg: 20, exp: 0,  type: 'caster',   drop: 'shadow_gem', skill: 'chain', tex: 'boss3' },
+  boss1: { name: '포자 군주', hp: 420, spd: 26, dmg: 14, exp: 80,  type: 'summoner', drop: 'spore_core', skill: 'spore', tex: 'boss1',
+    phases: [
+    // 4초 주기: 소환 + 독웅덩이 / 체력 절반 미만 ÷1.35
+    { hpBelow: 1, cycle: [
+      { telegraph: 0.8, action: { type: 'summon', n: 3, kinds: ['slime', 'shroom'] }, recover: 0 },
+      { telegraph: 0, action: { type: 'puddle', n: 2 }, recover: 3.2 }] },
+    { hpBelow: 0.5, cycle: [
+      { telegraph: 0.6, action: { type: 'summon', n: 3, kinds: ['slime', 'shroom'] }, recover: 0 },
+      { telegraph: 0, action: { type: 'puddle', n: 2 }, recover: 2.36 }] },
+  ] },
+  boss2: { name: '용암 골렘', hp: 900, spd: 40, dmg: 22, exp: 160, type: 'charger',  drop: 'lava_heart', skill: 'lava',  tex: 'boss2',
+    phases: [
+    // 추격 2.6 → 예고 0.6 → 돌진(260, 0.7초) → 충격파 → 경직 1.6 / 절반 미만 ÷1.35
+    { hpBelow: 1, cycle: [
+      { telegraph: 0, action: { type: 'chase' }, recover: 2.6 },
+      { telegraph: 0.6, action: { type: 'charge', speed: 260, dur: 0.7 }, recover: 0.7 },
+      { telegraph: 0, action: { type: 'shockwave', n: 10, dmg: 12 }, recover: 1.6 }] },
+    { hpBelow: 0.5, cycle: [
+      { telegraph: 0, action: { type: 'chase' }, recover: 1.93 },
+      { telegraph: 0.6, action: { type: 'charge', speed: 260, dur: 0.7 }, recover: 0.7 },
+      { telegraph: 0, action: { type: 'shockwave', n: 10, dmg: 12 }, recover: 1.19 }] },
+  ] },
+  boss3: { name: '그림자 사제', hp: 1400, spd: 48, dmg: 20, exp: 0,  type: 'caster',   drop: 'shadow_gem', skill: 'chain', tex: 'boss3',
+    phases: [
+    // 링 2.2초 간격 ×2 + 순간이동(6초 주기, 유령 2) / 절반 미만: 링 18발, 간격 ÷1.35
+    { hpBelow: 1, cycle: [
+      { telegraph: 0.4, action: { type: 'ring', n: 12, dmg: 14 }, recover: 1.8 },
+      { telegraph: 0.4, action: { type: 'ring', n: 12, dmg: 14 }, recover: 1.8 },
+      { telegraph: 0.4, action: { type: 'teleport', summon: { kind: 'ghost', n: 2 } }, recover: 1.2 }] },
+    { hpBelow: 0.5, cycle: [
+      { telegraph: 0.4, action: { type: 'ring', n: 18, dmg: 14 }, recover: 1.23 },
+      { telegraph: 0.4, action: { type: 'ring', n: 18, dmg: 14 }, recover: 1.23 },
+      { telegraph: 0.4, action: { type: 'teleport', summon: { kind: 'ghost', n: 2 } }, recover: 1.74 }] },
+  ] },
 };
 
 // ---------- 맵 (maps.js) ----------

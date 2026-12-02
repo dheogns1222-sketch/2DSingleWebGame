@@ -3,6 +3,10 @@ import Phaser from 'phaser';
 import { TILE, ITEMS, SKILLS, BOSSES, BOSS_HINTS } from '../data.js';
 import { addItem, hint, maxSlots } from '../state.js';
 import { sfx } from '../audio.js';
+import { createPatternRunner } from '../sim/bossPattern.js';
+
+// 패턴 소환 동시 상한 (보스 제외 잡몹)
+const MINION_CAP = 4;
 
 export const bossMethods = {
 
@@ -12,7 +16,7 @@ export const bossMethods = {
     b.def = def; b.isBoss = true; b.bossId = id;
     b.hp = b.maxHp = def.hp;
     b.body.setSize(30, 30).setOffset(9, 12);
-    b.t = 0; b.phase = 'idle'; b.awake = false; b.slow = 0; b.poison = 0; b.home = { x, y }; b.wave = 0;
+    b.t = 0; b.awake = false; b.slow = 0; b.poison = 0; b.home = { x, y }; b.mv = 'chase'; b.runner = createPatternRunner(def);
     // 퍼즐을 풀기 전에는 봉인: 무적·무인식·이동 불가
     b.sealed = !this.state.flags['puzzle_' + this.mapId];
     if (b.sealed) b.setTint(0x6a5a8a).setAlpha(0.75);
@@ -92,74 +96,80 @@ export const bossMethods = {
       return;
     }
     // 보스는 보스 방 밖으로 못 나간다. 플레이어가 방을 나가면 제자리로 돌아간다
-    if (!this.inArena(b.x, b.y)) { b.setPosition(b.lastX ?? b.home.x, b.lastY ?? b.home.y); b.setVelocity(0, 0); if (b.phase === 'charge') b.phase = 'stun'; }
+    if (!this.inArena(b.x, b.y)) { b.setPosition(b.lastX ?? b.home.x, b.lastY ?? b.home.y); b.setVelocity(0, 0); if (b.mv === 'charge') b.mv = 'still'; }
     b.lastX = b.x; b.lastY = b.y;
     if (!playerIn) { this.physics.moveTo(b, b.home.x, b.home.y, b.def.spd); return; }
     // 숨쉬기(모핑)
     if (!b.morphing) b.setScale(1 + Math.sin(this.time.now / 260) * 0.03, 1 - Math.sin(this.time.now / 260) * 0.03);
-    // 보스전 증원: 8초마다 방 안에 잡몹 무리
-    b.wave += dt;
-    if (b.wave > 8) {
-      b.wave = 0;
-      const pool = this.M.enemies;
-      for (let i = 0; i < 4; i++) {
-        const a = Math.random() * Math.PI * 2, r = 70 + Math.random() * 40;
-        const x = b.home.x + Math.cos(a) * r, y = b.home.y + Math.sin(a) * r;
-        if (this.inArena(x, y)) { const e = this.spawnEnemy(x, y, Phaser.Utils.Array.GetRandom(pool)); if (e) this.fx.spawn('poof', x, y); }
-      }
-    }
-
     b.setDepth(b.y + 10);
     b.slow = Math.max(0, b.slow - dt);
     if (b.stun > 0) { b.stun -= dt * 2; b.setVelocity(0, 0); if (b.stun <= 0) b.clearTint(); return; }
     if (b.poison > 0) { b.poison -= dt; b.pt = (b.pt || 0) + dt; if (b.pt > 0.5) { b.pt = 0; this.damageEnemy(b, 4, '#c39bd3'); if (!b.active) return; } }
     b.t += dt;
     const ang = Math.atan2(p.y - b.y, p.x - b.x);
-    const rage = b.hp < b.maxHp * 0.5 ? 1.35 : 1;
-    const type = b.def.type;
-    if (type === 'summoner') {
-      b.setVelocity(Math.cos(ang) * b.def.spd, Math.sin(ang) * b.def.spd);
-      if (b.t > 4 / rage) {
-        b.t = 0;
-        for (let i = 0; i < 3; i++) this.spawnEnemy(b.x + Phaser.Math.Between(-30, 30), b.y + Phaser.Math.Between(-30, 30), i % 2 ? 'shroom' : 'slime');
-        for (let i = 0; i < 2; i++) this.poisonPuddle(p.x + Phaser.Math.Between(-30, 30), p.y + Phaser.Math.Between(-20, 20));
+    // 패턴 러너: telegraph/action 이벤트를 받아 처리
+    for (const a of b.runner.step(dt, b.hp / b.maxHp)) {
+      this.bossAct(b, a, ang);
+      if (!b.active) return;
+    }
+    // 이동: 보스 종류별 기본 이동 (chase/charge 상태는 action 이 바꾼다)
+    if (b.def.type === 'caster') b.setVelocity(Math.cos(b.t * 0.8) * 30, Math.sin(b.t * 1.1) * 30);
+    else if (b.mv === 'charge') {
+      b.chargeT -= dt;
+      if (b.chargeT <= 0 || b.body.blocked.none === false) { b.mv = 'still'; b.setVelocity(0, 0); }
+    } else if (b.mv === 'still') b.setVelocity(0, 0);
+    else b.setVelocity(Math.cos(ang) * b.def.spd, Math.sin(ang) * b.def.spd); // 'chase' (boss1 은 항상)
+  },
+
+  /** 현재 소환수(보스 제외) 수 */
+  minionCount() { return this.enemies.getChildren().filter(e => e.active && !e.isBoss).length; },
+
+  /** 패턴 러너 이벤트 1건 실행. 소환은 MINION_CAP 까지만 */
+  bossAct(b, a, ang) {
+    const p = this.player;
+    const summon = (n, kindOf, x, y, spread) => {
+      for (let i = 0; i < n && this.minionCount() < MINION_CAP; i++) this.spawnEnemy(x + Phaser.Math.Between(-spread, spread), y + Phaser.Math.Between(-spread, spread), kindOf(i));
+    };
+    switch (a.type) {
+      case 'telegraph': // 예고: 붉은 틴트 (action 때 해제). 돌진은 방향도 고정
+        b.setTint(0xff7755);
+        if (a.of === 'charge') { b.mv = 'still'; b.ang = ang; }
+        break;
+      case 'chase': b.mv = 'chase'; b.clearTint(); break;
+      case 'charge':
+        b.clearTint(); b.mv = 'charge'; b.chargeT = a.dur;
+        b.setVelocity(Math.cos(b.ang) * a.speed, Math.sin(b.ang) * a.speed);
+        break;
+      case 'shockwave':
+        b.mv = 'still'; b.setVelocity(0, 0); b.setTint(0x888888);
+        this.fx.spawn('bigBoom', b.x, b.y + 14);
+        this.shake(220, 0.012); sfx('boom');
+        for (let i = 0; i < a.n; i++) this.enemyShot(b.x, b.y, (Math.PI * 2 * i) / a.n, 90, a.dmg, 'ebullet');
+        break;
+      case 'summon':
+        b.clearTint();
+        summon(a.n, i => a.kinds[i % a.kinds.length], b.x, b.y, 30);
         this.fx.spawn('sporeBurst', b.x, b.y + 16, { palette: ['#4a235a', '#8e44ad', '#d2b4de'] });
-      }
-    } else if (type === 'charger') {
-      if (b.phase === 'idle') {
-        b.setVelocity(Math.cos(ang) * b.def.spd, Math.sin(ang) * b.def.spd);
-        if (b.t > 2.6 / rage) { b.phase = 'wind'; b.t = 0; b.setVelocity(0, 0); b.setTint(0xff7755); b.ang = ang; }
-      } else if (b.phase === 'wind') {
-        if (b.t > 0.6) { b.phase = 'charge'; b.t = 0; b.setVelocity(Math.cos(b.ang) * 260, Math.sin(b.ang) * 260); }
-      } else if (b.phase === 'charge') {
-        if (b.t > 0.7 || b.body.blocked.none === false) {
-          b.phase = 'stun'; b.t = 0; b.setVelocity(0, 0); b.clearTint();
-          this.fx.spawn('bigBoom', b.x, b.y + 14);
-          this.shake(220, 0.012); sfx('boom');
-          for (let i = 0; i < 10; i++) this.enemyShot(b.x, b.y, (Math.PI * 2 * i) / 10, 90, 12, 'ebullet');
-        }
-      } else if (b.phase === 'stun') {
-        b.setTint(0x888888);
-        if (b.t > 1.6 / rage) { b.phase = 'idle'; b.t = 0; b.clearTint(); }
-      }
-    } else if (type === 'caster') {
-      b.setVelocity(Math.cos(b.t * 0.8) * 30, Math.sin(b.t * 1.1) * 30);
-      b.cast = (b.cast || 0) + dt;
-      if (b.cast > 2.2 / rage) {
-        b.cast = 0;
-        const n = rage > 1 ? 18 : 12, off = Math.random() * Math.PI;
-        for (let i = 0; i < n; i++) this.enemyShot(b.x, b.y, off + (Math.PI * 2 * i) / n, 75, 14, 'sbullet');
+        break;
+      case 'puddle':
+        for (let i = 0; i < a.n; i++) this.poisonPuddle(p.x + Phaser.Math.Between(-30, 30), p.y + Phaser.Math.Between(-20, 20));
+        break;
+      case 'ring': {
+        b.clearTint();
+        const off = Math.random() * Math.PI;
+        for (let i = 0; i < a.n; i++) this.enemyShot(b.x, b.y, off + (Math.PI * 2 * i) / a.n, 75, a.dmg, 'sbullet');
         sfx('shoot');
+        break;
       }
-      b.tp = (b.tp || 0) + dt;
-      if (b.tp > 6) {
-        b.tp = 0;
+      case 'teleport': {
+        b.clearTint();
         this.fx.spawn('darkBoom', b.x, b.y);
         const tx = Phaser.Math.Clamp(p.x + Phaser.Math.Between(-90, 90), b.home.x - 150, b.home.x + 150);
         const ty = Phaser.Math.Clamp(p.y + Phaser.Math.Between(-60, 60), b.home.y - 50, b.home.y + 40);
         const gc = this.grid[Math.floor(ty / TILE)]?.[Math.floor(tx / TILE)];
         if (gc && '.,*'.includes(gc)) b.setPosition(tx, ty);
-        for (let i = 0; i < 2; i++) this.spawnEnemy(tx + Phaser.Math.Between(-20, 20), ty + 10, 'ghost');
+        if (a.summon) summon(a.summon.n, () => a.summon.kind, tx, ty + 10, 20);
+        break;
       }
     }
   },

@@ -75,8 +75,9 @@ export class World extends Phaser.Scene {
         this.startTutorial();
       });
     } else {
-      this.applyChanges(rebuildQuests(s, STORY)); // v1 세이브: flags로 메인 체인 위치 복원 (1회) + 복원 중 완료된 보상 지급
+      const rebuilt = rebuildQuests(s, STORY); // v1 세이브: flags로 메인 체인 위치 복원 (1회)
       this.enterMap(s.map, s.at || 'P');
+      this.applyChanges(rebuilt); // 복원 중 완료된 보상 지급 — player 생성(enterMap) 후여야 레벨업 안전
       this.story([...missedMemories(s).map((scene) => ({ scene })), { fn: () => this.startEnding() }]); // 엔딩 선택 전 새로고침이면 재개 (이미 정했으면 무시)
     }
   }

@@ -3,6 +3,7 @@ import { ENDINGS } from './story/scenes.js';
 import { resolveSkill, skillLv } from './sim/skillLevels.js';
 import { MAPS, ITEMS, RECIPES, SKILLS, SKILL_TYPES, SKILL_SOURCES, SLOT_KEYS, SLOT_LEVELS, ENEMIES, SHOP, BOSSES, expToNext } from './data.js';
 import { stats, maxSlots } from './state.js';
+import { dashCoolPct } from './sim/dash.js';
 import { fogDecode, fogEncode, fogHas, fogReveal } from './sim/fog.js';
 import { isKnown, hintText } from './sim/recipeHints.js';
 import { sfx } from './audio.js';
@@ -172,6 +173,8 @@ export class UI {
     const q = s.quick;
     const qn = q ? s.inv[q] || 0 : 0;
     html += `<div class="slot quick ${qn ? '' : 'empty'}" title="퀵 물약 (Del)">${q ? icon(q) : ''}<i class="cnt">${qn || ''}</i><b class="key">Del</b></div>`;
+    const dc = dashCoolPct(this.g?.dashState || { left: 1, cd: 0 });
+    html += `<div class="slot dash" title="연금 순간이동 (Shift)"><span class="dico">»</span>${dc > 0 ? `<span class="cd" style="--p:${dc}"></span>` : ''}<b class="key">Shift</b></div>`;
     $('#slots').innerHTML = html;
     const bf = [];
     if (s.buffs.rage > 0) bf.push(`<span class="buff" style="--c:#ff8c00">분노 ${Math.ceil(s.buffs.rage)}s</span>`);
@@ -436,7 +439,7 @@ export class UI {
         <div><small>이동</small><b>${st.spd}</b></div>
         <div><small>스킬 슬롯</small><b>${maxSlots(s)}</b></div>
       </div>
-      <div class="equips">${eq('staff', '지팡이')}${eq('robe', '로브')}${eq('charm', '장신구')}</div></div>`;
+      <div class="equips">${eq('staff', '지팡이')}${eq('robe', '로브')}${eq('charm', '장신구')}${eq('boots', '장화')}</div></div>`;
   }
 
   tab_skills() {

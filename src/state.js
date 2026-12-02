@@ -11,7 +11,7 @@ export function newState() {
     map: 'town', at: 'P',
     lv: 1, exp: 0, hp: PLAYER_BASE.hp, mp: PLAYER_BASE.mp, gold: 30,
     inv: { herb: 2, water: 2, hp_potion: 1 },
-    equip: { staff: null, robe: null, charm: null },
+    equip: { staff: null, robe: null, charm: null, boots: null },
     skills: [...START_SKILLS],
     slots: ['ember', 'frost', 'brazier', null, null, null],
     skillLv: {},               // 보유 스킬 투자 레벨(없으면 Lv1). 마법 포인트는 파생값(src/sim/skillLevels.js)

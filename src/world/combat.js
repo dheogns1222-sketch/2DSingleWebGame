@@ -1,6 +1,8 @@
 // World 씬 믹스인: combat
 import Phaser from 'phaser';
+import { stats } from '../state.js';
 import { sfx } from '../audio.js';
+import { DASH, dashInfo, tryDash } from '../sim/dash.js';
 
 export const combatMethods = {
 
@@ -11,7 +13,14 @@ export const combatMethods = {
     if (p.dash > 0) {
       p.dash -= dt;
       p.setAlpha(0.6);
-      if (p.dash <= 0) p.setAlpha(1);
+      // 잔상 3개: 대시 중 일정 간격으로 현재 모습을 남기고 서서히 사라짐
+      p.aiT = (p.aiT || 0) - dt;
+      if (p.aiT <= 0 && p.aiN < 3) {
+        p.aiN++; p.aiT = DASH.time / 3;
+        const g = this.add.image(p.x, p.y, p.texture.key, p.frame.name).setFlipX(p.flipX).setDepth(p.y + 3).setAlpha(0.45).setTint(0x5dade2);
+        this.tweens.add({ targets: g, alpha: 0, duration: 280, onComplete: () => g.destroy() });
+      }
+      if (p.dash <= 0) { p.setAlpha(1); p.setVelocity(0, 0); this.dashArrive(); }
       return;
     }
     let vx = (K.RIGHT.isDown ? 1 : 0) - (K.LEFT.isDown ? 1 : 0);
@@ -34,6 +43,29 @@ export const combatMethods = {
     p.setDepth(p.y + 4);
     if (p.inv > 0) p.setAlpha(Math.floor(p.inv * 20) % 2 ? 0.4 : 1);
     else p.setAlpha(1);
+  },
+
+  /** Shift: 연금 순간이동. 입력 방향(없으면 바라보는 방향)으로 짧게 돌진 — 물리 충돌은 그대로라 벽에서 멈춘다 */
+  alchemyDash(st) {
+    const p = this.player, K = this.keys;
+    if (p.dash > 0 || !tryDash(this.dashState)) return;
+    const info = dashInfo(this.state.equip);
+    const v = new Phaser.Math.Vector2((K.RIGHT.isDown ? 1 : 0) - (K.LEFT.isDown ? 1 : 0), (K.DOWN.isDown ? 1 : 0) - (K.UP.isDown ? 1 : 0));
+    if (v.lengthSq()) { v.normalize(); p.dir.copy(v); } else v.copy(p.dir);
+    p.dash = DASH.time; p.inv = Math.max(p.inv, DASH.inv); p.aiN = 0; p.aiT = 0; p.dashBlast = info.blast;
+    p.setVelocity(v.x * info.dist / DASH.time, v.y * info.dist / DASH.time);
+    this.fx.spawn('poof', p.x, p.y + 4);
+    this.fx.spawn('blinkOut', p.x, p.y, { palette: ['#1b4f72', '#5dade2', '#ffffff'] });
+    this.morph(p, 0.7, 1.3, 120);
+    sfx('dash');
+  },
+
+  /** 순간이동 도착: 연기 + (불꽃 장화) 소폭발 */
+  dashArrive() {
+    const p = this.player;
+    this.fx.spawn('poof', p.x, p.y + 4);
+    if (p.dashBlast) this.blast(p.x, p.y, 40, stats(this.state).atk * p.dashBlast, 0xff8c42, 'smallBoom');
+    p.dashBlast = 0;
   },
 
   nearestEnemy(x, y, range = 220) {

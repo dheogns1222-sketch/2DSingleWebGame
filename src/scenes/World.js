@@ -16,6 +16,7 @@ import { interactMethods } from '../world/interact.js';
 import { economyMethods } from '../world/economy.js';
 import { questingMethods, STORY } from '../world/questing.js';
 import { missedMemories } from '../sim/storyFlow.js';
+import { newDash, tickDash, dashInfo } from '../sim/dash.js';
 import { rebuildQuests } from '../sim/quests.js';
 
 export class World extends Phaser.Scene {
@@ -33,8 +34,9 @@ export class World extends Phaser.Scene {
     this.ui = new UI(this);
     this.ui.setQuestSource(() => this.questSource());
     this.cool = {};
+    this.dashState = newDash(1); // Shift 순간이동 충전/쿨
     // 메이플스토리식: 방향키 이동 · Ctrl 공격 · A/S/D/F 스킬 · Del 물약 · Space 대화/상호작용
-    this.keys = this.input.keyboard.addKeys('UP,DOWN,LEFT,RIGHT,CTRL,Z,SPACE,ESC,ENTER');
+    this.keys = this.input.keyboard.addKeys('UP,DOWN,LEFT,RIGHT,CTRL,Z,SPACE,ESC,ENTER,SHIFT');
     this.input.keyboard.addCapture('SPACE,UP,DOWN,LEFT,RIGHT,CTRL');
     this.input.keyboard.on('keydown', (ev) => this.onKey(ev));
     // Ctrl+S(저장)·Ctrl+D(북마크)·Ctrl+F(찾기) 같은 브라우저 단축키가 게임 조작과 겹치지 않게 막는다
@@ -193,6 +195,8 @@ export class World extends Phaser.Scene {
     const st = stats(s);
     s.mp = Math.min(st.mp, s.mp + dt * (2.2 + st.mp * 0.02));
     if (this.M.safe) s.hp = Math.min(st.hp, s.hp + dt * 4);
+    tickDash(this.dashState, dt, dashInfo(s.equip).max);
+    if (Phaser.Input.Keyboard.JustDown(this.keys.SHIFT)) this.alchemyDash(st);
     this.movePlayer(dt, st);
     if (this.keys.CTRL.isDown) this.basicAttack(st);
     this.checkStep();

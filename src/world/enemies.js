@@ -1,6 +1,6 @@
 // World 씬 믹스인: enemies
 import Phaser from 'phaser';
-import { ITEMS, ENEMIES, SLOT_LEVELS, TILE } from '../data.js';
+import { ITEMS, ENEMIES, SLOT_LEVELS, TILE, MINI_REWARD } from '../data.js';
 import { stats, addItem, gainExp } from '../state.js';
 import { sfx } from '../audio.js';
 import { AI_DEFAULTS, newAI, nextMobState, wanderStep, newStuck, trackStuck, aggroOnHit } from '../sim/mobAI.js';
@@ -201,7 +201,9 @@ export const enemiesMethods = {
     const [item, chance] = def.drop;
     if (e.elite || Math.random() < chance) this.dropItem(e.x, e.y, item);
     if (e.elite) { this.dropItem(e.x - 4, e.y, item); this.fx.spawn('collect', e.x, e.y, { palette: ['#7d6608', '#f1c40f', '#ffffff'] }); }
-    const gold = Phaser.Math.Between(def.gold[0], def.gold[1]);
+    // 황금 부적 등 골드 보너스
+    const goldMul = 1 + Object.values(s.equip).reduce((a, id) => a + (id && ITEMS[id].gold || 0), 0);
+    const gold = Math.round(Phaser.Math.Between(def.gold[0], def.gold[1]) * goldMul);
     if (gold) this.dropItem(e.x + 4, e.y, 'gold', gold);
     if (e.mini) {
       s.flags[e.mini] = true;
@@ -211,7 +213,14 @@ export const enemiesMethods = {
       for (let k = 0; k < 3; k++) this.dropItem(e.x + k * 4, e.y, item);
       this.dropItem(e.x, e.y + 4, Math.random() < 0.5 ? 'hp_potion2' : 'rage_potion');
       this.ui.toast(`필드 보스 ${def.name} 처치!`, '#f1c40f', 'combat');
-      // 전리품 장비(MINI_REWARD)는 Task 3에서 지급
+      // 전리품 장비: 처음 처치 때만 지급(중복 방지)
+      const reward = MINI_REWARD[e.type];
+      if (reward && !s.flags['got_' + reward]) {
+        s.flags['got_' + reward] = true;
+        addItem(s, reward);
+        this.ui.banner(`${ITEMS[reward].name} 획득!`, ITEMS[reward].desc, 'quest');
+        sfx('level');
+      }
     }
     e.destroy();
     this.giveExp(def.exp * (e.elite ? 4 : 1));

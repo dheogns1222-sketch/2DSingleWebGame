@@ -47,6 +47,10 @@ export const ITEMS = {
   wing_charm:  { name: '날개 부적', kind: 'equip', slot: 'charm', price: 45, color: '#b39ddb', stats: { spd: 14 }, desc: '이동 속도 +14' },
   ghost_ring:  { name: '유령 반지', kind: 'equip', slot: 'charm', price: 110, color: '#d6eaf8', stats: { mp: 35, atk: 2 }, desc: '마력 +35, 공격 +2' },
   lava_charm:  { name: '용암 부적', kind: 'equip', slot: 'charm', price: 200, color: '#ff6f3c', stats: { atk: 6, def: 3 }, desc: '공격 +6, 방어 +3' },
+  boots_wind:   { name: '바람 장화', kind: 'equip', slot: 'boots', price: 0, color: '#5dade2', stats: { spd: 4 }, dash: { charges: 2 }, desc: '순간이동 2회 충전, 이동 +4' },
+  boots_flame:  { name: '불꽃 장화', kind: 'equip', slot: 'boots', price: 0, color: '#ff7f50', stats: { spd: 4, atk: 2 }, dash: { blast: 0.8 }, desc: '도착 지점 폭발(공격x0.8), 이동 +4, 공격 +2' },
+  boots_shadow: { name: '그림자 장화', kind: 'equip', slot: 'boots', price: 0, color: '#7d6c9c', stats: { spd: 4 }, dash: { dist: 1.4 }, desc: '순간이동 거리 +40%, 이동 +4' },
+  charm_gold:   { name: '황금 부적', kind: 'equip', slot: 'charm', price: 0, color: '#f1c40f', stats: { def: 2 }, gold: 0.3, desc: '골드 획득 +30%, 방어 +2' },
 };
 
 // ---------- 레시피 (재료는 정렬해서 비교) ----------

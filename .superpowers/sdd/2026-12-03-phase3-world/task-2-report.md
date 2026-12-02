@@ -31,3 +31,11 @@ setInterval(() => {
 - canSee 는 거리 기반(aggro×1.8)이며 벽 시야선은 보지 않음 — 4s 상실은 사실상 "멀리 떨어짐".
 - 월드맵 컬링(640px)된 몹은 지점 타이머로 다시 채워짐(원래 동작과 유사).
 - 지점이 없는 몹(보스 소환 등)은 기존 aggro 260 직진 로직.
+
+## 수정 보고 (리뷰 1차)
+1. 끼임: `trackStuck`(1.5s 4px 미만 → stuck, 귀환 6s 초과 → timeout). return 중이면 지점으로 `body.reset` 순간이동 + idle, 배회 중이면 목표 폐기.
+2. 피격 어그로: `aggroOnHit` — damageEnemy 에서 idle/notice → chase(lost=0).
+3. `pickSpawnPos(..., walkable)` — 레이어 타일 collides 검사, 전부 실패 시 지점 중심.
+4. `spawnAt` 최종 위치 재검증(화면 32px 여유·플레이어 160px 미만이면 보류). 초기 배치는 화면 검사 제외.
+5. 컬링 거리 700.
+테스트 3개 추가(총 72 pass), build OK.

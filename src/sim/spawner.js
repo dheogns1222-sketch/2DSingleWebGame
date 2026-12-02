@@ -10,17 +10,20 @@ export function normalizePoints(raw, defs = SPAWN_DEFAULTS) {
 }
 
 // 지점 반경 안 무작위 위치 — taken 과 gap 이상 떨어지게(시도 실패 시 마지막 후보)
-export function pickSpawnPos(pt, taken, rnd = Math.random, gap = MIN_GAP, tries = 10) {
+// walkable(x,y) 가 있으면 통과하는 후보만 허용, 전부 실패하면 지점 중심으로 대체
+export function pickSpawnPos(pt, taken, rnd = Math.random, gap = MIN_GAP, tries = 10, walkable) {
   let c;
   for (let t = 0; t < tries; t++) {
     const a = rnd() * Math.PI * 2, r = Math.sqrt(rnd()) * pt.radius;
-    c = { x: pt.x + Math.cos(a) * r, y: pt.y + Math.sin(a) * r };
+    const k = { x: pt.x + Math.cos(a) * r, y: pt.y + Math.sin(a) * r };
+    if (walkable && !walkable(k.x, k.y)) continue;
+    c = k;
     if (taken.every((q) => Math.hypot(q.x - c.x, q.y - c.y) >= gap)) return c;
   }
-  return c;
+  return c || { x: pt.x, y: pt.y };
 }
 
-// opts: { mapCap, elite(확률), eliteCd(s), rnd }
+// opts: { mapCap, elite(확률), eliteCd(s), rnd, walkable(x,y) }
 export function createSpawner(points, opts = {}) {
   const rnd = opts.rnd || Math.random;
   const limit = Math.min(opts.mapCap ?? MAX_ACTIVE, MAX_ACTIVE);
@@ -29,7 +32,7 @@ export function createSpawner(points, opts = {}) {
   function makeOrders(i, alive, count, taken) {
     const pt = points[i], out = [];
     for (let k = 0; k < count; k++) {
-      const pos = pickSpawnPos(pt, taken, rnd);
+      const pos = pickSpawnPos(pt, taken, rnd, MIN_GAP, 10, opts.walkable);
       taken.push(pos);
       let elite = false;
       if (k === 0 && st[i].eliteT <= 0 && !alive.some((a) => a.elite) && rnd() < (opts.elite ?? 0.08)) {

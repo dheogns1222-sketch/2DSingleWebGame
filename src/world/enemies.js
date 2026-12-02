@@ -3,7 +3,7 @@ import Phaser from 'phaser';
 import { ITEMS, ENEMIES, SLOT_LEVELS, MINI_SKILL, TILE } from '../data.js';
 import { stats, addItem, gainExp } from '../state.js';
 import { sfx } from '../audio.js';
-import { AI_DEFAULTS, newAI, nextMobState, wanderStep } from '../sim/mobAI.js';
+import { AI_DEFAULTS, newAI, nextMobState, wanderStep, newStuck, trackStuck, aggroOnHit } from '../sim/mobAI.js';
 import { createSpawner, normalizePoints, MIN_PLAYER_DIST } from '../sim/spawner.js';
 import { separationVectors } from '../sim/separation.js';
 
@@ -38,17 +38,22 @@ export const enemiesMethods = {
     const M = this.M;
     const extra = (M.spawns || []).map((q) => ({ ...q, x: q.x * TILE + TILE / 2, y: q.y * TILE + TILE / 2 }));
     this.spawnPts = normalizePoints([...this.spawnPts, ...extra]);
-    this.spawner = createSpawner(this.spawnPts, { mapCap: M.cap, elite: M.elite || 0.08 });
+    this.spawner = createSpawner(this.spawnPts, { mapCap: M.cap, elite: M.elite || 0.08, walkable: (x, y) => { const t = this.layer?.getTileAtWorldXY(x, y); return !t || !t.collides; } });
     if (!M.enemies && !M.world) return;
     const near = (p) => !M.world || Phaser.Math.Distance.Between(p.x, p.y, sx, sy) < 520;
-    for (const o of this.spawner.initial(near)) this.spawnAt(o);
+    for (const o of this.spawner.initial(near)) this.spawnAt(o, false);
   },
 
   // 스포너 명령 1건 실행 — 몹에 소속 지점(sp)·AI 상태를 붙인다
-  spawnAt(o) {
+  spawnAt(o, check = true) {
     const pt = this.spawnPts[o.i];
+    if (check) { // 최종 위치 재검증: 화면(32px 여유) 안이거나 플레이어와 너무 가까우면 보류
+      const v = this.cameras.main.worldView, pl = this.player;
+      if (o.x > v.x - 32 && o.x < v.right + 32 && o.y > v.y - 32 && o.y < v.bottom + 32) return;
+      if (Phaser.Math.Distance.Between(o.x, o.y, pl.x, pl.y) < MIN_PLAYER_DIST) return;
+    }
     const e = this.spawnEnemy(o.x, o.y, o.type, o.elite);
-    if (e) { e.sp = { i: o.i, x: pt.x, y: pt.y, radius: pt.radius }; e.ai = newAI(); e.wan = { tx: null, ty: null, pause: Math.random() * 2 }; e.sep = { x: 0, y: 0 }; }
+    if (e) { e.sp = { i: o.i, x: pt.x, y: pt.y, radius: pt.radius }; e.ai = newAI(); e.wan = { tx: null, ty: null, pause: Math.random() * 2 }; e.sep = { x: 0, y: 0 }; e.stuck = newStuck(e); }
     return e;
   },
 
@@ -58,7 +63,7 @@ export const enemiesMethods = {
     // 보스전 중(깨어난 보스 + 플레이어가 아레나 안)에는 일반 스폰 중지 — 쫄병은 보스 패턴으로만
     if (this.boss?.active && this.boss.awake && this.inArena(this.player.x, this.player.y)) return;
     const pl = this.player;
-    if (M.world) for (const e of [...this.enemies.getChildren()]) if (!e.def.mini && Phaser.Math.Distance.Between(e.x, e.y, pl.x, pl.y) > 640) e.destroy();
+    if (M.world) for (const e of [...this.enemies.getChildren()]) if (!e.def.mini && Phaser.Math.Distance.Between(e.x, e.y, pl.x, pl.y) > 700) e.destroy();
     // 지점별 생존 목록(최소 간격 계산용) + 전체 활성 수
     const alive = this.spawnPts.map(() => []);
     let total = 0;
@@ -92,11 +97,17 @@ export const enemiesMethods = {
     let vx = 0, vy = 0;
     if (n.state === 'idle') {
       const t = wanderStep(e.wan, e, sp, sp.radius, dt);
+      if (t && trackStuck(e.stuck, e, dt, false)) { e.wan.tx = null; e.wan.pause = 1; } // 벽에 끼면 목표 폐기
+      if (!t) Object.assign(e.stuck, newStuck(e));
       if (t) { const a = Math.atan2(t.y - e.y, t.x - e.x); vx = Math.cos(a) * spd * A.wanderSpd; vy = Math.sin(a) * spd * A.wanderSpd; }
     } else if (n.state === 'return') {
       const a = Math.atan2(sp.y - e.y, sp.x - e.x); vx = Math.cos(a) * spd; vy = Math.sin(a) * spd;
+      if (trackStuck(e.stuck, e, dt, true)) { // 끼임/귀환 초과 → 지점으로 순간이동 후 idle
+        e.body.reset(sp.x, sp.y); e.ai = newAI(); e.wan.tx = null; e.wan.pause = 1; vx = vy = 0;
+      }
       e.hp = Math.min(e.maxHp, e.hp + e.maxHp * A.healRate * dt); // 귀환 중 서서히 회복
     } else if (n.state === 'chase') {
+      e.stuck.ret = 0;
       if (e.def.ranged) {
         const want = d < 70 ? -1 : d > 110 ? 1 : 0;
         vx = Math.cos(ang) * spd * want; vy = Math.sin(ang) * spd * want;
@@ -172,6 +183,7 @@ export const enemiesMethods = {
     const amt = Math.max(1, Math.round(dmg));
     e.hp -= amt;
     e.hitT = 0.12;
+    if (e.ai) e.ai = aggroOnHit(e.ai); // 피격 어그로
     e.setTintFill(0xffffff);
     this.time.delayedCall(60, () => { if (!e.active) return; if (e.eliteTint) e.setTint(e.eliteTint); else if (e.sealed) e.setTint(0x6a5a8a); else e.clearTint(); });
     if (!e.isBoss) this.morph(e, 1.25, 0.75, 60);

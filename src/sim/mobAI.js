@@ -47,3 +47,21 @@ export function wanderStep(w, pos, home, radius, dt, rnd = Math.random) {
   }
   return { x: w.tx, y: w.ty };
 }
+
+// 끼임 감지: tr={x,y,t,ret}. 이동 의도가 있는 동안 1.5s에 4px 미만 이동이면 'stuck',
+// 귀환이 6s 넘으면 'timeout'. 이동 의도가 없으면 호출 쪽에서 resetStuck
+export const STUCK = { moveMin: 4, window: 1.5, returnMax: 6 };
+export const newStuck = (pos) => ({ x: pos.x, y: pos.y, t: 0, ret: 0 });
+export function trackStuck(tr, pos, dt, returning) {
+  tr.ret = returning ? tr.ret + dt : 0;
+  tr.t += dt;
+  if (Math.hypot(pos.x - tr.x, pos.y - tr.y) >= STUCK.moveMin) { tr.x = pos.x; tr.y = pos.y; tr.t = 0; }
+  else if (tr.t >= STUCK.window) { tr.x = pos.x; tr.y = pos.y; tr.t = 0; return 'stuck'; }
+  if (tr.ret > STUCK.returnMax) { tr.ret = 0; return 'timeout'; }
+  return null;
+}
+
+// 피격 어그로: idle/notice 면 즉시 추격(시야 상실 초기화). 귀환·추격 중엔 그대로
+export function aggroOnHit(ai) {
+  return ai.state === 'idle' || ai.state === 'notice' ? { state: 'chase', t: 0, lost: 0, event: null } : ai;
+}

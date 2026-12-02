@@ -107,3 +107,29 @@ test('분리 벡터 대칭·반경 밖 0', () => {
   const c = separationVectors([{ x: 1, y: 1 }, { x: 1, y: 1 }]);
   assert.ok(c[0].x === -c[1].x && c[0].x !== 0);
 });
+
+import { newStuck, trackStuck, aggroOnHit } from '../src/sim/mobAI.js';
+
+test('끼임 감지: 1.5s 4px 미만 → stuck, 이동하면 리셋, 귀환 6s 초과 → timeout', () => {
+  const tr = newStuck({ x: 0, y: 0 });
+  assert.equal(trackStuck(tr, { x: 1, y: 0 }, 1, true), null);
+  assert.equal(trackStuck(tr, { x: 1, y: 0 }, 0.6, true), 'stuck');
+  const t2 = newStuck({ x: 0, y: 0 });
+  for (let i = 1; i <= 20; i++) assert.equal(trackStuck(t2, { x: i * 5, y: 0 }, 0.3, false), null);
+  const t3 = newStuck({ x: 0, y: 0 }); let r = null;
+  for (let i = 1; i <= 21 && !r; i++) r = trackStuck(t3, { x: i * 5, y: 0 }, 0.3, true);
+  assert.equal(r, 'timeout');
+});
+
+test('피격 어그로: idle/notice → chase, 귀환은 유지', () => {
+  assert.equal(aggroOnHit({ state: 'idle', t: 0, lost: 0 }).state, 'chase');
+  assert.equal(aggroOnHit({ state: 'notice', t: 0.2, lost: 0 }).state, 'chase');
+  assert.equal(aggroOnHit({ state: 'return', t: 0, lost: 0 }).state, 'return');
+});
+
+test('pickSpawnPos walkable: 통과 후보만, 전부 막히면 지점 중심', () => {
+  const pt = { x: 100, y: 100, radius: 48 };
+  const p = pickSpawnPos(pt, [], Math.random, 18, 10, (x) => x >= 100);
+  assert.ok(p.x >= 100);
+  assert.deepEqual(pickSpawnPos(pt, [], Math.random, 18, 10, () => false), { x: 100, y: 100 });
+});

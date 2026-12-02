@@ -1,6 +1,6 @@
 // DOM UI: HUD · 창(가방/프로필/스킬/도감/설정) · 솥 · 상점 · 대화 · 타이틀
 import { ENDINGS } from './story/scenes.js';
-import { resolveSkill, skillLv } from './sim/skillLevels.js';
+import { resolveSkill, skillLv, canInvest, pointsAvailable } from './sim/skillLevels.js';
 import { MAPS, ITEMS, RECIPES, SKILLS, SKILL_TYPES, SKILL_SOURCES, SLOT_KEYS, SLOT_LEVELS, ENEMIES, SHOP, BOSSES, expToNext } from './data.js';
 import { stats, maxSlots } from './state.js';
 import { dashCoolPct } from './sim/dash.js';
@@ -164,11 +164,14 @@ export class UI {
       const c = id ? cool[id] || 0 : 0;
       const pct = sk ? Math.min(1, c / sk.cd) : 0;
       const lowmp = sk && s.mp < sk.mp;
-      html += `<div class="slot ${locked ? 'locked' : ''} ${lowmp ? 'lowmp' : ''}" data-slot="${i}" title="${sk ? esc(sk.name + ' — ' + sk.desc) : ''}">
+      const slv = sk ? sk.slv : 0;
+      html += `<div class="slot ${locked ? 'locked' : ''} ${lowmp ? 'lowmp' : ''} ${sk && slv >= sk.maxLv ? 'gold' : ''}" data-slot="${i}" title="${sk ? esc(sk.name + ' — ' + sk.desc) : ''}">
         ${sk ? skillIcon(id) : locked ? `<span class="lock">Lv${SLOT_LEVELS[i]}</span>` : ''}${sk ? `<i class="tdot" style="--c:${SKILL_TYPES[sk.type].color}"></i>` : ''}
         ${pct > 0 ? `<span class="cd" style="--p:${pct}"></span>` : ''}
-        <b class="key">${KEYS[i]}</b></div>`;
+        ${slv > 1 ? `<i class="slv">${slv}</i>` : ''}<b class="key">${KEYS[i]}</b></div>`;
     }
+    // 미사용 마법 포인트가 있으면 스킬(K) 버튼에 점
+    document.querySelector('[data-open="skills"]')?.classList.toggle('dot', pointsAvailable(s) > 0);
     const rc = cool.recall || 0;
     html += `<div class="slot recall" title="마을 귀환 (B)">${skillIcon('recall')}${rc > 0 ? `<span class="cd" style="--p:${Math.min(1, rc / resolveSkill('recall').cd)}"></span>` : ''}<b class="key">B</b></div>`;
     const q = s.quick;
@@ -469,13 +472,23 @@ export class UI {
           ['마력', sk.mp], ['재사용', sk.cd + '초'], ['위력', '×' + sk.mult],
           sk.range ? ['사거리', sk.range] : null, sk.radius ? ['범위', '반경 ' + sk.radius] : null, sk.dur ? ['지속', sk.dur + '초'] : null, sk.max ? ['최대 매설', sk.max] : null,
         ].filter(Boolean).map(([k, v]) => `<span><small>${k}</small>${v}</span>`).join('');
-        return `<div class="scard ${this.pickSkill === id ? 'picked' : ''}" draggable="true" data-skill="${id}">
+        const L = sk.slv, M = sk.maxLv;
+        const pips = '●'.repeat(L) + '○'.repeat(M - L);
+        let nextHtml = '';
+        if (L < M) {
+          const nx = resolveSkill(id, L + 1);
+          const diff = [['mp', '마력'], ['cd', '재사용'], ['mult', '위력'], ['radius', '범위'], ['dur', '지속'], ['max', '매설'], ['range', '사거리']]
+            .filter(([k]) => nx[k] !== sk[k]).map(([k, n]) => `${n} ${sk[k] ?? 0}→${nx[k] ?? 0}`).join(' · ');
+          nextHtml = `<p class="snext"><small>다음 Lv.${L + 1}</small> ${esc(nx.note || '')}${diff ? ` <span>${esc(diff)}</span>` : ''}</p>`;
+        }
+        const inv = `<button class="mini invest" data-invest="${id}" ${canInvest(s, id) ? '' : 'disabled'}>${L >= M ? '최대' : '투자 (1P)'}</button>`;
+        return `<div class="scard ${this.pickSkill === id ? 'picked' : ''} ${L >= M ? 'gold' : ''}" draggable="true" data-skill="${id}">
           <div class="sicon">${skillIcon(id)}</div>
-          <div class="sbody"><div class="shead"><b>${esc(sk.name)}</b>${typeBadge(sk.type)}<em class="ssrc">${SKILL_SOURCES[sk.src]}</em></div><p>${esc(sk.desc)}</p><div class="sstat">${stat}</div></div></div>`;
+          <div class="sbody"><div class="shead"><b>${esc(sk.name)}</b><span class="pips">${pips}</span>${typeBadge(sk.type)}<em class="ssrc">${SKILL_SOURCES[sk.src]}</em></div><p>${esc(sk.desc)}${sk.note ? ` <em>${esc(sk.note)}</em>` : ''}</p><div class="sstat">${stat}</div>${nextHtml}${inv}</div></div>`;
       })
       .join('');
     const owned = s.skills.filter((x) => x !== 'recall').length, total = Object.keys(SKILLS).length - 1;
-    return `<p class="dim">보유 마법 ${owned} / ${total} (+ 마을 귀환 B) · 카드를 클릭(또는 끌어서)한 뒤 위 슬롯을 클릭해 지정하세요.</p><div class="aslots">${slots}</div><div class="legend">${legend}</div><div class="sgrid">${all}</div>`;
+    return `<p class="dim">보유 마법 ${owned} / ${total} (+ 마을 귀환 B) · 카드를 클릭(또는 끌어서)한 뒤 위 슬롯을 클릭해 지정하세요.</p><p class="mpoints">남은 마법 포인트 <b>${pointsAvailable(s)}</b></p><div class="aslots">${slots}</div><div class="legend">${legend}</div><div class="sgrid">${all}</div>`;
   }
 
   tab_codex() {
@@ -659,6 +672,7 @@ export class UI {
     else if (d.use) this.g.useItem(d.use);
     else if (d.quick) this.state.quick = d.quick;
     else if (d.unequip) this.g.unequip(d.unequip);
+    else if (d.invest) { this.g.investSkill(d.invest); }
     else if (d.skill) this.pickSkill = this.pickSkill === d.skill ? null : d.skill;
     else if (d.assign !== undefined && d.assign !== '') {
       if (this.pickSkill) { this.g.assignSlot(+d.assign, this.pickSkill); this.pickSkill = null; }

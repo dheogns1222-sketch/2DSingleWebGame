@@ -5,9 +5,12 @@ export const VIEW_W = 480, VIEW_H = 270;
 
 export const PLAYER_BASE = { hp: 100, mp: 50, atk: 10, def: 2, spd: 92 };
 export const LEVEL_GAIN = { hp: 12, mp: 6, atk: 2, def: 1 };
-export const expToNext = (lv) => Math.round(18 * Math.pow(lv, 1.55));
+// 최대 레벨은 sim/skillLevels.js 정본을 재노출 (Lv30). 곡선 수치는 Phase 7에서 최종 조정.
+export { MAX_LV } from './sim/skillLevels.js';
+// 초반 빠르게(Lv1→2 = 18) 후반 가파르게. 2~3시간 목표 = 누적 ~18k exp (src/sim/progression.js 추정표 참고)
+export const expToNext = (lv) => Math.round(18 * Math.pow(lv, 1.3));
 export const SLOT_KEYS = ['A', 'S', 'D', 'F', 'G', 'H'];
-export const SLOT_LEVELS = [1, 1, 1, 4, 7, 10];
+export const SLOT_LEVELS = [1, 1, 3, 6, 10, 15];
 export const slotsForLevel = (lv) => SLOT_LEVELS.filter((l) => lv >= l).length;
 
 // ---------- 아이템 ----------
@@ -36,6 +39,7 @@ export const ITEMS = {
   hp_potion:   { name: '체력 물약', kind: 'potion', price: 20, color: '#e74c3c', heal: 40, desc: '체력 40 회복.' },
   mp_potion:   { name: '마력 물약', kind: 'potion', price: 22, color: '#3498db', mana: 30, desc: '마력 30 회복.' },
   hp_potion2:  { name: '고급 체력 물약', kind: 'potion', price: 55, color: '#ff2d55', heal: 110, desc: '체력 110 회복.' },
+  forget_potion:{ name: '망각의 물약', kind: 'potion', price: 150, color: '#b39ddb', forget: true, desc: '마신 뒤 모든 마법의 투자 포인트를 돌려받는다.' },
   rage_potion: { name: '분노 물약', kind: 'potion', price: 40, color: '#ff8c00', buff: 'rage', dur: 45, desc: '45초간 공격 +50%.' },
   light_potion:{ name: '빛의 물약', kind: 'potion', price: 45, color: '#fff3a0', buff: 'light', dur: 120, desc: '120초간 어둠을 밝힌다.' },
   frost_potion:{ name: '서리 물약', kind: 'key', price: 40, color: '#a8e6ff', desc: '무엇이든 얼린다. 뜨거운 바위도.' },
@@ -142,7 +146,7 @@ export const BOSSES = {
 export { MAPS, THEMES } from './maps.js';
 
 // 상인
-export const SHOP = ['herb', 'water', 'glowshroom', 'hp_potion', 'mp_potion'];
+export const SHOP = ['herb', 'water', 'glowshroom', 'hp_potion', 'mp_potion', 'forget_potion'];
 export const SMITH_SHOP = ['moss_robe', 'wing_charm', 'ember_staff', 'shell_robe'];
 export const MERCHANT_LINES = [
   ['피오나', '어머, 그 솥. 너 그 할아버지 견습생이지?', '빛버섯을 물에 담가 봐. 머리가 맑아져.'],

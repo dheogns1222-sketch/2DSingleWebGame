@@ -2,6 +2,8 @@
 import { ITEMS, RECIPE_BY_KEY, recipeKey } from '../data.js';
 import { stats, addItem, removeItem } from '../state.js';
 import { sfx } from '../audio.js';
+import { SKILLS } from '../data/skills.js';
+import { invest, refundAll, skillLv } from '../sim/skillLevels.js';
 import { apply as applyUpgrade, upLv, upName, resetIfGone } from '../sim/upgrade.js';
 
 export const economyMethods = {
@@ -12,6 +14,7 @@ export const economyMethods = {
     const it = ITEMS[id];
     if (it.kind === 'equip') return this.equip(id);
     if (it.kind !== 'potion') return;
+    if (it.forget) return this.confirmForget(id);
     const st = stats(s);
     removeItem(s, id);
     if (it.heal) s.hp = Math.min(st.hp, s.hp + it.heal);
@@ -21,6 +24,21 @@ export const economyMethods = {
     if (this.player) this.fx.spawn('heal', this.player.x, this.player.y + 8, it.buff ? { palette: ['#7d6608', it.color, '#ffffff'] } : {});
     this.ui.toast(`${it.name} 사용`, it.color);
     sfx('pick');
+  },
+  // 망각의 물약: 확인 후 전체 환급
+  confirmForget(id) {
+    this.ui.close();
+    this.ui.dialog('망각의 물약', [{ text: '모든 마법의 투자를 지우고 포인트를 돌려받는다. 마실까?', choices: [{ label: '마신다', value: 1 }, { label: '그만둔다', value: 0 }] }], (v) => {
+      if (!v || !removeItem(this.state, id)) return;
+      refundAll(this.state);
+      this.ui.toast('마법 포인트를 모두 돌려받았다 (K)', '#b39ddb');
+      this.saveNow(true);
+    });
+  },
+  investSkill(id) {
+    if (!invest(this.state, id)) return;
+    this.ui.toast(`${SKILLS[id].name} Lv.${skillLv(this.state, id)}`, SKILLS[id].color || '#2ad4c0');
+    this.saveNow(true);
   },
   equip(id) {
     const s = this.state;

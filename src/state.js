@@ -2,7 +2,7 @@
 import { giveHint } from './sim/recipeHints.js';
 import { upStat } from './sim/upgrade.js';
 import { migrateSkills } from './sim/skillLevels.js';
-import { PLAYER_BASE, RECIPES, LEVEL_GAIN, ITEMS, START_SKILLS, expToNext, slotsForLevel } from './data.js';
+import { PLAYER_BASE, RECIPES, LEVEL_GAIN, ITEMS, START_SKILLS, expToNext, slotsForLevel, MAX_LV } from './data.js';
 
 const SAVE_KEY = 'cauldron_apprentice_save_v1';
 const SET_KEY = 'cauldron_apprentice_settings_v1';
@@ -67,13 +67,16 @@ export function removeItem(s, id, n = 1) {
 
 /** 경험치를 더하고 오른 레벨 수를 돌려준다. */
 export function gainExp(s, n) {
+  // 만렙: 경험치 정지 (구 세이브 lv>MAX_LV 도 캡으로 정리)
+  if (s.lv >= MAX_LV) { s.lv = MAX_LV; s.exp = 0; return 0; }
   s.exp += n;
   let ups = 0;
-  while (s.exp >= expToNext(s.lv)) {
+  while (s.lv < MAX_LV && s.exp >= expToNext(s.lv)) {
     s.exp -= expToNext(s.lv);
     s.lv++;
     ups++;
   }
+  if (s.lv >= MAX_LV) s.exp = 0;
   if (ups) {
     const st = stats(s);
     s.hp = st.hp;

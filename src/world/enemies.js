@@ -172,7 +172,7 @@ export const enemiesMethods = {
 
   enemyShot(x, y, ang, spd, dmg, tex) {
     const b = this.ebullets.create(x, y, tex);
-    b.setVelocity(Math.cos(ang) * spd, Math.sin(ang) * spd).setDepth(700);
+    b.setVelocity(Math.cos(ang) * spd, Math.sin(ang) * spd).setDepth(905); // 적 탄은 플레이어 이펙트층(900) 위 — 가독성
     b.body.setSize(4, 4);
     b.dmg = dmg;
     this.time.delayedCall(4000, () => b.active && b.destroy());
@@ -235,9 +235,10 @@ export const enemiesMethods = {
       this.ui.setFace('happy', 1500);
       this.fx.spawn('levelUp', this.player.x, this.player.y + 8, { follow: this.player });
       this.ui.toast(`레벨 업! Lv.${this.state.lv}`, '#2ad4c0');
+      this.ui.banner('마법 포인트 +1', 'K 키로 스킬을 강화하세요', 'unlock');
       this.syncLevelSkills(true);
       const si = SLOT_LEVELS.indexOf(this.state.lv);
-      if (si >= 3) this.ui.toast(`스킬 슬롯 ${['A', 'S', 'D', 'F', 'G', 'H'][si]}가 열렸다 (K)`, '#2ad4c0');
+      if (si >= 2) this.ui.toast(`스킬 슬롯 ${['A', 'S', 'D', 'F', 'G', 'H'][si]}가 열렸다 (K)`, '#2ad4c0');
     }
   },
 
@@ -280,7 +281,8 @@ export const enemiesMethods = {
     if (s.buffs.shield > 0 && s.shieldHp > 0) {
       const ab = Math.min(s.shieldHp, amt); s.shieldHp -= ab; amt -= ab;
       this.floatText(p.x, p.y - 14, '방어 ' + ab, '#5dade2');
-      if (s.shieldHp <= 0) s.buffs.shield = 0;
+      this.onShieldAbsorb(ab, src);
+      if (s.shieldHp <= 0) { s.buffs.shield = 0; this.onShieldBreak(); }
       if (amt <= 0) { p.inv = 0.3; return; }
     }
     s.hp -= amt;

@@ -22,3 +22,7 @@ K-뉴딜 NC AI 교육_2D Web game 개인 프로젝트 저장소
 - 엔진: Phaser 3 (MIT)
 - 이펙트: [pixelfx](https://github.com/patch-gg/pixelfx) (MIT) — `src/vendor/pixelfx/LICENSE`, `NOTICE.md`
 - 그래픽: 현재 코드로 그린 자리표시. 다음 단계에서 VARCO 생성 이미지로 교체 (`assets/sprites/<key>.png`)
+
+## PC 실행 파일
+- `launcher/CauldronApprentice.exe` — index.html을 Edge(없으면 Chrome) 앱 창으로 연다(주소창 없는 단독 창, 전용 저장 공간). 바탕화면 바로가기 "솥의 견습생".
+- 다시 만들기: `C:\Windows\Microsoft.NET\Framework644.0.30319\csc.exe /target:winexe /codepage:65001 /win32icon:icon.ico /r:System.Windows.Forms.dll /out:CauldronApprentice.exe Launcher.cs` (launcher 폴더에서)

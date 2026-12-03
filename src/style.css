@@ -115,6 +115,22 @@ body.nohints small, body.nohints .key { display: none; }
 /* ---------- 창 ---------- */
 #win { position: fixed; inset: 0; display: none; place-items: center; background: rgba(0, 0, 0, 0.45); }
 #win.show { display: grid; }
+/* 시스템 메뉴(Esc): I 창과 별도 층 — 창 위에 겹쳐 뜬다 */
+#sys { position: fixed; inset: 0; z-index: 45; display: none; place-items: center; background: rgba(4, 3, 10, 0.62); backdrop-filter: blur(2px); }
+#sys.show { display: grid; }
+#sys .syspanel { width: min(380px, 92vw); background: #12101e; border: 1px solid var(--line); border-radius: 8px; padding: 16px; box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6); }
+#sys h3 { margin: 0 0 12px; font-size: 15px; display: flex; justify-content: space-between; align-items: center; }
+#sys .sysmenu { display: flex; flex-direction: column; gap: 6px; }
+#sys .sysmenu button { text-align: left; padding: 9px 12px; }
+#sys .sysmenu button small { float: right; color: var(--dim); }
+.slotlist { display: flex; flex-direction: column; gap: 6px; }
+.slotrow { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); text-align: left; width: 100%; }
+.slotrow.cur { border-color: var(--accent); }
+.slotrow .no { font-weight: 700; color: var(--accent); width: 18px; }
+.slotrow .inf { flex: 1; font-size: 12px; }
+.slotrow .inf small { display: block; color: var(--dim); font-size: 10px; }
+.slotrow.empty .inf { color: var(--dim); }
+#title .slotlist { width: 340px; margin: 6px auto; }
 .panel { width: min(720px, 94vw); max-height: 86vh; display: flex; flex-direction: column; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5); }
 .panel header { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-bottom: 1px solid var(--line); }
 .panel header h2 { margin: 0; font-size: 15px; }

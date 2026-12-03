@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { TILE, VIEW_W, VIEW_H, MAPS } from '../data.js';
-import { newState, stats, save, load, hasSave, loadSettings, saveSettings } from '../state.js';
+import { newState, stats, save, load, hasSave, loadSettings, saveSettings, SLOTS, slotInfo, currentSlot, setCurrentSlot } from '../state.js';
 import { buildArt, queueEmbedded } from '../art.js';
 import { FxLayer } from '../fxlayer.js';
 import { UI, setIconSource, setPortraitSource, embedPortrait } from '../ui.js';
@@ -60,7 +60,8 @@ export class World extends Phaser.Scene {
     this.navReset();
     this.ui.bossBar(null);
     document.body.classList.add('on-title');
-    this.ui.title(hasSave(), () => this.startGame(newState(), true), () => this.startGame(load() || newState(), false));
+    this.ui.title(hasSave(), (n) => { setCurrentSlot(n); this.startGame(newState(), true); this.saveNow(true); },
+      (n) => { setCurrentSlot(n); this.startGame(load(n) || newState(), false); });
   }
   toTitle() { this.saveNow(true); this.showTitle(); }
 
@@ -109,17 +110,27 @@ export class World extends Phaser.Scene {
     } else if (t.step === 'fight' && this.mapId !== 'town') { this.ui.tip(null); this.tut = null; }
   }
 
-  saveInfo() {
-    const s = load();
-    if (!s) return null;
-    const m = Math.floor((s.playTime || 0) / 60);
-    return `Lv.${s.lv} · ${MAPS[s.map]?.name || ''} · ${m}분`;
+  currentSlot() { return currentSlot(); }
+  /** 슬롯 1~5 요약: { n, label, sub } (빈 슬롯은 label null) */
+  slotRows() {
+    return Array.from({ length: SLOTS }, (_, i) => {
+      const n = i + 1, s = slotInfo(n);
+      if (!s) return { n, label: null, sub: '' };
+      const when = s.savedAt ? new Date(s.savedAt).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
+      return { n, label: `Lv.${s.lv} · ${MAPS[s.map]?.name || ''}`, sub: `플레이 ${Math.floor(s.playTime / 60)}분${when ? ' · ' + when : ''}` };
+    });
   }
-  loadGame() {
-    const s = load();
+  saveToSlot(n) {
+    if (!this.state) return;
+    setCurrentSlot(n);
+    this.saveNow();
+  }
+  loadGame(n = currentSlot()) {
+    const s = load(n);
     if (!s) return this.ui.toast('저장된 진행이 없다', '#f5b7b1');
+    setCurrentSlot(n);
     this.startGame(s, false);
-    this.ui.toast('불러왔다', '#2ad4c0');
+    this.ui.toast(`슬롯 ${n}을 불러왔다`, '#2ad4c0');
   }
   quitGame() {
     this.saveNow(true);
@@ -147,9 +158,10 @@ export class World extends Phaser.Scene {
       return;
     }
     if (ui.mode === 'title' || ui.mode === 'end') return;
-    if (k === 'escape') { if (ui.mode) ui.close(); else ui.open('system'); return; }
+    if (k === 'escape') { if (ui.sys) ui.closeSys(); else if (ui.mode) ui.close(); else ui.openSys(); return; }
+    if (ui.sys) return; // 시스템 메뉴가 떠 있으면 다른 입력 무시
     if (k === 'm' && (ui.mode === null || ui.mode === 'win')) { if (ui.mode === 'win') ui.close(); else this.openMap(); return; }
-    const tabs = { i: 'bag', e: 'profile', k: 'skills', u: 'codex', j: 'quests' };
+    const tabs = { i: 'profile', e: 'profile', k: 'skills', u: 'codex', j: 'quests' };
     if (tabs[k] && !ev.ctrlKey && (ui.mode === null || ui.mode === 'win')) { ui.toggle(tabs[k]); return; }
     if (ui.mode) return;
     const slot = ['a', 's', 'd', 'f', 'g', 'h'].indexOf(k);
@@ -247,7 +259,7 @@ export class World extends Phaser.Scene {
   saveNow(silent = false) {
     if (!this.state) return;
     const ok = save(this.state);
-    if (!silent) this.ui.toast(ok ? '저장했다' : '저장 실패 (브라우저 저장소를 쓸 수 없음)', ok ? '#2ad4c0' : '#f5b7b1');
+    if (!silent) this.ui.toast(ok ? `슬롯 ${currentSlot()}에 저장했다` : '저장 실패 (브라우저 저장소를 쓸 수 없음)', ok ? '#2ad4c0' : '#f5b7b1');
   }
 }
 

@@ -29,7 +29,8 @@ const MINI_FOG = '#0a0c10';
 const PIN_COL = '#ffd166';
 const MINI_GLYPH = { '#ffd166': '★', '#ff3b3b': '☠', '#c39bd3': '◆', '#7f8c8d': '◇', '#f7dc6f': '●', '#f1c40f': '▣', '#5dade2': '⚑', '#2ad4c0': '♨', '#e8a33d': '$', '#9fa8ff': 'Z' };
 const KEYS = SLOT_KEYS;
-const TABS = [['system', '메뉴', 'Esc'], ['bag', '가방', 'I'], ['profile', '프로필', 'E'], ['skills', '스킬', 'K'], ['codex', '도감', 'U'], ['quests', '퀘스트', 'J'], ['settings', '설정', '']];
+// I 창 탭 노출 순서: 프로필-가방-스킬-도감-퀘스트-설정. 시스템 메뉴(Esc)는 별도 층(#sys)
+const TABS = [['profile', '프로필', 'I'], ['bag', '가방', ''], ['skills', '스킬', 'K'], ['codex', '도감', 'U'], ['quests', '퀘스트', 'J'], ['settings', '설정', '']];
 
 // 아이콘: VARCO 아이콘 텍스처(icon_<id>)를 data URL로 캐시해서 쓴다. 없으면 색 도형으로 대체
 const ICONS = {};
@@ -89,10 +90,11 @@ export class UI {
   }
 
   get state() { return this.g.state; }
-  isBlocking() { return this.mode !== null; }
+  isBlocking() { return this.mode !== null || !!this.sys; }
 
   bind() {
     $('#win').addEventListener('click', (e) => this.onWinClick(e));
+    $('#sys').addEventListener('click', (e) => this.onSysClick(e));
     $('#dialog').addEventListener('click', (e) => {
       const c = e.target.closest('[data-choice]');
       if (c) return this.choose(+c.dataset.choice);
@@ -105,7 +107,7 @@ export class UI {
     });
     $('#menu-btns').addEventListener('click', (e) => {
       const b = e.target.closest('[data-open]');
-      if (b) { sfx('ui'); if (b.dataset.open === 'map') this.g.openMap(); else this.toggle(b.dataset.open); }
+      if (b) { sfx('ui'); if (b.dataset.open === 'map') this.g.openMap(); else if (b.dataset.open === 'sys') this.openSys(); else this.toggle(b.dataset.open); }
     });
     // 스킬 슬롯 드래그 지정
     $('#win').addEventListener('dragstart', (e) => {
@@ -526,16 +528,57 @@ export class UI {
     return `<nav class="tabs qtabs">${nav}</nav><div class="qlist">${body}</div>`;
   }
 
-  tab_system() {
-    const info = this.g.saveInfo();
-    return `<div class="sysmenu">
-      <button data-act="resume">계속하기 <small>Esc</small></button>
-      <button data-act="save">저장하기</button>
-      <button data-act="load" ${info ? '' : 'disabled'}>불러오기${info ? `<small>${esc(info)}</small>` : '<small>저장 없음</small>'}</button>
-      <button data-act="settings">설정</button>
-      <button data-act="title">타이틀로 나가기</button>
-      <button data-act="quit" class="danger">게임 종료</button>
-      <p class="dim">진행은 지역 이동·연성·보스 처치·침대에서 자동 저장됩니다.</p></div>`;
+  // ---------- 시스템 메뉴(Esc) — I 창과 다른 층(#sys) ----------
+  openSys(view = 'menu') {
+    if (this.mode === 'dialog' || this.mode === 'title' || this.mode === 'end' || this.mode === 'cine') return;
+    this.sys = view;
+    $('#sys').classList.add('show');
+    this.renderSys();
+  }
+  closeSys() {
+    this.sys = null;
+    $('#sys').classList.remove('show');
+    if (!this.mode) this.g.onUiClosed && this.g.onUiClosed();
+  }
+  /** 슬롯 목록 HTML. act: 'save' | 'load' | 'new'(타이틀) */
+  slotListHtml(act) {
+    const cur = this.g.currentSlot?.();
+    return `<div class="slotlist">${this.g.slotRows().map(({ n, label, sub }) => {
+      const off = !label && act === 'load';
+      return `<button class="slotrow ${label ? '' : 'empty'} ${n === cur && act !== 'new' ? 'cur' : ''}" data-slot${act}="${n}" ${off ? 'disabled' : ''}>
+        <span class="no">${n}</span><span class="inf">${label ? esc(label) : '빈 슬롯'}<small>${label ? esc(sub) : act === 'load' ? '' : '여기에 새로 저장'}</small></span></button>`;
+    }).join('')}</div>`;
+  }
+  renderSys() {
+    let h;
+    if (this.sys === 'save' || this.sys === 'load') {
+      h = `<h3>${this.sys === 'save' ? '저장할 슬롯' : '불러올 슬롯'}<button class="mini" data-sys="menu">← 뒤로</button></h3>${this.slotListHtml(this.sys)}`;
+    } else {
+      h = `<h3>메뉴 <small class="dim">슬롯 ${this.g.currentSlot?.() || 1}</small></h3><div class="sysmenu">
+      <button data-sys="resume">계속하기 <small>Esc</small></button>
+      <button data-sys="save">저장하기 <small>슬롯 선택</small></button>
+      <button data-sys="load" ${this.g.slotRows().some((r) => r.label) ? '' : 'disabled'}>불러오기 <small>슬롯 선택</small></button>
+      <button data-sys="settings">설정</button>
+      <button data-sys="title">타이틀로 나가기</button>
+      <button data-sys="quit" class="danger">게임 종료</button>
+      <p class="dim">자동 저장(지역 이동·연성·보스 처치·침대)은 지금 슬롯에 됩니다.</p></div>`;
+    }
+    $('#sys').innerHTML = `<div class="syspanel">${h}</div>`;
+  }
+  onSysClick(e) {
+    if (e.target.id === 'sys') return this.closeSys(); // 바깥 클릭
+    const t = e.target.closest('button');
+    if (!t || t.disabled) return;
+    sfx('ui');
+    const d = t.dataset;
+    if (d.slotsave) { this.g.saveToSlot(+d.slotsave); return this.closeSys(); }
+    if (d.slotload) { this.closeSys(); this.close(); return this.g.loadGame(+d.slotload); }
+    const a = d.sys;
+    if (a === 'resume') return this.closeSys();
+    if (a === 'save' || a === 'load' || a === 'menu') { this.sys = a; return this.renderSys(); }
+    if (a === 'settings') { this.closeSys(); return this.open('settings'); }
+    if (a === 'title') { this.closeSys(); this.close(); return this.g.toTitle(); }
+    if (a === 'quit') { this.closeSys(); this.close(); return this.g.quitGame(); }
   }
 
   // 시네마틱: shots = [{ bg, img?(EMBED 키), pan?:{from:[x%,y%,scale],to:[...]}, who?, fx?, sprites:[...], lines:[...], dur }]
@@ -692,7 +735,7 @@ export class UI {
     else if (d.act === 'title') { this.close(); this.g.toTitle(); return; }
     else if (d.act === 'resume') return this.close();
     else if (d.act === 'settings') this.tab = 'settings';
-    else if (d.act === 'load') { this.close(); this.g.loadGame(); return; }
+    else if (d.act === 'load') { this.openSys('load'); return; }
     else if (d.act === 'quit') { this.close(); this.g.quitGame(); return; }
     if (this.mode) this.render();
   }
@@ -710,19 +753,29 @@ export class UI {
   }
 
   // ---------- 타이틀 / 엔딩 ----------
+  /** 타이틀: 새로 시작/이어하기 → 슬롯(1~5) 고르기. onNew(n)·onLoad(n) */
   title(hasSave, onNew, onLoad) {
     this.mode = 'title';
     const el = $('#title');
-    el.innerHTML = `<div class="title-box"><h1>솥의 견습생</h1><p class="sub">CAULDRON APPRENTICE</p>
+    const main = () => `<div class="title-box"><h1>솥의 견습생</h1><p class="sub">CAULDRON APPRENTICE</p>
       <button data-t="new">새로 시작</button>${hasSave ? '<button data-t="load">이어하기</button>' : ''}
       <p class="dim">방향키 이동 · Ctrl 공격 · A~H 스킬 · B 마을 귀환 · Space 대화 · 마우스로 UI</p><p class="tiny">v${__VERSION__} · 이펙트 pixelfx (MIT) · 그래픽 VARCO</p></div>`;
+    const pick = (act) => `<div class="title-box"><h1>${act === 'new' ? '새로 시작할 슬롯' : '이어할 슬롯'}</h1>${this.slotListHtml(act)}
+      ${act === 'new' ? '<p class="dim">저장이 있는 슬롯을 고르면 덮어씁니다.</p>' : ''}<button data-t="back">← 뒤로</button></div>`;
+    el.innerHTML = main();
     el.classList.add('show');
     el.onclick = (e) => {
-      const b = e.target.closest('[data-t]');
-      if (!b) return;
+      const b = e.target.closest('button');
+      if (!b || b.disabled) return;
+      const d = b.dataset;
+      if (d.t === 'new' || d.t === 'load') { el.innerHTML = pick(d.t); return; }
+      if (d.t === 'back') { el.innerHTML = main(); return; }
+      const n = +(d.slotnew || d.slotload);
+      if (!n) return;
+      if (d.slotnew && this.g.slotRows()[n - 1].label && !confirm(`슬롯 ${n}의 진행을 지우고 새로 시작할까요?`)) return;
       el.classList.remove('show');
       this.mode = null;
-      b.dataset.t === 'new' ? onNew() : onLoad();
+      d.slotnew ? onNew(n) : onLoad(n);
     };
   }
   ending(s, onContinue, endingId) {

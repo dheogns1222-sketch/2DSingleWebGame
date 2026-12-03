@@ -100,11 +100,34 @@ function safeSet(key, val) {
   try { localStorage.setItem(key, val); return true; } catch { return false; }
 }
 
-export function save(s) {
-  return safeSet(SAVE_KEY, JSON.stringify(s));
+// ---------- 저장 슬롯(5개) ----------
+// 1번 슬롯 = 예전 단일 저장 키 그대로(기존 세이브가 자동으로 1번에 보인다). 2~5번은 _slotN
+export const SLOTS = 5;
+const CUR_KEY = 'cauldron_apprentice_cur_slot';
+export const slotKey = (n) => (n === 1 ? SAVE_KEY : `${SAVE_KEY}_slot${n}`);
+/** 지금 플레이 중인 슬롯(1~5). 자동 저장·저장하기가 이 슬롯에 쓴다 */
+export function currentSlot() {
+  const n = +safeGet(CUR_KEY);
+  return n >= 1 && n <= SLOTS ? n : 1;
 }
+export function setCurrentSlot(n) { safeSet(CUR_KEY, String(n)); }
+
+export function save(s, slot = currentSlot()) {
+  return safeSet(slotKey(slot), JSON.stringify({ ...s, savedAt: Date.now() }));
+}
+/** 어느 슬롯이든 저장이 하나라도 있나 */
 export function hasSave() {
-  return !!safeGet(SAVE_KEY);
+  for (let n = 1; n <= SLOTS; n++) if (safeGet(slotKey(n))) return true;
+  return false;
+}
+/** 슬롯 요약(목록 표시용). 비었으면 null */
+export function slotInfo(n) {
+  const raw = safeGet(slotKey(n));
+  if (!raw) return null;
+  try {
+    const s = JSON.parse(raw);
+    return { lv: s.lv || 1, map: s.map, playTime: s.playTime || 0, savedAt: s.savedAt || null };
+  } catch { return null; }
 }
 /** 세이브 → v2. ver 없으면 v1: 제작함(2) → brewed + 재료 전부 공개. 멱등. */
 export function migrate(raw) {
@@ -139,8 +162,8 @@ export function migrate(raw) {
   s.ver = 2;
   return s;
 }
-export function load() {
-  const raw = safeGet(SAVE_KEY);
+export function load(slot = currentSlot()) {
+  const raw = safeGet(slotKey(slot));
   if (!raw) return null;
   try {
     return migrate(JSON.parse(raw));
@@ -148,8 +171,8 @@ export function load() {
     return null;
   }
 }
-export function wipe() {
-  try { localStorage.removeItem(SAVE_KEY); } catch {}
+export function wipe(slot = currentSlot()) {
+  try { localStorage.removeItem(slotKey(slot)); } catch {}
 }
 
 export const DEFAULT_SETTINGS = { volume: 0.5, musicVol: 0.6, ambVol: 0.6, shake: true, keyHints: true, dmgNumbers: true, hints: true };

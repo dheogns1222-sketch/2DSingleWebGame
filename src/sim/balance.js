@@ -1,6 +1,6 @@
 // 밸런스 시뮬레이터 (순수 함수, Phaser 무관). 레벨별 플레이어 스탯·스킬 dps·적 TTK·피격 비율·exp/시간 추정.
 // 수치 조정은 src/data.js 에서 하고, 이 표로 목표(스펙 §9·§10-1) 안에 드는지 확인한다.
-import { ENEMIES, BOSSES, PLAYER_BASE, LEVEL_GAIN, slotsForLevel, MAX_LV } from '../data.js';
+import { ENEMIES, BOSSES, PLAYER_BASE, LEVEL_GAIN, slotsForLevel, MAX_LV, manaRegen } from '../data.js';
 import { SKILLS, START_SKILLS } from '../data/skills.js';
 import { resolveSkill, MAIN_QUESTS } from './skillLevels.js';
 import { newState, stats } from '../state.js';
@@ -75,7 +75,7 @@ export function investSkills(s) {
 /** 지속 dps(보스전 기준): 기본공격 + 마나 예산 안에서 효율 순으로 쓴 스킬. ACC 적용 */
 export function playerDps(lv, T = BOSS_FIGHT_SEC) {
   const s = playerAt(lv), st = stats(s), inv = investSkills(s);
-  let budget = 2.2 + st.mp * 0.02 + st.mp / T; // 마나 재생 + 시작 풀(전투 시간 T로 분산)
+  let budget = manaRegen(st) + st.mp / T; // 마나 재생(장비 포함, 전투 중) + 시작 풀(전투 시간 T로 분산)
   const list = Object.entries(inv).map(([id, k]) => { const c = castInfo(resolveSkill(id, k), st.atk); return { ...c, eff: c.mp ? c.dmg / c.mp : 0, rate: c.mp / c.cd }; }).filter((c) => c.dmg > 0).sort((a, b) => b.eff - a.eff);
   let skill = 0;
   for (const c of list) { const use = Math.min(c.rate, budget); skill += use * c.eff; budget -= use; if (budget <= 0) break; }

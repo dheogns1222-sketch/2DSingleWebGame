@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { TILE, VIEW_W, VIEW_H, MAPS } from '../data.js';
+import { TILE, VIEW_W, VIEW_H, MAPS, MANA, manaRegen } from '../data.js';
 import { newState, stats, save, load, hasSave, loadSettings, saveSettings, SLOTS, slotInfo, currentSlot, setCurrentSlot } from '../state.js';
 import { buildArt, queueEmbedded } from '../art.js';
 import { FxLayer } from '../fxlayer.js';
@@ -216,7 +216,8 @@ export class World extends Phaser.Scene {
     for (const k in this.cool) this.cool[k] = Math.max(0, this.cool[k] - dt);
     for (const b in s.buffs) s.buffs[b] = Math.max(0, s.buffs[b] - dt);
     const st = stats(s);
-    s.mp = Math.min(st.mp, s.mp + dt * (2.2 + st.mp * 0.02));
+    const idle = this.time.now - (this.combatT || 0) > MANA.IDLE * 1000;
+    s.mp = Math.min(st.mp, s.mp + dt * manaRegen(st, s.buffs, idle));
     if (this.M.safe) s.hp = Math.min(st.hp, s.hp + dt * 4);
     tickDash(this.dashState, dt, dashInfo(s.equip).max);
     if (Phaser.Input.Keyboard.JustDown(this.keys.SHIFT) && !this.cutscene && !this.travelling) this.alchemyDash(st);

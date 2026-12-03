@@ -129,6 +129,7 @@ export const maploaderMethods = {
     );
     this.placeBuildings(th); // 마을 건물·이름표
     this.placeMinis();
+    if (!M.world && !M.safe) this.placeSpring(grid);
     // at 불일치(벽 안 시작 방지): 'P' → 링크 문자 → 첫 걸을 수 있는 칸 순으로 폴백
     const rs = resolveStart(grid, at, M.links) || { tx: 4, ty: 4, ch: 'P' };
     const start = { x: rs.tx * TILE + 8, y: rs.ty * TILE + 8, ch: rs.ch };
@@ -235,6 +236,29 @@ export const maploaderMethods = {
   },
 
   bob(o) { this.tweens.add({ targets: o, y: o.y - 1, yoyo: true, repeat: -1, duration: 600, ease: 'Sine.easeInOut' }); },
+
+  /** C-3 마력 샘: 던전 층마다 입구(F/P)에서 3~4칸 떨어진 빈 바닥에 하나 */
+  placeSpring(grid) {
+    let st = null;
+    grid.forEach((r, y) => [...r].forEach((c, x) => { if (!st && (c === 'F' || c === 'P')) st = [x, y]; }));
+    if (!st) return;
+    const seen = new Map([[st.join(), 0]]), q = [st];
+    let pick = null;
+    while (q.length && !pick) {
+      const [x, y] = q.shift(), d = seen.get(x + ',' + y);
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const nx = x + dx, ny = y + dy, c = grid[ny]?.[nx], k = nx + ',' + ny;
+        if (!c || seen.has(k) || !'.,*='.includes(c)) continue;
+        seen.set(k, d + 1); q.push([nx, ny]);
+        if (d + 1 >= 3 && !pick) pick = [nx, ny];
+      }
+    }
+    if (!pick) return;
+    const o = this.add.image(pick[0] * TILE + 8, pick[1] * TILE + 6, this.textures.exists('well') ? 'well' : 'crystal').setTint(0x5ee6d0).setDepth(pick[1] * TILE + 8);
+    o.kind = 'spring'; o.label = '마력 샘 마시기';
+    if ((this.springT?.[this.mapId] || 0) > this.time.now) o.setAlpha(0.45);
+    this.objects.add(o);
+  },
 
   makePlayer(x, y) {
     this.pshadow = this.add.image(x, y + 10, 'shadow').setDepth(1);

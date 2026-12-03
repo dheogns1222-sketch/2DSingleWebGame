@@ -1,12 +1,21 @@
 // World 씬 믹스인: skills
 import Phaser from 'phaser';
-import { SKILLS, SLOT_LEVELS } from '../data.js';
+import { SKILLS, SLOT_LEVELS, MANA, mpCost } from '../data.js';
 import { stats, maxSlots } from '../state.js';
 import { resolveSkill, skillLv } from '../sim/skillLevels.js';
 import { sfx } from '../audio.js';
 import { hitstopGate, fxPalette, fanOffsets, FX_R } from '../sim/skillFx.js';
 
+
 export const skillsMethods = {
+
+  /** 정수 흡수(패시브): 기본 공격 명중·처치 시 마력 */
+  essenceGain(kill) {
+    const s = this.state, lv = skillLv(s, 'essence');
+    if (!lv) return;
+    const sk = resolveSkill('essence', lv), st = stats(s), n = kill ? sk.mpOnKill || 0 : sk.mpOnHit || 0;
+    if (n) s.mp = Math.min(st.mp, s.mp + n);
+  },
 
   castSlot(i) {
     const s = this.state;
@@ -27,7 +36,7 @@ export const skillsMethods = {
       const id = s.slots[i];
       if (!id || this.cool[id] > 0) return;
       const sk = resolveSkill(id, skillLv(s, id) || 1);
-      if (!sk || s.mp < sk.mp) return;
+      if (!sk || sk.type === 'passive' || s.mp < mpCost(s, sk)) return;
       if (sk.type === 'auto' && !this.nearestEnemy(p.x, p.y, sk.range)) return;
       this.castSkill(id);
     });
@@ -38,7 +47,8 @@ export const skillsMethods = {
     const s = this.state, sk = resolveSkill(id, skillLv(s, id) || 1), p = this.player;
     if (!sk || !p) return;
     if (this.cool[id] > 0) return;
-    if (s.mp < sk.mp) return this.ui.toast('마력이 부족하다', '#85c1e9', 'combat');
+    if (sk.type === 'passive') return;
+    if (s.mp < mpCost(s, sk)) return this.ui.toast('마력이 부족하다', '#85c1e9', 'combat');
     if (this.M.safe && !['heal_mist', 'mana_shield', 'recall'].includes(id)) return this.ui.toast('마을에서는 마법을 아끼자', '#aaa', 'combat');
     const st = stats(s);
     const dmg = st.atk * sk.mult;
@@ -65,6 +75,17 @@ export const skillsMethods = {
     } else if (sk.type === 'instant') {
       if (sk.channel) {
         return this.startRecall(id, sk);
+      } else if (sk.mpGain) {                                       // 마력 순환: 체력 → 마력
+        const st2 = stats(s), cost = Math.round(st2.hp * sk.hpCost);
+        if (s.hp <= cost + 1) return this.ui.toast('체력이 너무 적다', '#f5b7b1', 'combat');
+        s.hp -= cost;
+        const gain = Math.round(st2.mp * sk.mpGain);
+        s.mp = Math.min(st2.mp, s.mp + gain);
+        this.skFx(sk, 'heal', p.x, p.y + 8);
+        this.ring(p.x, p.y, 26 * sk.vis.scale, this.skCol(sk), 500, 0.15);
+        this.floatText(p.x, p.y - 12, '+' + gain + ' MP', '#5ee6d0');
+        this.floatText(p.x, p.y - 2, '-' + cost, '#ff6b6b');
+        sfx('pick');
       } else if (sk.heal) {
         const st2 = stats(s);
         s.hp = Math.min(st2.hp, s.hp + st2.hp * sk.heal);
@@ -139,7 +160,8 @@ export const skillsMethods = {
       sfx('boom');
     }
     if (sk.vis.awaken) this.awakenCircle(p.x, p.y, sk);
-    s.mp -= sk.mp;
+    s.mp -= mpCost(s, sk);
+    this.combatT = this.time.now;
     this.cool[id] = sk.cd;
     if (id !== 'recall') { p.castT = 0.28; this.faceToward(this.aimDir(sk.range || 160)); }
   },
@@ -251,6 +273,7 @@ export const skillsMethods = {
   /** 마력 방패 흡수 훅(enemies.hurtPlayer): Lv2+ 흡수량 일부를 때린 적에게 되돌림 */
   onShieldAbsorb(ab, src) {
     const sk = this.shieldSk;
+    if (sk?.manaBack) { const st = stats(this.state); this.state.mp = Math.min(st.mp, this.state.mp + ab * sk.manaBack); }
     if (sk?.reflect && src && src.active && !src.sealed && this.enemies.contains(src)) this.damageEnemy(src, Math.max(1, Math.round(ab * sk.reflect)));
   },
   /** 방패 파괴 훅: Lv4+ 반경 폭발 */
@@ -419,6 +442,7 @@ export const skillsMethods = {
   assignSlot(i, skill) {
     const s = this.state;
     if (i >= maxSlots(s)) return;
+    if (skill && SKILLS[skill]?.type === 'passive') return this.ui.toast('패시브는 슬롯 없이 항상 켜져 있다', '#5ee6d0');
     if (skill && !s.skills.includes(skill)) return;
     const prev = s.slots.indexOf(skill);
     if (skill && prev >= 0) s.slots[prev] = s.slots[i];

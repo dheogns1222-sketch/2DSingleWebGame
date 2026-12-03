@@ -42,6 +42,7 @@ export function stats(s) {
     atk: PLAYER_BASE.atk + LEVEL_GAIN.atk * (s.lv - 1),
     def: PLAYER_BASE.def + LEVEL_GAIN.def * (s.lv - 1),
     spd: PLAYER_BASE.spd,
+    mpRegen: 0,
   };
   for (const id of Object.values(s.equip)) {
     if (!id) continue;

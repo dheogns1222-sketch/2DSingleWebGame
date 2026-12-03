@@ -1,7 +1,8 @@
 // World 씬 확장: NPC·구출·낚시·숨은 벽·필드 보스·환경 FX·좌표/지도
 import Phaser from 'phaser';
-import { TILE, ITEMS, ENEMIES, MAPS, SMITH_SHOP } from '../data.js';
-import { addItem } from '../state.js';
+import { TILE, ITEMS, ENEMIES, MAPS, SMITH_SHOP, FORGET, REGION_OF_MAP } from '../data.js';
+import { addItem, removeItem } from '../state.js';
+import { refundAll, pointsSpent } from '../sim/skillLevels.js';
 import { NPC_LINES, RESCUED_LINES } from '../story/lines.js';
 import { sfx } from '../audio.js';
 
@@ -124,6 +125,41 @@ export function installExtras(World) {
     if (q) return;
     const lines = NPC_LINES[n]?.[st] || RESCUED_LINES[n];
     if (lines) this.story([{ say: [o.label, ...lines] }]);
+    if (n === 'e') this.story([{ fn: () => this.elderReset(o) }]);
+  };
+
+  // ---------- C-2 장로 스킬 초기화 ----------
+  /** 대륙 재료(망각초·망각석·망각 종) 1개 = 초기화 1회, 최대 FORGET.max회. 재료가 없으면 어디서 나는지 귀띔 */
+  P.elderReset = function (o) {
+    const s = this.state, used = s.flags.resetUsed || 0;
+    const have = Object.values(FORGET.items).filter((id) => s.inv[id] > 0);
+    if (used >= FORGET.max) return this.ui.dialog(o.label, ['망각의 힘은 이제 다 썼다. 지금 네 마법이 네 길이다.']);
+    if (!have.length) {
+      if (pointsSpent(s) > 0 && !s.flags.elderResetHint) {
+        s.flags.elderResetHint = true;
+        this.ui.dialog(o.label, ['배운 마법을 되돌리고 싶으냐?', '숲·화산·성당에 망각의 재료가 하나씩 잠들어 있다.', '보물상자 속이나, 운이 좋으면 낚싯줄 끝에서도 나온다지.', '가져오면 내가 되돌려 주마. 대륙마다 한 번, 많아야 세 번이다.']);
+      }
+      return;
+    }
+    const id = have[0];
+    this.ui.dialog(o.label, [{ text: `${ITEMS[id].name}을(를) 가져왔구나. 배운 마법의 투자를 모두 되돌릴까? (남은 횟수 ${FORGET.max - used})`,
+      choices: [{ label: '되돌린다', value: 1 }, { label: '그만둔다', value: 0 }] }], (v) => {
+      if (!v) return;
+      removeItem(s, id);
+      refundAll(s);
+      s.flags.resetUsed = used + 1;
+      this.fx.spawn('heal', this.player.x, this.player.y + 8, { palette: ['#1b2631', '#b39ddb', '#ffffff'] });
+      this.ui.toast(`마법 투자를 되돌렸다 — 포인트 환급 (남은 초기화 ${FORGET.max - used - 1}회)`, '#b39ddb');
+      this.saveNow(true);
+    });
+  };
+
+  /** 대륙 망각 재료를 줄지(대륙마다 한 번만). 줬으면 id */
+  P.rollForget = function (chance) {
+    const s = this.state, region = REGION_OF_MAP[this.mapId], id = FORGET.items[region];
+    if (!id || s.flags['forget_' + region] || Math.random() >= chance) return null;
+    s.flags['forget_' + region] = true;
+    return id;
   };
 
   P.freeCage = function (o) {
@@ -172,6 +208,8 @@ export function installExtras(World) {
       const roll = Math.random() + quality * 0.15;
       const fish = lake && roll > 1.0 ? 'fish_gold' : lake && roll > 0.55 ? 'fish_silver' : roll > 0.9 ? 'fish_silver' : 'fish_carp';
       addItem(s, fish);
+      const fg = this.rollForget(FORGET.fish);
+      if (fg) { addItem(s, fg); this.ui.toast(`✦ 낚싯줄에 ${ITEMS[fg].name}이(가) 걸려 올라왔다!`, ITEMS[fg].color, 'loot'); }
       this.giveHint({ fish_carp: 'fish_soup', fish_silver: 'silver_tonic', fish_gold: 'gold_elixir' }[fish], '낚시');
       this.fx.spawn('collect', this.player.x, this.player.y - 6, { palette: ['#1b4f72', '#5dade2', '#ffffff'] });
       this.ui.toast(`${ITEMS[fish].name}을(를) 낚았다!${fish === 'fish_gold' ? ' ✨' : ''}`, ITEMS[fish].color, 'loot');

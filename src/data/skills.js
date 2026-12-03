@@ -11,9 +11,10 @@ export const SKILL_TYPES = {
   instant: { name: '즉발', color: '#9ee7ff', desc: '누르는 즉시 내 주변에 발동' },
   install: { name: '설치', color: '#ffb347', desc: '바닥에 놓으면 일정 시간 스스로 공격' },
   mine: { name: '매설', color: '#c39bd3', desc: '묻어 두면 적이 밟을 때 터진다' },
+  passive: { name: '패시브', color: '#5ee6d0', desc: '슬롯 없이 항상 켜져 있다' },
 };
 // 획득 경로: start(기본) | level(레벨 해금) | boss(군주 마법서) | system(전용 키)
-export const SKILL_SOURCES = { start: '기본 마법', level: '레벨 해금', boss: '군주의 마법서', system: '전용 키' };
+export const SKILL_SOURCES = { start: '기본 마법', level: '레벨 해금', boss: '군주의 마법서', system: '전용 키', quest: '퀘스트 보상' };
 
 // 레벨 공통 외형 단계(스펙 §9). 스킬별 pal(2색)은 Lv3부터 vis.palette로 들어간다
 export const VIS_STEPS = [
@@ -90,7 +91,25 @@ export const SKILLS = {
       { reflect: 0.3, note: '흡수한 피해 30%를 되돌림' },
       { absorb: 90, cd: 17, note: '흡수 60→90, 재사용 17초' },
       { radius: 80, mult: 1.5, note: '방패가 깨질 때 반경 80 폭발' },
-      { absorb: 140, dur: 10, mp: 30, note: '각성: 흡수 140·10초 성벽' },
+      { absorb: 140, dur: 10, mp: 30, manaBack: 0.4, note: '각성: 흡수 140·10초 성벽, 흡수 피해 40%를 마력으로' },
+    ] },
+  // C-3: 체력을 마력으로 바꾸는 즉발 (레벨이 오를수록 체력 비용↓·회복↑)
+  mana_cycle: { name: '마력 순환', type: 'instant', src: 'level', lv: 4, icon: 'icon_mana_cycle', color: '#5ee6d0', pal: ['#5ee6d0', '#e8fffb'], desc: '체력을 태워 마력을 되찾는다.',
+    levels: [
+      { mp: 0, cd: 25, mult: 0, hpCost: 0.1, mpGain: 0.35, note: '체력 10% → 마력 35%' },
+      { mpGain: 0.4, note: '마력 회복 35→40%' },
+      { hpCost: 0.08, cd: 22, note: '체력 비용 10→8%, 재사용 22초' },
+      { mpGain: 0.48, note: '마력 회복 40→48%' },
+      { hpCost: 0.06, mpGain: 0.55, cd: 18, note: '각성: 체력 6% → 마력 55%, 재사용 18초' },
+    ] },
+  // C-3: 기본 공격(Ctrl) 명중 시 마력 회복 — 슬롯 불필요. 퀘스트 '포자 걷어 내기' 보상
+  essence: { name: '정수 흡수', type: 'passive', src: 'quest', icon: 'icon_essence', color: '#5ee6d0', pal: ['#5ee6d0', '#ffffff'], desc: '기본 공격이 맞으면 마력을 빨아들인다.',
+    levels: [
+      { mp: 0, cd: 1, mult: 0, mpOnHit: 2, note: '기본 공격 명중 시 마력 +2' },
+      { mpOnHit: 3, note: '마력 +3' },
+      { mpOnHit: 3, mpOnKill: 4, note: '처치 시 마력 +4 추가' },
+      { mpOnHit: 4, note: '마력 +4' },
+      { mpOnHit: 5, mpOnKill: 8, note: '각성: 명중 +5, 처치 +8' },
     ] },
   fire_ring: { name: '화염 고리', type: 'instant', src: 'level', lv: 7, icon: 'icon_fire_ring', color: '#ff6f3c', pal: ['#ff6f3c', '#ffd54f'], desc: '내 주변을 불태우는 큰 폭발.',
     levels: [

@@ -473,7 +473,7 @@ export class UI {
         const has = s.skills.includes(id);
         if (id === 'recall') return '';
         if (!has) {
-          const how = sk.src === 'level' ? `Lv.${sk.lv} 달성 시 해금` : sk.src === 'boss' ? `${BOSSES[sk.from].name} 정화 시 획득` : '기본 마법';
+          const how = sk.src === 'level' ? `Lv.${sk.lv} 달성 시 해금` : sk.src === 'boss' ? `${BOSSES[sk.from].name} 정화 시 획득` : sk.src === 'quest' ? '서브 퀘스트 「포자 걷어 내기」 보상' : '기본 마법';
           return `<div class="scard locked"><div class="sicon">${skillIcon(id)}</div><div class="sbody"><div class="shead"><b>${esc(sk.name)}</b>${typeBadge(sk.type)}<em class="ssrc">${SKILL_SOURCES[sk.src]}</em></div><p>🔒 ${how}</p></div></div>`;
         }
         const stat = [

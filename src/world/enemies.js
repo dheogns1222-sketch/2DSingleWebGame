@@ -1,6 +1,6 @@
 // World 씬 믹스인: enemies
 import Phaser from 'phaser';
-import { ITEMS, ENEMIES, SLOT_LEVELS, TILE, MINI_REWARD } from '../data.js';
+import { ITEMS, ENEMIES, SLOT_LEVELS, TILE, MINI_REWARD, MANA } from '../data.js';
 import { stats, addItem, gainExp, goldMul } from '../state.js';
 import { sfx } from '../audio.js';
 import { AI_DEFAULTS, newAI, nextMobState, wanderStep, newStuck, trackStuck, aggroOnHit } from '../sim/mobAI.js';
@@ -207,6 +207,7 @@ export const enemiesMethods = {
     this.fx.spawn('poof', e.x, e.y + 4);
     const [item, chance] = def.drop;
     if (e.elite || Math.random() < chance) this.dropItem(e.x, e.y, item);
+    if (e.elite || Math.random() < MANA.CRYSTAL_P) this.dropItem(e.x + 6, e.y - 2, 'mana', MANA.CRYSTAL); // 마나 결정
     if (e.elite) { this.dropItem(e.x - 4, e.y, item); this.fx.spawn('collect', e.x, e.y, { palette: ['#7d6608', '#f1c40f', '#ffffff'] }); }
     // 황금 부적 등 골드 보너스
     const gold = Math.round(Phaser.Math.Between(def.gold[0], def.gold[1]) * goldMul(s));
@@ -250,7 +251,8 @@ export const enemiesMethods = {
 
   dropItem(x, y, item, amount = 1) {
     const d = this.drops.create(x, y, item === 'gold' ? 'coin' : 'drop');
-    if (item !== 'gold') d.setTint(Phaser.Display.Color.HexStringToColor(ITEMS[item].color).color);
+    if (item === 'mana') d.setTint(0x5ee6d0).setScale(1.2);
+    else if (item !== 'gold') d.setTint(Phaser.Display.Color.HexStringToColor(ITEMS[item].color).color);
     d.item = item; d.amount = amount; d.t = 0;
     d.setDepth(5);
     d.setVelocity(Phaser.Math.Between(-40, 40), Phaser.Math.Between(-40, 40)).setDamping(true).setDrag(0.05);
@@ -268,6 +270,10 @@ export const enemiesMethods = {
     if (!d.active) return;
     const s = this.state;
     if (d.item === 'gold') { s.gold += d.amount; sfx('pick'); }
+    else if (d.item === 'mana') {
+      const st = stats(s); s.mp = Math.min(st.mp, s.mp + d.amount);
+      this.floatText(d.x, d.y - 8, '+' + d.amount + ' MP', '#5ee6d0'); this.fx.spawn('collect', d.x, d.y, { palette: ['#0b3b36', '#5ee6d0', '#ffffff'] }); sfx('pick');
+    }
     else {
       addItem(s, d.item, d.amount);
       this.ui.toast(`+ ${ITEMS[d.item].name}`, ITEMS[d.item].color, 'loot');
@@ -284,6 +290,7 @@ export const enemiesMethods = {
     this.ui.setFace('hurt', 400);
     const st = stats(s);
     let amt = Math.max(1, Math.round(dmg - st.def * 0.6));
+    this.combatT = this.time.now;
     if (s.buffs.shield > 0 && s.shieldHp > 0) {
       const ab = Math.min(s.shieldHp, amt); s.shieldHp -= ab; amt -= ab;
       this.floatText(p.x, p.y - 14, '방어 ' + ab, '#5dade2');

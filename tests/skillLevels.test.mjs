@@ -6,7 +6,7 @@ import { migrate, newState } from '../src/state.js';
 
 test('데이터 규격: 핵심 13~14종 + recall, 5단계, Lv5 각성', () => {
   const core = Object.keys(SKILLS).filter((id) => id !== 'recall');
-  assert.ok(core.length >= 13 && core.length <= 14);
+  assert.ok(core.length >= 13 && core.length <= 16); // C-3: 마력 순환·정수 흡수 추가
   for (const id of core) {
     assert.equal(SKILLS[id].levels.length, 5, id);
     for (let l = 1; l <= 5; l++) {

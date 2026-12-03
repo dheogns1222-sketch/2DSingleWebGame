@@ -17,6 +17,8 @@ const IDLE_HINT = 30;   // 초: 진행·맵 이동 없이 이만큼 지나면 �
 const FOOT_TIME = 20;   // 초: 첫 방문 맵에서 빛 발자국을 뿌리는 시간
 
 // 퀘스트 챕터: 메인은 m1=프롤로그, m2~m5=1~4장. 서브는 권장 레벨 시작값으로 같은 장에 묶는다
+// 내비 색: 메인 = 금색, 서브 = 청록 (미니맵 핀도 같은 색)
+export const NAV_COL = { main: 0xffd166, sub: 0x5ee6d0 };
 const CHAPTERS = ['프롤로그 · 말하는 솥', '1장 · 포자 숲', '2장 · 잿불 화산', '3장 · 그림자 성당', '4장 · 검은 증류소'];
 export function chapterOf(id, q) {
   const m = /^m(\d+)$/.exec(id);
@@ -188,6 +190,8 @@ export const questingMethods = {
   },
   /** 목표 지점(월드 좌표). 다른 맵이면 그 맵으로 가는 다음 출입구 */
   navPoint() {
+    const tq = trackedLine(this.state, STORY)?.quest;
+    this.navKind = tq && QUESTS[tq].kind === 'main' ? 'main' : 'sub';
     const nav = navTarget(this.state, STORY);
     if (!nav) return null;
     if (nav.map === this.mapId) {
@@ -202,9 +206,11 @@ export const questingMethods = {
   updateNav(dt) {
     const p = this.player;
     if ((this.navT -= dt) <= 0) { this.navT = 0.25; this.navPt = this.navPoint(); }
-    if (!this.navArrow?.active) {
-      const g = this.navArrow = this.add.graphics().setDepth(1500).setAlpha(0.55);
-      g.fillStyle(0xffd166, 1).lineStyle(1, 0x000000, 1);
+    if (!this.navArrow?.active || this.navArrow.kind !== this.navKind) {
+      this.navArrow?.destroy();
+      const g = this.navArrow = this.add.graphics().setDepth(1500).setAlpha(0.6);
+      g.kind = this.navKind;
+      g.fillStyle(NAV_COL[this.navKind] || NAV_COL.main, 1).lineStyle(1, 0x000000, 1);
       g.beginPath(); g.moveTo(7, 0); g.lineTo(-4, -5); g.lineTo(-1, 0); g.lineTo(-4, 5); g.closePath(); g.fillPath(); g.strokePath();
     }
     const t = this.navPt;

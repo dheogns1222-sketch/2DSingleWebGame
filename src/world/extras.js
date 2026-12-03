@@ -228,7 +228,7 @@ export function installExtras(World) {
       else if (o.kind === 'cage') marks.push([o.x / TILE, o.y / TILE, '#5dade2', 3]);
       else if (o.kind === 'cauldron') marks.push([o.x / TILE, o.y / TILE, '#2ad4c0', 3]);
     }
-    if (this.navPt) marks.push([this.navPt.x / TILE, this.navPt.y / TILE, '#ffd166', 3]); // 퀘스트 목표 핀
+    if (this.navPt) marks.push([this.navPt.x / TILE, this.navPt.y / TILE, this.navKind === 'sub' ? '#5ee6d0' : '#ffd166', 3]); // 퀘스트 목표 핀(메인 금·서브 청록)
     return marks;
   };
 }

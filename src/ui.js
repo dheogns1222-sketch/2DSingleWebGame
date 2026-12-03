@@ -26,8 +26,8 @@ const MINI_PAL = {
   church: mp('#6a6478', '#8e86a0', '#2a2636', '#4a4058', '#4a3a6a', '#7a6a8a', '#554a66'),
 };
 const MINI_FOG = '#0a0c10';
-const PIN_COL = '#ffd166';
-const MINI_GLYPH = { '#ffd166': '★', '#ff3b3b': '☠', '#c39bd3': '◆', '#7f8c8d': '◇', '#f7dc6f': '●', '#f1c40f': '▣', '#5dade2': '⚑', '#2ad4c0': '♨', '#e8a33d': '$', '#9fa8ff': 'Z' };
+const PIN_COL = '#ffd166', PIN_SUB = '#5ee6d0';
+const MINI_GLYPH = { '#ffd166': '★', '#ff3b3b': '☠', '#c39bd3': '◆', '#7f8c8d': '◇', '#f7dc6f': '●', '#f1c40f': '▣', '#5dade2': '⚑', '#2ad4c0': '♨', '#e8a33d': '$', '#9fa8ff': 'Z', '#5ee6d0': '☆' };
 const KEYS = SLOT_KEYS;
 // I 창 탭 노출 순서: 프로필-가방-스킬-도감-퀘스트-설정. 시스템 메뉴(Esc)는 별도 층(#sys)
 const TABS = [['profile', '프로필', 'I'], ['bag', '가방', ''], ['skills', '스킬', 'K'], ['codex', '도감', 'U'], ['quests', '퀘스트', 'J'], ['settings', '설정', '']];
@@ -917,7 +917,7 @@ export class UI {
     ctx.drawImage(base, sx, sy, sw, sh, 0, 0, cv.width, cv.height);
     const pt = (x, y) => [(x * k - sx) * sc, (y * k - sy) * sc];
     for (const [x, y, col, r = 2] of marks) {
-      if (col !== PIN_COL && !fogHas(fog, Math.floor(x), Math.floor(y))) continue; // 안 가 본 곳의 표시는 숨김(목표 핀 제외)
+      if (col !== PIN_COL && col !== PIN_SUB && !fogHas(fog, Math.floor(x), Math.floor(y))) continue; // 안 가 본 곳의 표시는 숨김(목표 핀 제외)
       const [a, b] = pt(x, y);
       if (a < 0 || b < 0 || a > cv.width || b > cv.height) continue;
       this.drawMark(ctx, a, b, col, r, false);
@@ -950,14 +950,14 @@ export class UI {
     const node = (id, label, area, lock) => `<i class="hub${at === id ? ' here' : ''}${lock ? ' lock' : ''}" style="grid-area:${area}">${label}${lock ? ' 🔒' : ''}</i>`;
     const hub = `<div class="maphub">${node('distillery', '증류소', '1/2', !fl.boss3)}${node('forest', '포자 숲', '2/1')}${node('town', '마을', '2/2')}${node('volcano', '화산', '2/3', !fl.boss1)}${node('cathedral', '성당', '3/2', !fl.boss2)}</div>${PARENT[m.id] ? `<small class="dim">현재 위치: ${esc(MAPS[m.id].name)}</small>` : ''}`;
     $('#win').innerHTML = `<div class="panel wide"><header><h2>${esc(name)} 지도 <small>탐험 ${Math.round((seen / (w * h)) * 100)}%</small></h2><button class="x" data-close>✕</button></header><div class="body mapbody">${hub}<canvas id="bigmap" class="mapframe"></canvas>
-      <div class="maplegend"><span class="lg" data-g="▲" style="--c:#2ad4c0">나</span><span class="lg" data-g="☠" style="--c:#ff3b3b">보스</span><span class="lg" data-g="■" style="--c:#ff8a8a">몬스터</span><span class="lg" data-g="◆" style="--c:#c39bd3">출입구</span><span class="lg" data-g="●" style="--c:#f7dc6f">NPC</span><span class="lg" data-g="▣" style="--c:#f1c40f">보물상자</span><span class="lg" data-g="⚑" style="--c:#5dade2">갇힌 사람</span><span class="lg" data-g="♨" style="--c:#2ad4c0">솥</span><span class="lg" data-g="$" style="--c:#e8a33d">상점·대장간</span><span class="lg" data-g="Z" style="--c:#9fa8ff">휴식처</span><span class="lg" data-g="★" style="--c:#ffd166">목표</span></div></div><footer>M / Esc 닫기</footer></div>`;
+      <div class="maplegend"><span class="lg" data-g="▲" style="--c:#2ad4c0">나</span><span class="lg" data-g="☠" style="--c:#ff3b3b">보스</span><span class="lg" data-g="■" style="--c:#ff8a8a">몬스터</span><span class="lg" data-g="◆" style="--c:#c39bd3">출입구</span><span class="lg" data-g="●" style="--c:#f7dc6f">NPC</span><span class="lg" data-g="▣" style="--c:#f1c40f">보물상자</span><span class="lg" data-g="⚑" style="--c:#5dade2">갇힌 사람</span><span class="lg" data-g="♨" style="--c:#2ad4c0">솥</span><span class="lg" data-g="$" style="--c:#e8a33d">상점·대장간</span><span class="lg" data-g="Z" style="--c:#9fa8ff">휴식처</span><span class="lg" data-g="★" style="--c:#ffd166">메인 목표</span><span class="lg" data-g="☆" style="--c:#5ee6d0">서브 목표</span></div></div><footer>M / Esc 닫기</footer></div>`;
     const cv = $('#bigmap'), sc = k / 3;
     cv.width = m.base.width * sc; cv.height = m.base.height * sc;
     const c = cv.getContext('2d');
     c.imageSmoothingEnabled = false;
     c.drawImage(m.base, 0, 0, cv.width, cv.height);
     for (const [x, y, col, r = 2] of marks) {
-      if (col !== PIN_COL && !fogHas(m.fog, Math.floor(x), Math.floor(y))) continue;
+      if (col !== PIN_COL && col !== PIN_SUB && !fogHas(m.fog, Math.floor(x), Math.floor(y))) continue;
       this.drawMark(c, x * k, y * k, col, r * 2, true);
     }
     this.drawArrow(c, px * k, py * k, ang, 8);

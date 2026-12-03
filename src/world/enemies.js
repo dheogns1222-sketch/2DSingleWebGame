@@ -7,6 +7,9 @@ import { AI_DEFAULTS, newAI, nextMobState, wanderStep, newStuck, trackStuck, agg
 import { createSpawner, normalizePoints, MIN_PLAYER_DIST } from '../sim/spawner.js';
 import { separationVectors } from '../sim/separation.js';
 
+// 적 몸통 상한(px). 타일 16px 안에 들어와야 1칸 통로·문을 지날 수 있다
+export const BODY_MAX = { mini: [14, 12] };
+
 export const enemiesMethods = {
 
   spawnEnemy(x, y, type, elite = false) {
@@ -20,7 +23,9 @@ export const enemiesMethods = {
     e.def = def; e.type = type;
     e.hp = e.maxHp = Math.round(def.hp * (this.M.world ? 1 : lvBoost));
     e.slow = 0; e.poison = 0; e.shot = Phaser.Math.FloatBetween(1, 2.5); e.hitT = 0;
-    e.body.setSize(Math.min(e.width - 4, def.mini ? 18 : 10), Math.min(e.height - 6, def.mini ? 16 : 9)).setOffset(e.width / 2 - Math.min(e.width - 4, def.mini ? 18 : 10) / 2, e.height - Math.min(e.height - 6, def.mini ? 16 : 9) - 2);
+    // 몸통은 타일(16px)보다 작게: 필드 보스도 1칸 통로를 지나가야 끼지 않는다(BODY_MAX). 보이는 크기와는 별개
+    const bw = Math.min(e.width - 4, def.mini ? BODY_MAX.mini[0] : 10), bh = Math.min(e.height - 6, def.mini ? BODY_MAX.mini[1] : 9);
+    e.body.setSize(bw, bh).setOffset(e.width / 2 - bw / 2, e.height - bh - 2);
     e.baseScale = tex === def.tex ? (def.texScale || 1) : 1;
     if (tex === def.tex && this.bossAnims(tex)) e.play(tex + '_move');
     if (elite) {

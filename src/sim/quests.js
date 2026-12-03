@@ -69,7 +69,7 @@ function tracked(s, DATA) {
   const t = s.quests.tracked;
   if (t && cur(s, t, DATA.QUESTS)) return t;
   const ids = Object.keys(s.quests.active).filter((id) => cur(s, id, DATA.QUESTS));
-  return ids.find((id) => DATA.QUESTS[id].kind === 'main') || ids[0] || null; // main 우선, 없으면 sub
+  return ids.find((id) => DATA.QUESTS[id].guide) || ids.find((id) => DATA.QUESTS[id].kind === 'main') || ids[0] || null; // 안내 서브 → main → sub
 }
 
 export function navTarget(s, DATA) {

@@ -53,3 +53,5 @@ export const BOSS_ENV = {
   knight: { name: '저주의 잿빛 먼지', tint: ['#1a1a24', 0.06], layers: [{ fx: 'fog', palette: R.ash, alpha: 0.20 }, { fx: 'snow', palette: R.ash, alpha: 0.4, seed: 12 }] },
 };
 export const ENV_FADE = { in: 1.4, out: 1.2 };
+// 환경 연출 층 전체 투명도 상한 — 보스·탄·바닥 예고가 늘 보이도록(레이어 alpha에 곱해진다)
+export const ENV_OPACITY = 0.5;

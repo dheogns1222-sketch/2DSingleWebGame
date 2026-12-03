@@ -9,7 +9,7 @@ import * as storm from './vendor/pixelfx/fx/weather/storm.js';
 import * as aurora from './vendor/pixelfx/fx/weather/aurora.js';
 import * as leaves from './vendor/pixelfx/fx/weather/falling-leaves.js';
 import * as stars from './vendor/pixelfx/fx/weather/shooting-stars.js';
-import { BOSS_ENV, ENV_FADE } from './sim/bossEnv.js';
+import { BOSS_ENV, ENV_FADE, ENV_OPACITY } from './sim/bossEnv.js';
 
 const MODS = { fog, snow, 'god-rays': godRays, storm, aurora, 'falling-leaves': leaves, 'shooting-stars': stars };
 const FW = 320, FH = 180, CROP = 18, STEP = 1 / 30;
@@ -19,7 +19,7 @@ export class EnvLayer {
     this.scene = scene; this.w = w; this.h = h;
     this.tex = scene.textures.createCanvas('envlayer', w, h);
     // 화면 중심 기준(카메라 줌 연출 때도 화면을 덮도록)
-    this.sprite = scene.add.image(w / 2, h / 2, 'envlayer').setScrollFactor(0).setDepth(870).setVisible(false);
+    this.sprite = scene.add.image(w / 2, h / 2, 'envlayer').setScrollFactor(0).setDepth(870).setVisible(false).setAlpha(ENV_OPACITY);
     this.layers = []; this.id = null; this.fade = 0; this.target = 0; this.acc = 0;
   }
   /** 보스 id(또는 필드 보스 type)의 연출 시작. 같은 것이면 유지 */

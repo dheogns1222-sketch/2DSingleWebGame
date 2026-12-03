@@ -46,7 +46,7 @@ export const questingMethods = {
     if (dirty && !ch.length) { this.refreshTracker(); this.saveNow(true); }
     return this.applyChanges(ch);
   },
-  startQuestUI(id) { return this.applyChanges(startQuest(this.state, id, QUESTS)); },
+  startQuestUI(id) { return this.state ? this.applyChanges(startQuest(this.state, id, QUESTS)) : 0; }, // 타이틀로 나간 뒤 늦은 호출 무시
 
   applyChanges(ch) {
     if (!ch.length) return 0;

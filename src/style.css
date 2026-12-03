@@ -94,13 +94,13 @@ body.nohints small, body.nohints .key { display: none; }
 #prompt.show { opacity: 1; }
 #prompt b { color: #111; background: var(--accent); padding: 0 5px; border-radius: 2px; margin-right: 4px; }
 
-#bossbar { position: absolute; left: 50%; top: 14px; transform: translateX(-50%); width: min(420px, 60vw); text-align: center; opacity: 0; transition: opacity 0.3s; }
+#bossbar { position: absolute; left: 50%; top: 96px; transform: translateX(-50%); width: min(480px, 38vw); text-align: center; opacity: 0; transition: opacity 0.3s; } /* 좌측 정보 HUD 아래 — 겹치지 않게 */
 #bossbar.show { opacity: 1; }
-#bossbar b { font-size: 12px; text-shadow: 0 1px 2px #000; }
-.bar.boss { height: 8px; }
+#bossbar b { font-size: 15px; letter-spacing: 1px; text-shadow: 0 1px 3px #000; }
+.bar.boss { height: 14px; border: 1px solid rgba(255, 255, 255, 0.25); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.6); }
 .bar.boss span { background: linear-gradient(90deg, #a61e4d, #e5484d); }
 
-#toasts { position: absolute; left: 14px; top: 110px; display: flex; flex-direction: column; gap: 4px; }
+#toasts { position: absolute; left: 14px; top: 110px; display: flex; flex-direction: column; gap: 4px; max-width: min(360px, 30vw); } /* 보스 체력바(가운데)와 겹치지 않는 폭 */
 .toast { background: var(--panel); border-left: 3px solid var(--c); padding: 3px 10px; border-radius: 2px; font-size: 12px; animation: toast-in .2s; transition: opacity .25s; }
 .toast.out { opacity: 0; }
 @keyframes toast-in { from { opacity: 0; transform: translateX(-8px); } to { opacity: 1; transform: none; } }
@@ -119,6 +119,18 @@ body.nohints small, body.nohints .key { display: none; }
 /* 시스템 메뉴(Esc): I 창과 별도 층 — 창 위에 겹쳐 뜬다 */
 #sys { position: fixed; inset: 0; z-index: 45; display: none; place-items: center; background: rgba(4, 3, 10, 0.62); backdrop-filter: blur(2px); }
 #sys.show { display: grid; }
+/* 게임 안 확인 팝업 — 메뉴(#sys)·타이틀 위 */
+#modal { position: fixed; inset: 0; z-index: 60; display: none; place-items: center; background: rgba(4, 3, 10, 0.6); backdrop-filter: blur(2px); }
+#modal.show { display: grid; }
+#modal .mpanel { width: min(400px, 92vw); background: #12101e; border: 1px solid var(--line); border-radius: 8px; padding: 18px; box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6); animation: tipin 0.2s; }
+#modal h3 { margin: 0 0 10px; font-size: 15px; color: var(--accent); }
+#modal p { margin: 0 0 16px; font-size: 13px; line-height: 1.6; color: #d6d2e6; }
+#modal p small { color: var(--dim); font-size: 11px; }
+#modal .mbtns { display: flex; justify-content: flex-end; gap: 8px; }
+#modal .mbtns button { padding: 7px 14px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); }
+#modal .mbtns button small { margin-left: 6px; font-size: 10px; color: var(--dim); }
+#modal .mbtns .danger { border-color: #e5484d; color: #ff8a8a; }
+#modal .mbtns .primary { border-color: var(--accent); color: var(--accent); }
 #sys .syspanel { width: min(380px, 92vw); background: #12101e; border: 1px solid var(--line); border-radius: 8px; padding: 16px; box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6); }
 #sys h3 { margin: 0 0 12px; font-size: 15px; display: flex; justify-content: space-between; align-items: center; }
 #sys .sysmenu { display: flex; flex-direction: column; gap: 6px; }
@@ -260,6 +272,7 @@ input[type=range] { accent-color: var(--accent); }
 #tip { position: fixed; left: 50%; top: 18%; transform: translateX(-50%); background: var(--panel); border: 1px solid var(--accent); border-radius: 6px; padding: 8px 16px; font-size: 14px; display: none; pointer-events: none; box-shadow: 0 0 20px rgba(42, 212, 192, 0.25); }
 #tip.show { display: block; animation: tipin 0.4s; }
 body:has(#win.show) #tip, body:has(#sys.show) #tip { display: none; } /* 창이 열리면 튜토리얼 팁 숨김 */
+body:has(#bossbar.show) #tip { top: 26%; } /* 보스 체력바 아래로 비켜 남 */
 #tip kbd { background: var(--accent); color: #0b0a12; border-radius: 3px; padding: 0 6px; font: 700 12px system-ui; margin: 0 2px; }
 @keyframes tipin { from { opacity: 0; transform: translate(-50%, -6px); } }
 

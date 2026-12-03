@@ -82,6 +82,7 @@ export const maploaderMethods = {
   },
 
   enterMap(id, at) {
+    if (!this.state) return; // 타이틀로 나간 뒤 늦게 도착한 이동 예약(출구·귀환 지연 호출)은 무시
     this.clearMap();
     const M = MAPS[id];
     const grid = pad(M.grid);

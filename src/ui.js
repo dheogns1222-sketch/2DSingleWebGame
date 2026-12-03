@@ -849,6 +849,19 @@ export class UI {
   }
 
   // ---------- 타이틀 / 엔딩 ----------
+  /** 게임 안 확인 팝업(브라우저 confirm 대신). Enter = 확인, Esc = 취소 */
+  confirmBox({ title, text, yes = '확인', no = '취소', danger = false }, onYes, onNo) {
+    const el = $('#modal');
+    el.innerHTML = `<div class="mpanel" role="dialog" aria-modal="true"><h3>${esc(title)}</h3><p>${text}</p>
+      <div class="mbtns"><button data-m="no">${esc(no)}<small>Esc</small></button><button data-m="yes" class="${danger ? 'danger' : 'primary'}">${esc(yes)}<small>Enter</small></button></div></div>`;
+    el.classList.add('show');
+    const done = (ok) => { el.classList.remove('show'); el.innerHTML = ''; window.removeEventListener('keydown', key, true); sfx('ui'); (ok ? onYes : onNo)?.(); };
+    const key = (e) => { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); done(true); } else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); done(false); } };
+    window.addEventListener('keydown', key, true);
+    el.onclick = (e) => { const b = e.target.closest('[data-m]'); if (b) done(b.dataset.m === 'yes'); else if (e.target === el) done(false); };
+    el.querySelector('[data-m=no]').focus();
+  }
+
   /** 타이틀: 새로 시작/이어하기 → 슬롯(1~5) 고르기. onNew(n)·onLoad(n) */
   title(hasSave, onNew, onLoad) {
     this.mode = 'title';
@@ -868,10 +881,10 @@ export class UI {
       if (d.t === 'back') { el.innerHTML = main(); return; }
       const n = +(d.slotnew || d.slotload);
       if (!n) return;
-      if (d.slotnew && this.g.slotRows()[n - 1].label && !confirm(`슬롯 ${n}의 진행을 지우고 새로 시작할까요?`)) return;
-      el.classList.remove('show');
-      this.mode = null;
-      d.slotnew ? onNew(n) : onLoad(n);
+      const go = () => { el.classList.remove('show'); this.mode = null; d.slotnew ? onNew(n) : onLoad(n); };
+      const row = this.g.slotRows()[n - 1];
+      if (d.slotnew && row.label) return this.confirmBox({ title: `슬롯 ${n} 덮어쓰기`, text: `<b>${esc(row.label)}</b> <small>${esc(row.sub)}</small><br>이 진행을 지우고 새로 시작할까요? 지운 진행은 되돌릴 수 없어요.`, yes: '덮어쓰고 시작', no: '취소', danger: true }, go);
+      go();
     };
   }
   ending(s, onContinue, endingId) {

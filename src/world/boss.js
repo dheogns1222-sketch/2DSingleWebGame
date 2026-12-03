@@ -103,6 +103,14 @@ export const bossMethods = {
     this.ui.toast(`${b.def.name}의 봉인이 풀렸다. 기척이 느껴진다...`, '#ff6b6b', 'combat');
   },
 
+  /** 권장 전투력 안내: 보스 Lv·권장 전투력, 모자라면 경고 */
+  warnPower(def) {
+    if (!def?.recCP) return;
+    const cp = this.combatPower();
+    const low = cp < def.recCP;
+    this.ui.toast(`${def.name} Lv.${def.lv} · 권장 전투력 ${def.recCP} / 내 전투력 ${cp}${low ? ' — 아직 버거운 상대다' : ''}`, low ? '#ff6b6b' : '#7bd389', 'combat');
+  },
+
   /** 보스 중심에 이펙트: pixelfx는 원점이 바닥이고 폭발 중심이 그 위(FX_HEART px)에 있어, 그만큼 내려 보스 몸 중심과 맞춘다 */
   bossFx(name, b, opts = {}) {
     const cy = b.y + (0.5 - b.originY) * b.displayHeight; // 스프라이트 시각 중심
@@ -117,6 +125,7 @@ export const bossMethods = {
     this.closeArena();
     bossMusic(true);
     sfx('boss_roar');
+    this.warnPower(b.def);
     if (s.flags[key]) { this.ui.toast(`${b.def.name} 등장!`, '#ff6b6b', 'combat'); this.shake(300, 0.01); return; }
     s.flags[key] = true;
     this.cutscene = true;

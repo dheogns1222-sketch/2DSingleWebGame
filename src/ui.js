@@ -445,6 +445,7 @@ export class UI {
         <p>Lv.${s.lv} · 경험치 ${maxed ? 'MAX' : `${s.exp} / ${need}`}</p><div class="bar exp"><span style="width:${maxed ? 100 : (100 * s.exp) / need}%"></span></div>
         <p class="dim">플레이 ${h}시간 ${m}분 · 정화한 군주 ${['boss1', 'boss2', 'boss3'].filter((b) => s.flags[b]).length}/3</p></div></div>
       <div class="stats">
+        <div><small>전투력</small><b>${this.g.combatPower?.() || 0}</b></div>
         <div><small>체력</small><b>${Math.ceil(s.hp)} / ${st.hp}</b></div>
         <div><small>마력</small><b>${Math.floor(s.mp)} / ${st.mp}</b></div>
         <div><small>공격</small><b>${st.atk}</b></div>

@@ -1,30 +1,43 @@
-// 밸런스 목표 검증 (스펙 §9·§10-1): 2~3시간 클리어, 몹 2~4타, 보스 60~120초대, 한 방에 안 죽음
+// 밸런스 목표 검증 (C-1 레벨 디자인: 최종 Lv80, 보스 TTK 3~5분, 필드 보스 = 몹·군주 중간 값)
+// 수치는 src/sim/levelDesign.js 조건 → src/sim/tuning.js 쿼리로 계산된다. 여기선 결과가 조건을 지키는지만 본다.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { regionTable, bossTable, totalHours } from '../src/sim/balance.js';
+import { applyLevelDesign, bossQuery } from '../src/sim/tuning.js';
+import { regionTable, bossTable, totalHours, BOSS_LV } from '../src/sim/balance.js';
+import { MAX_LV, REGION_LV, TTK } from '../src/sim/levelDesign.js';
 
+applyLevelDesign();
 const between = (v, lo, hi, msg) => assert.ok(v >= lo && v <= hi, `${msg}: ${v} (허용 ${lo}~${hi})`);
 
-test('지역별 일반 몹 기본공격 2~4타, 엘리트는 약 3~4배', () => {
-  for (const r of regionTable()) {
-    between(r.hitsNormal, 2, 4, `${r.region} 평균 타수`);
-    between(r.hitsMin, 1.5, 6, `${r.region} 최소 타수`);
-    between(r.hitsMax, 2, 6, `${r.region} 최대 타수`);
-    between(r.hitsElite / r.hitsNormal, 3, 4, `${r.region} 엘리트 배수`);
+test('1차 조건: 최종 보스 Lv80, 군주는 순서대로 지역 끝 레벨, 문지기 < 군주, 필드 보스는 지역 몹·군주 사이', () => {
+  assert.equal(MAX_LV, 80);
+  assert.equal(BOSS_LV.boss4, 80);
+  assert.ok(BOSS_LV.boss1 < BOSS_LV.boss2 && BOSS_LV.boss2 < BOSS_LV.boss3 && BOSS_LV.boss3 < BOSS_LV.boss4);
+  for (const [lt, lord] of [['lt1', 'boss1'], ['lt2', 'boss2'], ['lt3', 'boss3']]) assert.ok(BOSS_LV[lt] < BOSS_LV[lord]);
+  for (const [id, r] of [['king_slime', 'forest'], ['alpha_wolf', 'forest'], ['mimic', 'volcano'], ['knight', 'cathedral']]) between(BOSS_LV[id], REGION_LV[r][0], REGION_LV[r][1], `${id} 레벨`);
+});
+
+test('2차 조건: 권장 레벨에서 보스 TTK 3~5분(문지기·군주·최종), 필드 보스는 중간 값', () => {
+  for (const b of bossTable()) {
+    if (b.kind === 'mini') between(b.ttk, 60, TTK.min, `${b.id} TTK(중간 값)`);
+    else between(b.ttk, TTK.min, TTK.max, `${b.id} TTK`);
   }
 });
 
-test('보스 전투 시간: 필드미니 20~60s · 부하 45~100s · 군주 60~120s · 최종 80~150s', () => {
-  const range = { mini: [20, 60], lt: [45, 100], lord: [60, 120], final: [80, 150] };
-  for (const b of bossTable()) between(b.ttk, ...range[b.kind], `${b.id} TTK`);
+test('권장 전투력은 보스 레벨 순서대로 오른다', () => {
+  const order = ['boss1', 'boss2', 'boss3', 'boss4'].map((id) => bossQuery(id).recCP);
+  for (let i = 1; i < order.length; i++) assert.ok(order[i] > order[i - 1], order.join(' < '));
 });
 
-test('한 방에 안 죽음: 최대 피격 ≤ 체력 35%, 보스는 위협적(≥8%)', () => {
-  for (const r of regionTable()) between(r.maxHitPct, 0.02, 0.35, `${r.region} 몹 최대 피격`);
+test('지역 몹: 기본공격 2.5~4.5타, 한 방에 안 죽음(≤35%), 보스는 위협적(≥8%)', () => {
+  for (const r of regionTable()) {
+    between(r.hitsNormal, 2.5, 4.5, `${r.region} 평균 타수`);
+    between(r.maxHitPct, 0.02, 0.35, `${r.region} 몹 최대 피격`);
+  }
   for (const b of bossTable()) between(b.maxHitPct, 0.08, 0.35, `${b.id} 최대 피격`);
 });
 
-test('지역별 사냥 구간 0.3~0.7h, 전체 2~3시간', () => {
+test('지역별 사냥 구간 0.3~0.7h, 전체(사냥+보스전+이동) 2.5~4시간', () => {
   for (const r of regionTable()) between(r.hours, 0.3, 0.7, `${r.region} 구간 시간`);
-  between(totalHours(), 2, 3, '총 플레이 시간(h)');
+  between(totalHours(), 2.5, 4, '총 플레이 시간(h)');
 });

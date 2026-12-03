@@ -5,6 +5,7 @@ import { TILE, MAPS, ITEMS } from '../data.js';
 import { addItem } from '../state.js';
 import { sfx } from '../audio.js';
 import { startQuest, questEvent as engineEvent, addClue, navTarget, trackedLine } from '../sim/quests.js';
+import { REGION_LV } from '../sim/levelDesign.js';
 import { nextHop } from '../sim/mapPath.js';
 import { giveHint as revealHint } from '../sim/recipeHints.js';
 import { cluesFor, offersFor, planStory, nextChunk, memoryNo, pendingEnding, needsFinale, endingScene, onceKey } from '../sim/storyFlow.js';
@@ -20,10 +21,12 @@ const FOOT_TIME = 20;   // 초: 첫 방문 맵에서 빛 발자국을 뿌리는 
 // 내비 색: 메인 = 금색, 서브 = 청록 (미니맵 핀도 같은 색)
 export const NAV_COL = { main: 0xffd166, sub: 0x5ee6d0 };
 const CHAPTERS = ['프롤로그 · 말하는 솥', '1장 · 포자 숲', '2장 · 잿불 화산', '3장 · 그림자 성당', '4장 · 검은 증류소'];
+const CH_REGION = [null, 'forest', 'volcano', 'cathedral', 'distillery'];
 export function chapterOf(id, q) {
   const m = /^m(\d+)$/.exec(id);
   const ch = m ? Math.min(4, +m[1] - 1) : (q.recLv?.[0] ?? 1) >= 9 ? 3 : (q.recLv?.[0] ?? 1) >= 5 ? 2 : 1;
-  return { ch, chName: CHAPTERS[ch] };
+  const r = CH_REGION[ch], range = r ? REGION_LV[r] : [1, 3];
+  return { ch, chName: CHAPTERS[ch], recLv: range.join('~') };
 }
 export const questingMethods = {
 
@@ -158,7 +161,7 @@ export const questingMethods = {
     const one = (id) => {
       const q = QUESTS[id], a = s.quests.active[id], done = s.quests.done.includes(id);
       return {
-        id, title: q.title, desc: q.desc, recLv: q.recLv?.join('~'), done, ...chapterOf(id, q),
+        id, title: q.title, desc: q.desc, done, ...chapterOf(id, q),
         steps: q.steps.map((st, i) => {
           const past = done || (a && i < a.step);
           return { text: st.text, done: past, current: !!a && i === a.step, hidden: !!st.hidden && !past && !s.flags[`reveal_${id}_${i}`] };

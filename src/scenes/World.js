@@ -1,6 +1,8 @@
 import Phaser from 'phaser';
 import { TILE, VIEW_W, VIEW_H, MAPS, MANA, manaRegen } from '../data.js';
 import { newState, stats, save, load, hasSave, loadSettings, saveSettings, SLOTS, slotInfo, currentSlot, setCurrentSlot } from '../state.js';
+import { cpOf } from '../sim/levelDesign.js';
+import { skillLv } from '../sim/skillLevels.js';
 import { buildArt, queueEmbedded } from '../art.js';
 import { FxLayer } from '../fxlayer.js';
 import { UI, setIconSource, setPortraitSource, embedPortrait } from '../ui.js';
@@ -111,6 +113,12 @@ export class World extends Phaser.Scene {
   }
 
   currentSlot() { return currentSlot(); }
+  /** 내 전투력(C-1): 스탯 + 슬롯에 낀 스킬 레벨 */
+  combatPower() {
+    const s = this.state;
+    if (!s) return 0;
+    return cpOf(stats(s), Object.fromEntries(s.slots.filter(Boolean).map((id) => [id, skillLv(s, id)])));
+  }
   /** 슬롯 1~5 요약: { n, label, sub } (빈 슬롯은 label null) */
   slotRows() {
     return Array.from({ length: SLOTS }, (_, i) => {

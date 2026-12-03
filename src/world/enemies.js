@@ -1,6 +1,8 @@
 // World 씬 믹스인: enemies
 import Phaser from 'phaser';
 import { ITEMS, ENEMIES, SLOT_LEVELS, TILE, MINI_REWARD, MANA } from '../data.js';
+import { mobAt } from '../sim/balance.js';
+import { mapLv } from '../sim/levelDesign.js';
 import { stats, addItem, gainExp, goldMul } from '../state.js';
 import { sfx } from '../audio.js';
 import { AI_DEFAULTS, newAI, nextMobState, wanderStep, newStuck, trackStuck, aggroOnHit } from '../sim/mobAI.js';
@@ -15,13 +17,13 @@ export const enemiesMethods = {
   spawnEnemy(x, y, type, elite = false) {
     if (!this.M.enemies && !this.M.world && !type) return;
     type = type || this.enemyTypeAt(x, y);
-    const def = ENEMIES[type];
-    const lvBoost = 1 + 0.06 * Math.max(0, this.state.lv - 1);
+    // C-1: 일반 몹 수치 = 맵 레벨 쿼리(mobAt). 필드 보스는 레벨 디자인에서 계산된 고정값
+    const def = mobAt(type, mapLv(this.mapId));
     // def.tex(VARCO 리디자인 시트)가 있으면 우선, 없으면 타입 키 → slime
     const tex = def.tex && this.textures.exists(def.tex) ? def.tex : this.textures.exists(type) ? type : 'slime';
     const e = this.enemies.create(x, y, tex);
     e.def = def; e.type = type;
-    e.hp = e.maxHp = Math.round(def.hp * (this.M.world ? 1 : lvBoost));
+    e.hp = e.maxHp = def.hp;
     e.slow = 0; e.poison = 0; e.shot = Phaser.Math.FloatBetween(1, 2.5); e.hitT = 0;
     // 몸통은 타일(16px)보다 작게: 필드 보스도 1칸 통로를 지나가야 끼지 않는다(BODY_MAX). 보이는 크기와는 별개
     const bw = Math.min(e.width - 4, def.mini ? BODY_MAX.mini[0] : 10), bh = Math.min(e.height - 6, def.mini ? BODY_MAX.mini[1] : 9);
@@ -159,7 +161,7 @@ export const enemiesMethods = {
         continue;
       }
       if (e.home && Phaser.Math.Distance.Between(e.x, e.y, e.home.x, e.home.y) > 150) { this.physics.moveTo(e, e.home.x, e.home.y, e.def.spd); continue; }
-      if (e.def.mini && d < 160) this.ui.bossBar(e.def.name, e.hp / e.maxHp);
+      if (e.def.mini && d < 160) { this.ui.bossBar(e.def.name, e.hp / e.maxHp); if (!e.warned) { e.warned = true; this.warnPower(e.def); } }
       if (d > 260) { e.setVelocity(0, 0); continue; }
       if (e.def.ranged) {
         const want = d < 70 ? -1 : d > 110 ? 1 : 0;

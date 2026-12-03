@@ -1,0 +1,46 @@
+// C-1 쿼리 적용: levelDesign 조건 + balance 시뮬레이터로 보스·필드 보스 수치를 계산해 데이터에 반영한다.
+// 숫자를 손으로 고치지 말고 levelDesign.js 의 조건(레벨·TTK·피격률·사냥 시간)을 바꾼다. 게임 시작(main.js)과 테스트에서 1회 호출.
+import { ENEMIES, BOSSES } from '../data.js';
+import { stats } from '../state.js';
+import { bossLv, bossKind, regionOfBoss, bossTTKTarget, bossHitTarget, FIELD_BOSS, LT_OF, LORD_OF } from './levelDesign.js';
+import { playerAtM, playerDpsM, bossMaxDmg, cpAt, mobAt, expK, hitsToKill, BASIC_CD, REF_LV } from './balance.js';
+import { REGIONS } from './progression.js';
+
+let applied = false;
+const snap = (d) => { if (!d._base) d._base = { hp: d.hp, dmg: d.dmg, exp: d.exp, act: (d.phases || []).map((p) => p.cycle.map((c) => c.action.dmg || 0)) }; return d._base; };
+
+/** 지역 일반 몹의 평균 TTK(기본공격 기준 초)·평균 피격률 */
+function regionMob(region) {
+  const R = REGIONS.find((r) => r.id === region), lv = REF_LV[region], st = stats(playerAtM(lv));
+  const ms = R.mobs.map((id) => mobAt(id, lv));
+  const ttk = ms.reduce((a, m) => a + hitsToKill(m.hp, lv) * BASIC_CD, 0) / ms.length;
+  const pct = ms.reduce((a, m) => a + Math.max(1, m.dmg - st.def * 0.6) / st.hp, 0) / ms.length;
+  return { ttk, pct };
+}
+
+/** 보스 1명 계산: { lv, ttkT, hp, dmgScale, exp, recCP } */
+export function bossQuery(id) {
+  const def = BOSSES[id] || ENEMIES[id], b = snap(def);
+  const lv = bossLv(id), region = regionOfBoss(id), rm = regionMob(region === 'distillery' ? 'cathedral' : region);
+  const ttkT = bossTTKTarget(id, rm.ttk);
+  const hp = Math.round(playerDpsM(lv, ttkT).dps * ttkT);
+  const st = stats(playerAtM(lv));
+  const want = bossHitTarget(id, rm.pct) * st.hp + st.def * 0.6;       // 최대 1타 목표 피해
+  const maxOld = Math.max(b.dmg, ...b.act.flat());
+  const exp = Math.round(b.exp * expK(region === 'distillery' ? 'distillery' : region));
+  return { id, kind: bossKind(id), lv, ttkT, hp, dmgScale: want / maxOld, exp, recCP: cpAt(lv) };
+}
+
+/** 모든 보스·필드 보스에 계산값 적용(멱등) */
+export function applyLevelDesign() {
+  if (applied) return;
+  applied = true;
+  for (const id of [...Object.keys(FIELD_BOSS), ...Object.values(LT_OF), ...Object.values(LORD_OF)]) {
+    const def = BOSSES[id] || ENEMIES[id], b = snap(def), q = bossQuery(id);
+    def.lv = q.lv; def.ttkT = q.ttkT; def.recCP = q.recCP;
+    def.hp = q.hp; def.exp = q.exp;
+    def.dmg = Math.round(b.dmg * q.dmgScale);
+    (def.phases || []).forEach((p, i) => p.cycle.forEach((c, j) => { if (b.act[i][j]) c.action.dmg = Math.round(b.act[i][j] * q.dmgScale); }));
+  }
+  for (const def of Object.values(ENEMIES)) if (!def.mini) snap(def); // 일반 몹은 스폰 시 mobAt(레벨) 쿼리
+}

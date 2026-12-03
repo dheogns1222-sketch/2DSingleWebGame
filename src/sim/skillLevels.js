@@ -1,7 +1,8 @@
 // 스킬 레벨·마법 포인트 (순수 로직, Phaser 의존 없음)
 import { SKILLS, VIS_STEPS, START_SKILLS, SKILL_RENAME } from '../data/skills.js';
 
-export const MAX_LV = 30;          // 캐릭터 최대 레벨
+export { MAX_LV } from './levelDesign.js'; // 캐릭터 최대 레벨(C-1: 최종 보스 Lv80)
+import { MAX_LV } from './levelDesign.js';
 export const MAIN_QUESTS = ['m1', 'm2', 'm3', 'm4'];
 // 추가 포인트 원천: 완료 퀘스트 id(구 '마을의 축복' 대체) · 플래그(구 '고대 연성진' 상자)
 export const BONUS_QUESTS = ['s1'];

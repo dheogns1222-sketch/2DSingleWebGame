@@ -32,15 +32,15 @@ test('해석: 누적 병합·범위 고정·모르는 id', () => {
   assert.equal(SKILLS.ember.levels[0].shots, 2);             // 원본 불변
 });
 
-test('포인트: 레벨업 29 + 메인 퀘스트 4 + 보너스', () => {
+test('포인트: 레벨업(MAX_LV-1) + 메인 퀘스트 4 + 보너스', () => {
   const s = newState();
   assert.equal(pointsEarned(s), 0);
   s.lv = MAX_LV; s.quests.done = ['m1', 'm2', 'm3', 'm4'];
-  assert.equal(pointsEarned(s), 33);
-  s.lv = 99;
-  assert.equal(pointsEarned(s), 33);                          // 상한
+  assert.equal(pointsEarned(s), MAX_LV - 1 + 4);
+  s.lv = 999;
+  assert.equal(pointsEarned(s), MAX_LV - 1 + 4);              // 상한
   s.quests.done.push('s1'); s.flags.bonus_rune = true;
-  assert.equal(pointsEarned(s), 35);
+  assert.equal(pointsEarned(s), MAX_LV - 1 + 6);
 });
 
 test('투자: 보유·포인트·Lv5 상한, 환급', () => {

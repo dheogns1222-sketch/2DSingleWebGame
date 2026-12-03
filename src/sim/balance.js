@@ -6,24 +6,26 @@ import { resolveSkill, MAIN_QUESTS } from './skillLevels.js';
 import { newState, stats } from '../state.js';
 import { QUESTS } from '../story/quests.js';
 import { cumulativeExp, REGIONS } from './progression.js';
+import { REGION_LV, OLD_REF_LV, FIELD_BOSS, LORD_OF, LT_OF, HUNT_H, GEAR_LV, bossLv, bossKind, regionMobLv, cpOf } from './levelDesign.js';
 
 export const BASIC_MULT = 0.9, BASIC_CD = 0.3;   // combat.js basicAttack
 export const ELITE_HP = 3.5, ELITE_EXP = 4;      // enemies.js
 export const ACC = 0.6;                          // 보스전 유효 명중·회피 손실 (어림)
-export const BOSS_FIGHT_SEC = 90;                // 마나 예산 산정 시간
+export const BOSS_FIGHT_SEC = 240;               // 마나 예산 산정 시간(기본 = 군주 목표 TTK)
 
-// 지역별 대표 레벨·보스 권장 레벨
-export const REF_LV = { forest: 5, volcano: 15, cathedral: 23, distillery: 28 };
-export const BOSS_KIND = { king_slime: 'mini', alpha_wolf: 'mini', mimic: 'mini', knight: 'mini', lt1: 'lt', lt2: 'lt', lt3: 'lt', boss1: 'lord', boss2: 'lord', boss3: 'lord', boss4: 'final' };
-export const BOSS_LV = { king_slime: 6, alpha_wolf: 8, mimic: 13, knight: 22, lt1: 7, lt2: 14, lt3: 22, boss1: 10, boss2: 19, boss3: 26, boss4: 30 };
+// 지역 대표 레벨·보스 레벨·종류는 levelDesign 조건에서 계산(쿼리)
+const BOSS_IDS = [...Object.keys(FIELD_BOSS), ...Object.values(LT_OF), ...Object.values(LORD_OF)];
+export const REF_LV = Object.fromEntries(Object.keys(REGION_LV).map((r) => [r, regionMobLv(r)]));
+export const BOSS_KIND = Object.fromEntries(BOSS_IDS.map((id) => [id, bossKind(id)]));
+export const BOSS_LV = Object.fromEntries(BOSS_IDS.map((id) => [id, bossLv(id)]));
 
 // 레벨별 장비(구매·제작 경로 가정): [최소 레벨, 장비, 강화]
 const GEAR = [
-  [5,  { staff: 'ember_staff', robe: 'moss_robe', charm: 'wing_charm' }, 1],
-  [10, { staff: 'spore_staff', robe: 'shell_robe', charm: 'ghost_ring' }, 2],
-  [15, { staff: 'spore_staff', robe: 'shell_robe', charm: 'lava_charm', boots: 'boots_flame' }, 3],
-  [20, { staff: 'spore_staff', robe: 'shell_robe', charm: 'lava_charm', boots: 'boots_flame' }, 4],
-  [27, { staff: 'spore_staff', robe: 'shell_robe', charm: 'lava_charm', boots: 'boots_flame' }, 5],
+  [GEAR_LV[0],  { staff: 'ember_staff', robe: 'moss_robe', charm: 'wing_charm' }, 1],
+  [GEAR_LV[1], { staff: 'spore_staff', robe: 'shell_robe', charm: 'ghost_ring' }, 2],
+  [GEAR_LV[2], { staff: 'spore_staff', robe: 'shell_robe', charm: 'lava_charm', boots: 'boots_flame' }, 3],
+  [GEAR_LV[3], { staff: 'spore_staff', robe: 'shell_robe', charm: 'lava_charm', boots: 'boots_flame' }, 4],
+  [GEAR_LV[4], { staff: 'spore_staff', robe: 'shell_robe', charm: 'lava_charm', boots: 'boots_flame' }, 5],
 ];
 
 /** 레벨 lv 플레이어(장비·스킬 투자 포함) 상태 */
@@ -35,9 +37,9 @@ export function playerAt(lv) {
   // 스킬 보유: 기본 + 레벨 해금 + (이전 군주를 잡았다고 가정) 마법서
   for (const [id, sk] of Object.entries(SKILLS)) {
     if (sk.src === 'level' && lv >= sk.lv && !s.skills.includes(id)) s.skills.push(id);
-    if (sk.src === 'boss' && lv >= { boss1: 11, boss2: 20, boss3: 27 }[sk.from] && !s.skills.includes(id)) s.skills.push(id);
+    if (sk.src === 'boss' && lv > bossLv(sk.from) && !s.skills.includes(id)) s.skills.push(id);
   }
-  s.quests.done = MAIN_QUESTS.slice(0, Math.min(4, Math.floor(lv / 6)));
+  s.quests.done = MAIN_QUESTS.slice(0, Object.values(LORD_OF).filter((b) => lv > bossLv(b)).length + 1);
   return s;
 }
 
@@ -83,6 +85,46 @@ export function playerDps(lv, T = BOSS_FIGHT_SEC) {
   return { st, dps: ACC * (basic + skill), basic: ACC * basic, skill: ACC * skill, inv };
 }
 
+const _pa = new Map(), _pd = new Map();
+/** playerAt 메모(같은 레벨을 여러 번 묻는 쿼리용) */
+export const playerAtM = (lv) => (_pa.has(lv) ? _pa.get(lv) : (_pa.set(lv, playerAt(lv)), _pa.get(lv)));
+/** playerDps 메모 */
+export const playerDpsM = (lv, T = BOSS_FIGHT_SEC) => { const k = lv + ':' + T; if (!_pd.has(k)) _pd.set(k, playerDps(lv, T)); return _pd.get(k); };
+/** 레벨 lv 플레이어의 전투력(장비·스킬 투자 포함) = 권장 전투력의 기준 */
+export function cpAt(lv) { const s = playerAtM(lv); return cpOf(stats(s), investSkills(s)); }
+
+// ---------- 몹 쿼리: 구(Lv30) 수치의 타수·피격률을 새 레벨로 옮긴다 ----------
+/** 몹의 고향 지역(처음 등장하는 지역) */
+export const homeRegion = (type) => (REGIONS.find((r) => r.mobs.includes(type)) || REGIONS[0]).id;
+/** 레벨 lv가 속한 지역 */
+export const regionAtLv = (lv) => Object.keys(REGION_LV).find((r) => lv <= REGION_LV[r][1]) || 'distillery';
+/** 지역 경험치 배율 k: 그 지역 구간 exp의 80%를 사냥으로 HUNT_H 시간에 채우도록 */
+const _k = new Map();
+export function expK(region) {
+  if (_k.has(region)) return _k.get(region);
+  const R = REGIONS.find((r) => r.id === region), [a, b] = REGION_LV[region];
+  const need = cumulativeExp(b) - cumulativeExp(a);
+  const base = R.mobs.reduce((x, id) => x + (ENEMIES[id]._base?.exp ?? ENEMIES[id].exp), 0) / R.mobs.length * (1 + (ELITE_EXP - 1) * R.elite);
+  const k = (need * 0.8) / (HUNT_H[region] * R.killsPerHour * base);
+  _k.set(region, k);
+  return k;
+}
+const _mob = new Map();
+/** 일반 몹 type의 레벨 lv 수치 { ...def, lv, hp, dmg, exp } (필드 보스·보스는 그대로) */
+export function mobAt(type, lv) {
+  const def = ENEMIES[type];
+  if (!def || def.mini) return def;
+  const key = type + '@' + lv;
+  if (_mob.has(key)) return _mob.get(key);
+  const b = def._base || def, ref = OLD_REF_LV[homeRegion(type)];
+  const s0 = stats(playerAtM(ref)), s1 = stats(playerAtM(lv));
+  const hits = b.hp / (s0.atk * BASIC_MULT);                         // 구 기준 타수 유지
+  const pct = Math.max(0.01, (b.dmg - s0.def * 0.6) / s0.hp);         // 구 기준 피격률 유지
+  const out = { ...def, lv, hp: Math.round(hits * s1.atk * BASIC_MULT), dmg: Math.round(pct * s1.hp + s1.def * 0.6), exp: Math.max(1, Math.round(b.exp * expK(regionAtLv(lv)))) };
+  _mob.set(key, out);
+  return out;
+}
+
 /** 일반 몹 기본공격 타수 */
 export const hitsToKill = (hp, lv) => hp / (stats(playerAt(lv)).atk * BASIC_MULT);
 /** 던전(비 world) 몹 hp 레벨 보정 (enemies.js spawnEnemy) */
@@ -98,25 +140,25 @@ export function bossMaxDmg(def) {
 }
 
 /** 보스 전투 시간(초) */
-export const bossTTK = (id) => BOSSES[id] ? BOSSES[id].hp / playerDps(BOSS_LV[id]).dps : ENEMIES[id].hp / playerDps(BOSS_LV[id]).dps;
+export const bossTTK = (id) => (BOSSES[id] || ENEMIES[id]).hp / playerDpsM(BOSS_LV[id], (BOSSES[id] || ENEMIES[id]).ttkT || BOSS_FIGHT_SEC).dps;
 
 /** 지역 표: 대표 레벨, 몹 TTK(일반/엘리트 타수), 피격%, exp/시간, 구간 소요(h) */
 export function regionTable() {
   const questExp = Object.values(QUESTS).reduce((a, q) => a + (q.reward?.exp || 0), 0);
   let prev = 1;
   return REGIONS.map((r) => {
-    const lv = REF_LV[r.id], dungeon = r.id === 'distillery';
-    const hp = (id) => (dungeon ? dungeonHp(ENEMIES[id], lv) : ENEMIES[id].hp);
+    const lv = REF_LV[r.id];
+    const hp = (id) => mobAt(id, lv).hp;
     const hits = r.mobs.map((id) => hitsToKill(hp(id), lv));
     const avgHits = hits.reduce((a, b) => a + b, 0) / hits.length;
-    const dmg = Math.max(...r.mobs.map((id) => ENEMIES[id].dmg));
-    const mean = r.mobs.reduce((a, id) => a + ENEMIES[id].exp, 0) / r.mobs.length;
+    const dmg = Math.max(...r.mobs.map((id) => mobAt(id, lv).dmg));
+    const mean = r.mobs.reduce((a, id) => a + mobAt(id, lv).exp, 0) / r.mobs.length;
     const expPerHour = r.killsPerHour * mean * (1 + (ELITE_EXP - 1) * r.elite);
-    const need = cumulativeExp(r.endLv) - cumulativeExp(prev);
+    const need = cumulativeExp(REGION_LV[r.id][1]) - cumulativeExp(prev);
     const bossExp = r.bosses.reduce((a, id) => a + (BOSSES[id] || ENEMIES[id]).exp, 0);
     const share = questExp * (need / cumulativeExp(MAX_LV));       // 퀘스트 exp는 구간 비례 배분
     const hunt = Math.max(0, need - bossExp - share);
-    prev = r.endLv;
+    prev = REGION_LV[r.id][1];
     return { region: r.id, lv, hitsNormal: +avgHits.toFixed(2), hitsMin: +Math.min(...hits).toFixed(2), hitsMax: +Math.max(...hits).toFixed(2), hitsElite: +(avgHits * ELITE_HP).toFixed(1),
       maxHitPct: +hitPct(dmg, lv).toFixed(3), expPerHour: Math.round(expPerHour), need, hours: +(hunt / expPerHour).toFixed(2) };
   });

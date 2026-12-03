@@ -3,7 +3,9 @@
 import { ENEMIES, BOSSES } from '../data.js';
 import { stats } from '../state.js';
 import { bossLv, bossKind, regionOfBoss, bossTTKTarget, bossHitTarget, FIELD_BOSS, LT_OF, LORD_OF } from './levelDesign.js';
-import { playerAtM, playerDpsM, bossMaxDmg, cpAt, mobAt, expK, hitsToKill, BASIC_CD, REF_LV } from './balance.js';
+import { playerAtM, playerDpsM, bossMaxDmg, cpAt, mobAt, hitsToKill, BASIC_CD, REF_LV } from './balance.js';
+import { BOSS_EXP_MUL } from './levelDesign.js';
+import { expToNext } from '../data.js';
 import { REGIONS } from './progression.js';
 
 let applied = false;
@@ -27,7 +29,7 @@ export function bossQuery(id) {
   const st = stats(playerAtM(lv));
   const want = bossHitTarget(id, rm.pct) * st.hp + st.def * 0.6;       // 최대 1타 목표 피해
   const maxOld = Math.max(b.dmg, ...b.act.flat());
-  const exp = Math.round(b.exp * expK(region === 'distillery' ? 'distillery' : region));
+  const exp = Math.round(expToNext(lv) * BOSS_EXP_MUL[bossKind(id)]); // 보스 = 다음 레벨 필요량 × 배수
   return { id, kind: bossKind(id), lv, ttkT, hp, dmgScale: want / maxOld, exp, recCP: cpAt(lv) };
 }
 

@@ -6,7 +6,7 @@ import { resolveSkill, MAIN_QUESTS } from './skillLevels.js';
 import { newState, stats } from '../state.js';
 import { QUESTS } from '../story/quests.js';
 import { cumulativeExp, REGIONS } from './progression.js';
-import { REGION_LV, OLD_REF_LV, FIELD_BOSS, LORD_OF, LT_OF, HUNT_H, GEAR_LV, bossLv, bossKind, regionMobLv, cpOf } from './levelDesign.js';
+import { REGION_LV, OLD_REF_LV, FIELD_BOSS, LORD_OF, LT_OF, GEAR_LV, MAP_REGION, BAND_MIN, HUNT_SHARE, bandOf, mapLv, mapsOf, bossLv, bossKind, regionMobLv, cpOf } from './levelDesign.js';
 
 export const BASIC_MULT = 0.9, BASIC_CD = 0.3;   // combat.js basicAttack
 export const ELITE_HP = 3.5, ELITE_EXP = 4;      // enemies.js
@@ -98,29 +98,34 @@ export function cpAt(lv) { const s = playerAtM(lv); return cpOf(stats(s), invest
 export const homeRegion = (type) => (REGIONS.find((r) => r.mobs.includes(type)) || REGIONS[0]).id;
 /** 레벨 lv가 속한 지역 */
 export const regionAtLv = (lv) => Object.keys(REGION_LV).find((r) => lv <= REGION_LV[r][1]) || 'distillery';
-/** 지역 경험치 배율 k: 그 지역 구간 exp의 80%를 사냥으로 HUNT_H 시간에 채우도록 */
-const _k = new Map();
-export function expK(region) {
-  if (_k.has(region)) return _k.get(region);
-  const R = REGIONS.find((r) => r.id === region), [a, b] = REGION_LV[region];
-  const need = cumulativeExp(b) - cumulativeExp(a);
-  const base = R.mobs.reduce((x, id) => x + (ENEMIES[id]._base?.exp ?? ENEMIES[id].exp), 0) / R.mobs.length * (1 + (ELITE_EXP - 1) * R.elite);
-  const k = (need * 0.8) / (HUNT_H[region] * R.killsPerHour * base);
-  _k.set(region, k);
-  return k;
+/** 레벨 lv가 속한 맵(밴드) */
+export const mapAtLv = (lv) => Object.keys(MAP_REGION).find((m) => { const [a, b] = bandOf(m); return lv >= a && lv <= b; }) || 'distillery';
+const baseExp = (id) => ENEMIES[id]._base?.exp ?? ENEMIES[id].exp;
+const regionOf = (id) => REGIONS.find((r) => r.id === id);
+/** 맵 1킬 평균 경험치: 밴드 레벨의 HUNT_SHARE를 BAND_MIN분 사냥으로 채우도록 (엘리트 보정 포함) */
+const _mx = new Map();
+export function mapExp(mapId) {
+  if (_mx.has(mapId)) return _mx.get(mapId);
+  const [r, d] = MAP_REGION[mapId], R = regionOf(r), [lo, hi] = bandOf(mapId);
+  const need = (cumulativeExp(hi) - cumulativeExp(lo)) * HUNT_SHARE;
+  const v = need / ((BAND_MIN[d] / 60) * R.killsPerHour * (1 + (ELITE_EXP - 1) * R.elite));
+  _mx.set(mapId, v);
+  return v;
 }
+/** 몹 종류별 경험치 비율(지역 평균 대비) — 강한 몹이 더 준다 */
+const expRatio = (type, region) => { const R = regionOf(region); return baseExp(type) / (R.mobs.reduce((a, id) => a + baseExp(id), 0) / R.mobs.length); };
 const _mob = new Map();
-/** 일반 몹 type의 레벨 lv 수치 { ...def, lv, hp, dmg, exp } (필드 보스·보스는 그대로) */
-export function mobAt(type, lv) {
+/** 일반 몹 type의 레벨 lv 수치 { ...def, lv, hp, dmg, exp } (필드 보스·보스는 그대로). mapId가 없으면 lv가 속한 밴드 맵 */
+export function mobAt(type, lv, mapId = mapAtLv(lv)) {
   const def = ENEMIES[type];
   if (!def || def.mini) return def;
-  const key = type + '@' + lv;
+  const key = type + '@' + lv + '@' + mapId;
   if (_mob.has(key)) return _mob.get(key);
   const b = def._base || def, ref = OLD_REF_LV[homeRegion(type)];
   const s0 = stats(playerAtM(ref)), s1 = stats(playerAtM(lv));
   const hits = b.hp / (s0.atk * BASIC_MULT);                         // 구 기준 타수 유지
   const pct = Math.max(0.01, (b.dmg - s0.def * 0.6) / s0.hp);         // 구 기준 피격률 유지
-  const out = { ...def, lv, hp: Math.round(hits * s1.atk * BASIC_MULT), dmg: Math.round(pct * s1.hp + s1.def * 0.6), exp: Math.max(1, Math.round(b.exp * expK(regionAtLv(lv)))) };
+  const out = { ...def, lv, hp: Math.round(hits * s1.atk * BASIC_MULT), dmg: Math.round(pct * s1.hp + s1.def * 0.6), exp: Math.max(1, Math.round(mapExp(mapId) * expRatio(type, MAP_REGION[mapId][0]))) };
   _mob.set(key, out);
   return out;
 }
@@ -142,25 +147,28 @@ export function bossMaxDmg(def) {
 /** 보스 전투 시간(초) */
 export const bossTTK = (id) => (BOSSES[id] || ENEMIES[id]).hp / playerDpsM(BOSS_LV[id], (BOSSES[id] || ENEMIES[id]).ttkT || BOSS_FIGHT_SEC).dps;
 
-/** 지역 표: 대표 레벨, 몹 TTK(일반/엘리트 타수), 피격%, exp/시간, 구간 소요(h) */
+/** 맵 표(하위 뎁스): 밴드·몹 레벨·1킬 경험치·밴드 사냥 시간(분) */
+export function mapTable() {
+  return Object.keys(MAP_REGION).map((m) => {
+    const [r, d] = MAP_REGION[m], R = regionOf(r), lv = mapLv(m), [lo, hi] = bandOf(m);
+    const mean = R.mobs.reduce((a, id) => a + mobAt(id, lv, m).exp, 0) / R.mobs.length;
+    const perHour = R.killsPerHour * mean * (1 + (ELITE_EXP - 1) * R.elite);
+    const need = (cumulativeExp(hi) - cumulativeExp(lo)) * HUNT_SHARE;
+    return { map: m, region: r, depth: d, band: lo + '~' + hi, mobLv: lv, expPerKill: Math.round(mean), minutes: +((need / perHour) * 60).toFixed(1), minPerLv: +(((need / perHour) * 60) / Math.max(1, hi - lo)).toFixed(1) };
+  });
+}
+
+/** 지역 표: 대표 레벨, 몹 타수, 피격%, 구간 사냥 시간(h) = 하위 뎁스 밴드 시간 합 */
 export function regionTable() {
-  const questExp = Object.values(QUESTS).reduce((a, q) => a + (q.reward?.exp || 0), 0);
-  let prev = 1;
+  const mt = mapTable();
   return REGIONS.map((r) => {
     const lv = REF_LV[r.id];
-    const hp = (id) => mobAt(id, lv).hp;
-    const hits = r.mobs.map((id) => hitsToKill(hp(id), lv));
+    const hits = r.mobs.map((id) => hitsToKill(mobAt(id, lv).hp, lv));
     const avgHits = hits.reduce((a, b) => a + b, 0) / hits.length;
     const dmg = Math.max(...r.mobs.map((id) => mobAt(id, lv).dmg));
-    const mean = r.mobs.reduce((a, id) => a + mobAt(id, lv).exp, 0) / r.mobs.length;
-    const expPerHour = r.killsPerHour * mean * (1 + (ELITE_EXP - 1) * r.elite);
-    const need = cumulativeExp(REGION_LV[r.id][1]) - cumulativeExp(prev);
-    const bossExp = r.bosses.reduce((a, id) => a + (BOSSES[id] || ENEMIES[id]).exp, 0);
-    const share = questExp * (need / cumulativeExp(MAX_LV));       // 퀘스트 exp는 구간 비례 배분
-    const hunt = Math.max(0, need - bossExp - share);
-    prev = REGION_LV[r.id][1];
+    const mins = mt.filter((x) => x.region === r.id).reduce((a, x) => a + x.minutes, 0);
     return { region: r.id, lv, hitsNormal: +avgHits.toFixed(2), hitsMin: +Math.min(...hits).toFixed(2), hitsMax: +Math.max(...hits).toFixed(2), hitsElite: +(avgHits * ELITE_HP).toFixed(1),
-      maxHitPct: +hitPct(dmg, lv).toFixed(3), expPerHour: Math.round(expPerHour), need, hours: +(hunt / expPerHour).toFixed(2) };
+      maxHitPct: +hitPct(dmg, lv).toFixed(3), need: cumulativeExp(REGION_LV[r.id][1]) - cumulativeExp(REGION_LV[r.id][0]), hours: +(mins / 60).toFixed(2) };
   });
 }
 

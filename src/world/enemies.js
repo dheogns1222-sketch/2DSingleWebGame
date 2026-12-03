@@ -2,7 +2,7 @@
 import Phaser from 'phaser';
 import { ITEMS, ENEMIES, SLOT_LEVELS, TILE, MINI_REWARD, MANA } from '../data.js';
 import { mobAt } from '../sim/balance.js';
-import { mapLv } from '../sim/levelDesign.js';
+import { mapLv, expMul, MAP_REGION } from '../sim/levelDesign.js';
 import { stats, addItem, gainExp, goldMul } from '../state.js';
 import { sfx } from '../audio.js';
 import { AI_DEFAULTS, newAI, nextMobState, wanderStep, newStuck, trackStuck, aggroOnHit } from '../sim/mobAI.js';
@@ -18,7 +18,7 @@ export const enemiesMethods = {
     if (!this.M.enemies && !this.M.world && !type) return;
     type = type || this.enemyTypeAt(x, y);
     // C-1: 일반 몹 수치 = 맵 레벨 쿼리(mobAt). 필드 보스는 레벨 디자인에서 계산된 고정값
-    const def = mobAt(type, mapLv(this.mapId));
+    const def = mobAt(type, mapLv(this.mapId), MAP_REGION[this.mapId] ? this.mapId : undefined);
     // def.tex(VARCO 리디자인 시트)가 있으면 우선, 없으면 타입 키 → slime
     const tex = def.tex && this.textures.exists(def.tex) ? def.tex : this.textures.exists(type) ? type : 'slime';
     const e = this.enemies.create(x, y, tex);
@@ -232,7 +232,8 @@ export const enemiesMethods = {
       }
     }
     e.destroy();
-    this.giveExp(def.exp * (e.elite ? 4 : 1));
+    // 레벨 차 페널티: 몹보다 높으면 경험치 감소(최소 10%) — 한 곳에서 몰아 올리지 못하게
+    this.giveExp(Math.max(1, Math.round(def.exp * (e.elite ? 4 : 1) * expMul(this.state.lv, def.lv || this.state.lv))));
     s.kills = (s.kills || 0) + 1;
     this.questEvent({ type: 'kill', target: e.type });
   },

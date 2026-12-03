@@ -19,6 +19,7 @@ html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text);
 #stage { position: fixed; inset: 0; }
 #stage canvas { image-rendering: pixelated; }
 #hud { font-family: var(--font-ui); }
+img { -webkit-user-drag: none; user-select: none; } /* 아이콘을 끌어 페이지가 바뀌지 않게 */
 button { font: inherit; font-family: var(--font-ui); color: inherit; cursor: pointer; }
 .dim { color: var(--dim); }
 .tiny { font-size: 11px; color: var(--dim); }

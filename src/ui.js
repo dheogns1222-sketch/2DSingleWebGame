@@ -112,6 +112,17 @@ export class UI {
       const b = e.target.closest('[data-open]');
       if (b) { sfx('ui'); if (b.dataset.open === 'map') this.g.openMap(); else if (b.dataset.open === 'sys') this.openSys(); else this.toggle(b.dataset.open); }
     });
+    // 페이지 이탈 방지: 브라우저 기본 동작(끌어다 놓기로 파일/이미지 열기, 마우스 뒤로·앞으로 버튼, Backspace 뒤로가기)이
+    // 게임 페이지를 바꿔 타이틀(랜딩)로 돌아가는 일을 막는다. 스킬 카드 → 슬롯 드롭만 허용
+    document.addEventListener('dragover', (e) => e.preventDefault());
+    document.addEventListener('drop', (e) => { if (!e.target.closest?.('[data-assign]')) e.preventDefault(); });
+    document.addEventListener('dragstart', (e) => { if (!e.target.closest?.('[data-skill]')) e.preventDefault(); });
+    const noNav = (e) => { if (e.button === 3 || e.button === 4) e.preventDefault(); };
+    window.addEventListener('mouseup', noNav); window.addEventListener('mousedown', noNav); window.addEventListener('auxclick', noNav);
+    window.addEventListener('keydown', (e) => {
+      const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || '');
+      if ((e.key === 'Backspace' && !typing) || (e.altKey && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) || e.key === 'BrowserBack' || e.key === 'BrowserForward') e.preventDefault();
+    });
     // 스킬 슬롯 드래그 지정
     $('#win').addEventListener('dragstart', (e) => {
       const el = e.target.closest('[data-skill]');

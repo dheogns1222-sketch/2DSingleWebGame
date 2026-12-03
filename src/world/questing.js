@@ -16,6 +16,13 @@ export const STORY = { QUESTS, COMBOS, CLUES };
 const IDLE_HINT = 30;   // 초: 진행·맵 이동 없이 이만큼 지나면 뭉치 귀띔
 const FOOT_TIME = 20;   // 초: 첫 방문 맵에서 빛 발자국을 뿌리는 시간
 
+// 퀘스트 챕터: 메인은 m1=프롤로그, m2~m5=1~4장. 서브는 권장 레벨 시작값으로 같은 장에 묶는다
+const CHAPTERS = ['프롤로그 · 말하는 솥', '1장 · 포자 숲', '2장 · 잿불 화산', '3장 · 그림자 성당', '4장 · 검은 증류소'];
+export function chapterOf(id, q) {
+  const m = /^m(\d+)$/.exec(id);
+  const ch = m ? Math.min(4, +m[1] - 1) : (q.recLv?.[0] ?? 1) >= 9 ? 3 : (q.recLv?.[0] ?? 1) >= 5 ? 2 : 1;
+  return { ch, chName: CHAPTERS[ch] };
+}
 export const questingMethods = {
 
   // ---------- 이벤트 ----------
@@ -149,7 +156,7 @@ export const questingMethods = {
     const one = (id) => {
       const q = QUESTS[id], a = s.quests.active[id], done = s.quests.done.includes(id);
       return {
-        id, title: q.title, desc: q.desc, recLv: q.recLv?.join('~'), done,
+        id, title: q.title, desc: q.desc, recLv: q.recLv?.join('~'), done, ...chapterOf(id, q),
         steps: q.steps.map((st, i) => {
           const past = done || (a && i < a.step);
           return { text: st.text, done: past, current: !!a && i === a.step, hidden: !!st.hidden && !past && !s.flags[`reveal_${id}_${i}`] };

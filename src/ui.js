@@ -95,6 +95,9 @@ export class UI {
   bind() {
     $('#win').addEventListener('click', (e) => this.onWinClick(e));
     $('#sys').addEventListener('click', (e) => this.onSysClick(e));
+    // 퀘스트 챕터 접기/펼치기 상태 기억(다시 그려도 유지)
+    $('#win').addEventListener('toggle', (e) => { const k = e.target.dataset?.chap; if (k) (this.qOpen = this.qOpen || {})[k] = e.target.open; }, true);
+    $('#win').addEventListener('scroll', (e) => { if (e.target.classList?.contains('track')) { clearTimeout(this.slT); this.slT = setTimeout(() => this.slidePage(), 120); } }, true);
     $('#dialog').addEventListener('click', (e) => {
       const c = e.target.closest('[data-choice]');
       if (c) return this.choose(+c.dataset.choice);
@@ -408,6 +411,7 @@ export class UI {
       body = this.shopView();
     }
     $('#win').innerHTML = `<div class="panel"><header>${head}<button class="x" data-close>✕</button></header><div class="body">${body}</div><footer>골드 <b>${s.gold} G</b></footer></div>`;
+    this.slidePage();
   }
 
   tab_bag() {
@@ -416,7 +420,7 @@ export class UI {
     if (!ids.length) return '<p class="empty">가방이 비었다.</p>';
     const order = { potion: 0, key: 1, equip: 2, mat: 3 };
     ids.sort((a, b) => order[ITEMS[a].kind] - order[ITEMS[b].kind]);
-    return `<div class="grid">${ids
+    return this.slider(ids
       .map((id) => {
         const it = ITEMS[id];
         const act = it.kind === 'potion' ? '사용' : it.kind === 'equip' ? '장착' : '';
@@ -424,7 +428,7 @@ export class UI {
         return `<div class="card" title="${esc(it.desc)}">${icon(id)}<div><b>${esc(upName(s, id, it.name))}</b> <i>×${s.inv[id]}</i><p>${esc(it.desc)}</p>
           ${act ? `<button class="mini" data-use="${id}">${act}</button>` : ''}${quick}</div></div>`;
       })
-      .join('')}</div>`;
+      , 3);
   }
 
   tab_profile() {
@@ -490,41 +494,92 @@ export class UI {
           <div class="sicon">${skillIcon(id)}</div>
           <div class="sbody"><div class="shead"><b>${esc(sk.name)}</b><span class="pips">${pips}</span>${typeBadge(sk.type)}<em class="ssrc">${SKILL_SOURCES[sk.src]}</em></div><p>${esc(sk.desc)}${sk.note ? ` <em>${esc(sk.note)}</em>` : ''}</p><div class="sstat">${stat}</div>${nextHtml}${inv}</div></div>`;
       })
-      .join('');
+      .filter(Boolean);
     const owned = s.skills.filter((x) => x !== 'recall').length, total = Object.keys(SKILLS).length - 1;
-    return `<p class="dim">보유 마법 ${owned} / ${total} (+ 마을 귀환 B) · 카드를 클릭(또는 끌어서)한 뒤 위 슬롯을 클릭해 지정하세요.</p><p class="mpoints">남은 마법 포인트 <b>${pointsAvailable(s)}</b></p><div class="aslots">${slots}</div><div class="legend">${legend}</div><div class="sgrid">${all}</div>`;
+    return `<p class="dim">보유 마법 ${owned} / ${total} (+ 마을 귀환 B) · 카드를 클릭(또는 끌어서)한 뒤 위 슬롯을 클릭해 지정하세요.</p><p class="mpoints">남은 마법 포인트 <b>${pointsAvailable(s)}</b></p><div class="aslots">${slots}</div><div class="legend">${legend}</div>${this.slider(all, 2)}`;
   }
 
+  /** 도감 라이브러리: 하위 탭(조합·재료·몬스터·보스·단서)마다 카드 슬라이드 뷰어 */
   tab_codex() {
-    const s = this.state;
+    const s = this.state, t = this.cTab || 'recipe';
+    const card = (cls, ico, title, tag, desc) => `<div class="card ${cls}">${ico}<div><b>${title}</b> ${tag || ''}<p>${desc}</p></div></div>`;
+    const unknown = (desc = '아직 모른다.') => card('unknown', '<span class="ico q">?</span>', '???', '', desc);
+    // 조합
     const rec = RECIPES.map((r) => {
-      const lv = s.recipes[r.id] || 0;
-      const it = ITEMS[r.id];
+      const lv = s.recipes[r.id] || 0, it = ITEMS[r.id];
       const done = !!s.brewed[r.id], open = lv >= r.in.length;
-      if (!lv && !done) return `<div class="card unknown"><span class="ico q">?</span><div><b>???</b><p>아직 모르는 조합.</p></div></div>`;
+      if (!lv && !done) return unknown('아직 모르는 조합.');
       const shown = open || done ? r.in.length : lv;
       const parts = r.in.map((m, i) => (i < shown ? `${icon(m, 'sm')}${esc(ITEMS[m].name)}` : '<span class="q">?</span>')).join(' + ');
-      return `<div class="card ${done ? 'done' : 'hint'}">${icon(r.id)}<div><b>${esc(it.name)}</b> ${done ? '<em>제작함</em>' : open ? '<em class="h">해금</em>' : '<em class="h">힌트</em>'}<p>${parts}</p></div></div>`;
-    }).join('');
-    const known = RECIPES.filter((r) => s.brewed[r.id]).length;
-    const mobs = Object.entries(ENEMIES)
-      .map(([id, e]) => (s.seen[id] ? `<span class="mob">${esc(e.name)} <small>→ ${esc(ITEMS[e.drop[0]].name)}</small></span>` : '<span class="mob q">???</span>'))
-      .join('');
-    return `<p class="dim">조합 ${known} / ${RECIPES.length} · 쪽지·비석·상인·퍼즐·마법서에서 힌트를 얻을 수 있다.</p><div class="grid">${rec}</div><h4>몬스터 도감</h4><div class="mobs">${mobs}</div>`;
+      return card(done ? 'done' : 'hint', icon(r.id), esc(it.name), done ? '<em>제작함</em>' : open ? '<em class="h">해금</em>' : '<em class="h">힌트</em>', parts);
+    });
+    // 재료: 가진 적 있거나 조합식에서 드러난 것만
+    const revealed = new Set();
+    for (const r of RECIPES) { const lv = s.brewed[r.id] ? r.in.length : s.recipes[r.id] || 0; r.in.slice(0, lv).forEach((m) => revealed.add(m)); }
+    const mats = Object.entries(ITEMS).filter(([, it]) => it.kind === 'mat').map(([id, it]) =>
+      revealed.has(id) || s.inv[id] > 0 ? card('', icon(id), esc(it.name), s.inv[id] ? `<i>×${s.inv[id]}</i>` : '', esc(it.desc || '')) : unknown());
+    // 몬스터
+    const mobs = Object.entries(ENEMIES).map(([id, e]) => s.seen[id]
+      ? card('', icon(e.drop?.[0] || id), esc(e.name), e.mini ? '<em class="h">필드 보스</em>' : '', `떨굼: ${(e.drop || []).filter((d) => typeof d === 'string').map((d) => esc(ITEMS[d]?.name || d)).join(', ')}`)
+      : unknown('아직 만나지 못했다.'));
+    // 보스
+    const bosses = Object.entries(BOSSES).map(([id, b]) => s.flags[id]
+      ? card('done', '', esc(b.name), '<em>토벌</em>', esc(b.sub || ''))
+      : s.flags['intro_' + id] ? card('hint', '', esc(b.name), '<em class="h">조우</em>', esc(b.sub || '')) : unknown('아직 마주치지 않았다.'));
+    // 단서
+    const clues = (this.questFn?.()?.clues || []).map((c) => card('', '', esc(c.title), '', esc(c.text)));
+    const L = { recipe: ['조합', rec], mat: ['재료', mats], mob: ['몬스터', mobs], boss: ['보스', bosses], clue: ['단서', clues] };
+    const cnt = (k) => (k === 'recipe' ? RECIPES.filter((r) => s.brewed[r.id]).length : L[k][1].filter((h) => !h.includes('unknown')).length) + '/' + L[k][1].length;
+    const nav = Object.entries(L).map(([k, [n]]) => `<button class="${k === t ? 'on' : ''}" data-ctab="${k}">${n}<small>${cnt(k)}</small></button>`).join('');
+    const list = L[t][1];
+    return `<nav class="ctabs">${nav}</nav>${list.length ? this.slider(list, 3) : '<p class="empty">아직 기록이 없다.</p>'}<p class="dim">쪽지·비석·상인·퍼즐·마법서에서 힌트를 얻을 수 있다.</p>`;
+  }
+
+  /** 카드 배열 → 좌우 슬라이드(rows줄 × 2열 = 한 페이지) */
+  slider(cards, rows = 3) {
+    return `<div class="slider" style="--rows:${rows}"><button class="sl" data-slide="-1" aria-label="이전">◀</button><div class="track">${cards.join('')}</div><button class="sl" data-slide="1" aria-label="다음">▶</button></div><p class="slidepage"></p>`;
+  }
+  /** 슬라이드 한 페이지 이동(dir -1/1). 창의 첫 슬라이더 대상 */
+  slide(dir, from) {
+    const tr = (from?.closest('.slider') || document.querySelector('#win .slider'))?.querySelector('.track');
+    if (!tr) return;
+    tr.scrollBy({ left: dir * tr.clientWidth, behavior: 'smooth' });
+    setTimeout(() => this.slidePage(), 320);
+  }
+  slidePage() {
+    for (const sl of document.querySelectorAll('#win .slider')) {
+      const tr = sl.querySelector('.track'), pg = sl.nextElementSibling;
+      const n = Math.max(1, Math.round(tr.scrollWidth / tr.clientWidth)), i = Math.round(tr.scrollLeft / tr.clientWidth) + 1;
+      if (pg?.classList.contains('slidepage')) pg.textContent = n > 1 ? `${Math.min(i, n)} / ${n}` : '';
+      sl.querySelector('[data-slide="-1"]').disabled = i <= 1;
+      sl.querySelector('[data-slide="1"]').disabled = i >= n;
+    }
   }
 
   // 퀘스트 데이터 공급자: () => { main:[{id,title,desc,recLv,steps:[{text,done,current,hidden}],done}], sub:[...], clues:[{title,text}] }
   setQuestSource(fn) { this.questFn = fn; }
+  /** 퀘스트: 챕터(프롤로그·1~4장)로 묶고, 모두 끝난 챕터는 접어 둔다(눌러서 펼치기). 펼침 상태는 qOpen에 기억 */
   tab_quests() {
     const q = (this.questFn && this.questFn()) || { main: [], sub: [], clues: [] };
     const t = this.qTab || 'main';
     const nav = [['main', '메인'], ['sub', '서브'], ['clues', '단서']].map(([k, n]) => `<button class="${k === t ? 'on' : ''}" data-qtab="${k}">${n}<small>${(q[k] || []).length}</small></button>`).join('');
     const list = q[t] || [];
+    const one = (x) => `<div class="card quest ${x.done ? 'done' : ''}"><div><b>${esc(x.title)}</b>${x.recLv ? ` <em class="h">권장 Lv.${x.recLv}</em>` : ''}${x.done ? ' <em>완료</em>' : ''}<p>${esc(x.desc || '')}</p>
+      <ul class="qsteps">${(x.steps || []).map((p) => `<li class="${p.done ? 'ok' : p.current ? 'cur' : ''}"><i>${p.done ? '✔' : p.current ? '▶' : '·'}</i>${p.hidden ? '???' : esc(p.text)}</li>`).join('')}</ul></div></div>`;
     let body;
     if (!list.length) body = '<p class="empty">진행 중인 퀘스트가 없어요</p>';
     else if (t === 'clues') body = list.map((c) => `<div class="card"><div><b>${esc(c.title)}</b><p>${esc(c.text)}</p></div></div>`).join('');
-    else body = list.map((x) => `<div class="card quest ${x.done ? 'done' : ''}"><div><b>${esc(x.title)}</b>${x.recLv ? ` <em class="h">권장 Lv.${x.recLv}</em>` : ''}${x.done ? ' <em>완료</em>' : ''}<p>${esc(x.desc || '')}</p>
-      <ul class="qsteps">${(x.steps || []).map((p) => `<li class="${p.done ? 'ok' : p.current ? 'cur' : ''}"><i>${p.done ? '✔' : p.current ? '▶' : '·'}</i>${p.hidden ? '???' : esc(p.text)}</li>`).join('')}</ul></div></div>`).join('');
+    else {
+      this.qOpen = this.qOpen || {};
+      const chaps = [];
+      for (const x of list) { const c = chaps.find((k) => k.ch === x.ch); if (c) c.items.push(x); else chaps.push({ ch: x.ch, name: x.chName, items: [x] }); }
+      chaps.sort((a, b) => a.ch - b.ch);
+      body = chaps.map((c) => {
+        const clear = c.items.every((x) => x.done), key = t + c.ch;
+        const open = key in this.qOpen ? this.qOpen[key] : !clear;
+        return `<details class="chap ${clear ? 'clear' : ''}" data-chap="${key}" ${open ? 'open' : ''}><summary>${esc(c.name)}<em>${clear ? '클리어 ✔' : `${c.items.filter((x) => x.done).length}/${c.items.length}`}</em></summary><div class="qbody">${c.items.map(one).join('')}</div></details>`;
+      }).join('');
+    }
     return `<nav class="tabs qtabs">${nav}</nav><div class="qlist">${body}</div>`;
   }
 
@@ -713,7 +768,9 @@ export class UI {
       return;
     }
     sfx('ui');
+    if (d.slide) return this.slide(+d.slide, t);
     if (d.qtab) this.qTab = d.qtab;
+    else if (d.ctab) this.cTab = d.ctab;
     else if (d.tab) { this.tab = d.tab; this.pickSkill = null; }
     else if (d.shoptab) this.shopTab = d.shoptab;
     else if (d.use) this.g.useItem(d.use);

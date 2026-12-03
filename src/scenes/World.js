@@ -163,6 +163,7 @@ export class World extends Phaser.Scene {
     if (k === 'm' && (ui.mode === null || ui.mode === 'win')) { if (ui.mode === 'win') ui.close(); else this.openMap(); return; }
     const tabs = { i: 'profile', e: 'profile', k: 'skills', u: 'codex', j: 'quests' };
     if (tabs[k] && !ev.ctrlKey && (ui.mode === null || ui.mode === 'win')) { ui.toggle(tabs[k]); return; }
+    if (ui.mode === 'win' && (k === 'arrowleft' || k === 'arrowright')) { ui.slide(k === 'arrowleft' ? -1 : 1); return; }
     if (ui.mode) return;
     const slot = ['a', 's', 'd', 'f', 'g', 'h'].indexOf(k);
     if (k === 'b') this.castSkill('recall');

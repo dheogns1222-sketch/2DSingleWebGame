@@ -402,6 +402,7 @@ export class UI {
   openShop(list = SHOP, title = '피오나의 물약 가게', forge = false) { if (!this.guardOpen()) return; this.mode = 'shop'; this.shopTab = 'buy'; this.forge = forge && (this.state.story?.stage || 0) >= 2; // 강화 탭은 대장간 + stage≥2(보스2 처치 후)
     this.shopList = list; this.shopTitle = title; $('#win').classList.add('show'); this.render(); }
   close() {
+    this.lastView = null; // 창을 닫았다 다시 열면 첫 페이지부터
     if (this.mode === 'cauldron' && this.pot.length) this.pot = [];
     $('#win').classList.remove('show');
     if (this.mode === 'win' || this.mode === 'cauldron' || this.mode === 'shop') this.mode = null;
@@ -421,7 +422,16 @@ export class UI {
       head = `<h2>${esc(this.shopTitle || '상점')}</h2><nav class="tabs"><button class="${this.shopTab === 'buy' ? 'on' : ''}" data-shoptab="buy">사기</button><button class="${this.shopTab === 'sell' ? 'on' : ''}" data-shoptab="sell">팔기</button>${this.forge ? `<button class="${this.shopTab === 'up' ? 'on' : ''}" data-shoptab="up">강화</button>` : ''}</nav>`;
       body = this.shopView();
     }
+    // 다시 그려도 보던 위치 유지: 같은 화면(모드·탭·하위 탭)이면 슬라이드 페이지·세로 스크롤을 복원
+    // (스킬 2페이지에서 투자 → 1페이지로 돌아가던 문제)
+    const view = [this.mode, this.tab, this.cTab, this.qTab, this.shopTab].join('|');
+    const keep = view === this.lastView ? { tracks: [...document.querySelectorAll('#win .track')].map((t) => t.scrollLeft), top: document.querySelector('#win .body')?.scrollTop || 0 } : null;
+    this.lastView = view;
     $('#win').innerHTML = `<div class="panel"><header>${head}<button class="x" data-close>✕</button></header><div class="body">${body}</div><footer>골드 <b>${s.gold} G</b></footer></div>`;
+    if (keep) {
+      document.querySelectorAll('#win .track').forEach((t, i) => { t.style.scrollBehavior = 'auto'; t.scrollLeft = keep.tracks[i] || 0; t.style.scrollBehavior = ''; });
+      const bd = document.querySelector('#win .body'); if (bd) bd.scrollTop = keep.top;
+    }
     this.slidePage();
   }
 

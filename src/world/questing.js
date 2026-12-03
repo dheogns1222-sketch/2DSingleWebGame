@@ -5,6 +5,7 @@ import { TILE, MAPS, ITEMS } from '../data.js';
 import { addItem } from '../state.js';
 import { sfx } from '../audio.js';
 import { startQuest, questEvent as engineEvent, addClue, navTarget, trackedLine } from '../sim/quests.js';
+import { REGION_LV } from '../sim/levelDesign.js';
 import { nextHop } from '../sim/mapPath.js';
 import { giveHint as revealHint } from '../sim/recipeHints.js';
 import { cluesFor, offersFor, planStory, nextChunk, memoryNo, pendingEnding, needsFinale, endingScene, onceKey } from '../sim/storyFlow.js';
@@ -16,6 +17,17 @@ export const STORY = { QUESTS, COMBOS, CLUES };
 const IDLE_HINT = 30;   // 초: 진행·맵 이동 없이 이만큼 지나면 뭉치 귀띔
 const FOOT_TIME = 20;   // 초: 첫 방문 맵에서 빛 발자국을 뿌리는 시간
 
+// 퀘스트 챕터: 메인은 m1=프롤로그, m2~m5=1~4장. 서브는 권장 레벨 시작값으로 같은 장에 묶는다
+// 내비 색: 메인 = 금색, 서브 = 청록 (미니맵 핀도 같은 색)
+export const NAV_COL = { main: 0xffd166, sub: 0x5ee6d0 };
+const CHAPTERS = ['프롤로그 · 말하는 솥', '1장 · 포자 숲', '2장 · 잿불 화산', '3장 · 그림자 성당', '4장 · 검은 증류소'];
+const CH_REGION = [null, 'forest', 'volcano', 'cathedral', 'distillery'];
+export function chapterOf(id, q) {
+  const m = /^m(\d+)$/.exec(id);
+  const ch = m ? Math.min(4, +m[1] - 1) : (q.recLv?.[0] ?? 1) >= 9 ? 3 : (q.recLv?.[0] ?? 1) >= 5 ? 2 : 1;
+  const r = CH_REGION[ch], range = r ? REGION_LV[r] : [1, 3];
+  return { ch, chName: CHAPTERS[ch], recLv: range.join('~') };
+}
 export const questingMethods = {
 
   // ---------- 이벤트 ----------
@@ -34,7 +46,7 @@ export const questingMethods = {
     if (dirty && !ch.length) { this.refreshTracker(); this.saveNow(true); }
     return this.applyChanges(ch);
   },
-  startQuestUI(id) { return this.applyChanges(startQuest(this.state, id, QUESTS)); },
+  startQuestUI(id) { return this.state ? this.applyChanges(startQuest(this.state, id, QUESTS)) : 0; }, // 타이틀로 나간 뒤 늦은 호출 무시
 
   applyChanges(ch) {
     if (!ch.length) return 0;
@@ -149,7 +161,7 @@ export const questingMethods = {
     const one = (id) => {
       const q = QUESTS[id], a = s.quests.active[id], done = s.quests.done.includes(id);
       return {
-        id, title: q.title, desc: q.desc, recLv: q.recLv?.join('~'), done,
+        id, title: q.title, desc: q.desc, done, ...chapterOf(id, q),
         steps: q.steps.map((st, i) => {
           const past = done || (a && i < a.step);
           return { text: st.text, done: past, current: !!a && i === a.step, hidden: !!st.hidden && !past && !s.flags[`reveal_${id}_${i}`] };
@@ -181,6 +193,8 @@ export const questingMethods = {
   },
   /** 목표 지점(월드 좌표). 다른 맵이면 그 맵으로 가는 다음 출입구 */
   navPoint() {
+    const tq = trackedLine(this.state, STORY)?.quest;
+    this.navKind = tq && QUESTS[tq].kind === 'main' ? 'main' : 'sub';
     const nav = navTarget(this.state, STORY);
     if (!nav) return null;
     if (nav.map === this.mapId) {
@@ -195,9 +209,11 @@ export const questingMethods = {
   updateNav(dt) {
     const p = this.player;
     if ((this.navT -= dt) <= 0) { this.navT = 0.25; this.navPt = this.navPoint(); }
-    if (!this.navArrow?.active) {
-      const g = this.navArrow = this.add.graphics().setDepth(1500).setAlpha(0.55);
-      g.fillStyle(0xffd166, 1).lineStyle(1, 0x000000, 1);
+    if (!this.navArrow?.active || this.navArrow.kind !== this.navKind) {
+      this.navArrow?.destroy();
+      const g = this.navArrow = this.add.graphics().setDepth(1500).setAlpha(0.6);
+      g.kind = this.navKind;
+      g.fillStyle(NAV_COL[this.navKind] || NAV_COL.main, 1).lineStyle(1, 0x000000, 1);
       g.beginPath(); g.moveTo(7, 0); g.lineTo(-4, -5); g.lineTo(-1, 0); g.lineTo(-4, 5); g.closePath(); g.fillPath(); g.strokePath();
     }
     const t = this.navPt;

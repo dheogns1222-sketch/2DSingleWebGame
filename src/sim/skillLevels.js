@@ -1,7 +1,8 @@
 // 스킬 레벨·마법 포인트 (순수 로직, Phaser 의존 없음)
 import { SKILLS, VIS_STEPS, START_SKILLS, SKILL_RENAME } from '../data/skills.js';
 
-export const MAX_LV = 30;          // 캐릭터 최대 레벨
+export { MAX_LV } from './levelDesign.js'; // 캐릭터 최대 레벨(C-1: 최종 보스 Lv80)
+import { MAX_LV } from './levelDesign.js';
 export const MAIN_QUESTS = ['m1', 'm2', 'm3', 'm4'];
 // 추가 포인트 원천: 완료 퀘스트 id(구 '마을의 축복' 대체) · 플래그(구 '고대 연성진' 상자)
 export const BONUS_QUESTS = ['s1'];
@@ -39,7 +40,8 @@ export function pointsEarned(s) {
     + MAIN_QUESTS.concat(BONUS_QUESTS).filter((q) => done.includes(q)).length
     + BONUS_FLAGS.filter((f) => s.flags?.[f]).length;
 }
-export const pointsSpent = (s) => (s.skills || []).reduce((n, id) => n + Math.max(0, skillLv(s, id) - 1), 0);
+// 쓴 포인트 = 투자(Lv-1) 합 + 트리 노드 해금(treePaid) 수
+export const pointsSpent = (s) => (s.skills || []).reduce((n, id) => n + Math.max(0, skillLv(s, id) - 1), 0) + Object.keys(s.treePaid || {}).length;
 export const pointsAvailable = (s) => pointsEarned(s) - pointsSpent(s);
 
 export const canInvest = (s, id) => skillLv(s, id) >= 1 && skillLv(s, id) < maxOf(id) && pointsAvailable(s) > 0;
@@ -55,6 +57,13 @@ export function invest(s, id) {
 /** 전체 환급: 모든 스킬 Lv1로 (포인트는 파생값이라 자동 복구) */
 export function refundAll(s) {
   s.skillLv = {};
+  // 포인트로 해금한 노드도 되돌린다(다시 해금 가능)
+  const paid = Object.keys(s.treePaid || {});
+  if (paid.length) {
+    s.skills = (s.skills || []).filter((id) => !paid.includes(id));
+    if (Array.isArray(s.slots)) s.slots = s.slots.map((id) => (paid.includes(id) ? null : id));
+  }
+  s.treePaid = {};
 }
 
 /** 구 세이브 스킬 정리: 이름 변경·제거·슬롯 재배치. 멱등, 어떤 입력에도 던지지 않음 */

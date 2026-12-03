@@ -1,8 +1,11 @@
 import Phaser from 'phaser';
-import { TILE, VIEW_W, VIEW_H, MAPS } from '../data.js';
-import { newState, stats, save, load, hasSave, loadSettings, saveSettings } from '../state.js';
+import { TILE, VIEW_W, VIEW_H, MAPS, MANA, manaRegen } from '../data.js';
+import { newState, stats, save, load, hasSave, loadSettings, saveSettings, SLOTS, slotInfo, currentSlot, setCurrentSlot } from '../state.js';
+import { cpOf } from '../sim/levelDesign.js';
+import { skillLv } from '../sim/skillLevels.js';
 import { buildArt, queueEmbedded } from '../art.js';
 import { FxLayer } from '../fxlayer.js';
+import { EnvLayer } from '../envlayer.js';
 import { UI, setIconSource, setPortraitSource, embedPortrait } from '../ui.js';
 import { setVolume, setBus, unlockAudio, duck, cauldronBubble } from '../audio.js';
 import { installExtras } from '../world/extras.js';
@@ -31,6 +34,7 @@ export class World extends Phaser.Scene {
     this.settings = loadSettings();
     setVolume(this.settings.volume); setBus('music', this.settings.musicVol ?? 0.6); setBus('amb', this.settings.ambVol ?? 0.6);
     this.fx = new FxLayer(this, VIEW_W, VIEW_H);
+    this.env = new EnvLayer(this, VIEW_W, VIEW_H); // 보스 조우 환경 픽셀 연출
     this.ui = new UI(this);
     this.ui.setQuestSource(() => this.questSource());
     this.cool = {};
@@ -38,7 +42,7 @@ export class World extends Phaser.Scene {
     window.__dbgSkill = (id, lv) => this.dbgSkill(id, lv);
     this.dashState = newDash(1); // Shift 순간이동 충전/쿨
     // 메이플스토리식: 방향키 이동 · Ctrl 공격 · A/S/D/F 스킬 · Del 물약 · Space 대화/상호작용
-    this.keys = this.input.keyboard.addKeys('UP,DOWN,LEFT,RIGHT,CTRL,Z,SPACE,ESC,ENTER,SHIFT');
+    this.keys = this.input.keyboard.addKeys('UP,DOWN,LEFT,RIGHT,CTRL,Z,SPACE,ESC,ENTER,SHIFT,A,S,D,F,G,H');
     this.input.keyboard.addCapture('SPACE,UP,DOWN,LEFT,RIGHT,CTRL');
     this.input.keyboard.on('keydown', (ev) => this.onKey(ev));
     // Ctrl+S(저장)·Ctrl+D(북마크)·Ctrl+F(찾기) 같은 브라우저 단축키가 게임 조작과 겹치지 않게 막는다
@@ -60,7 +64,8 @@ export class World extends Phaser.Scene {
     this.navReset();
     this.ui.bossBar(null);
     document.body.classList.add('on-title');
-    this.ui.title(hasSave(), () => this.startGame(newState(), true), () => this.startGame(load() || newState(), false));
+    this.ui.title(hasSave(), (n) => { setCurrentSlot(n); this.startGame(newState(), true); this.saveNow(true); },
+      (n) => { setCurrentSlot(n); this.startGame(load(n) || newState(), false); });
   }
   toTitle() { this.saveNow(true); this.showTitle(); }
 
@@ -71,6 +76,7 @@ export class World extends Phaser.Scene {
     this.tut = null;
     this.dashState = newDash(dashInfo(s.equip).max); // 불러오기/새 게임 시 대시 초기화
     this.syncLevelSkills(false);
+    if (s.flags.treeReset) { delete s.flags.treeReset; this.time.delayedCall(1500, () => this.ui.toast('✦ 스킬 트리로 바뀌었다 — 마법 포인트를 모두 돌려받았다 (K에서 다시 투자)', '#f7dc6f')); }
     this.ui.tip(null);
     this.storyQ = [];
     if (fresh) {
@@ -109,17 +115,33 @@ export class World extends Phaser.Scene {
     } else if (t.step === 'fight' && this.mapId !== 'town') { this.ui.tip(null); this.tut = null; }
   }
 
-  saveInfo() {
-    const s = load();
-    if (!s) return null;
-    const m = Math.floor((s.playTime || 0) / 60);
-    return `Lv.${s.lv} · ${MAPS[s.map]?.name || ''} · ${m}분`;
+  currentSlot() { return currentSlot(); }
+  /** 내 전투력(C-1): 스탯 + 슬롯에 낀 스킬 레벨 */
+  combatPower() {
+    const s = this.state;
+    if (!s) return 0;
+    return cpOf(stats(s), Object.fromEntries(s.slots.filter(Boolean).map((id) => [id, skillLv(s, id)])));
   }
-  loadGame() {
-    const s = load();
+  /** 슬롯 1~5 요약: { n, label, sub } (빈 슬롯은 label null) */
+  slotRows() {
+    return Array.from({ length: SLOTS }, (_, i) => {
+      const n = i + 1, s = slotInfo(n);
+      if (!s) return { n, label: null, sub: '' };
+      const when = s.savedAt ? new Date(s.savedAt).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
+      return { n, label: `Lv.${s.lv} · ${MAPS[s.map]?.name || ''}`, sub: `플레이 ${Math.floor(s.playTime / 60)}분${when ? ' · ' + when : ''}` };
+    });
+  }
+  saveToSlot(n) {
+    if (!this.state) return;
+    setCurrentSlot(n);
+    this.saveNow();
+  }
+  loadGame(n = currentSlot()) {
+    const s = load(n);
     if (!s) return this.ui.toast('저장된 진행이 없다', '#f5b7b1');
+    setCurrentSlot(n);
     this.startGame(s, false);
-    this.ui.toast('불러왔다', '#2ad4c0');
+    this.ui.toast(`슬롯 ${n}을 불러왔다`, '#2ad4c0');
   }
   quitGame() {
     this.saveNow(true);
@@ -147,10 +169,12 @@ export class World extends Phaser.Scene {
       return;
     }
     if (ui.mode === 'title' || ui.mode === 'end') return;
-    if (k === 'escape') { if (ui.mode) ui.close(); else ui.open('system'); return; }
+    if (k === 'escape') { if (ui.sys) ui.closeSys(); else if (ui.mode) ui.close(); else ui.openSys(); return; }
+    if (ui.sys) return; // 시스템 메뉴가 떠 있으면 다른 입력 무시
     if (k === 'm' && (ui.mode === null || ui.mode === 'win')) { if (ui.mode === 'win') ui.close(); else this.openMap(); return; }
-    const tabs = { i: 'bag', e: 'profile', k: 'skills', u: 'codex', j: 'quests' };
+    const tabs = { i: 'profile', e: 'profile', k: 'skills', u: 'codex', j: 'quests' };
     if (tabs[k] && !ev.ctrlKey && (ui.mode === null || ui.mode === 'win')) { ui.toggle(tabs[k]); return; }
+    if (ui.mode === 'win' && (k === 'arrowleft' || k === 'arrowright')) { ui.slide(k === 'arrowleft' ? -1 : 1); return; }
     if (ui.mode) return;
     const slot = ['a', 's', 'd', 'f', 'g', 'h'].indexOf(k);
     if (k === 'b') this.castSkill('recall');
@@ -180,6 +204,7 @@ export class World extends Phaser.Scene {
   update(time, delta) {
     const dt = Math.min(delta, 50) / 1000;
     this.fx.update(dt);
+    this.env.update(dt);
     if (!this.state || !this.player) return;
     // 오디오: 대화·컷신 중 음악 덕킹 + 솥 근처 끓는 소리
     duck(!!this.cutscene || this.ui.mode === 'dialog' || this.ui.mode === 'cine');
@@ -203,12 +228,15 @@ export class World extends Phaser.Scene {
     for (const k in this.cool) this.cool[k] = Math.max(0, this.cool[k] - dt);
     for (const b in s.buffs) s.buffs[b] = Math.max(0, s.buffs[b] - dt);
     const st = stats(s);
-    s.mp = Math.min(st.mp, s.mp + dt * (2.2 + st.mp * 0.02));
+    const idle = this.time.now - (this.combatT || 0) > MANA.IDLE * 1000;
+    s.mp = Math.min(st.mp, s.mp + dt * manaRegen(st, s.buffs, idle));
     if (this.M.safe) s.hp = Math.min(st.hp, s.hp + dt * 4);
     tickDash(this.dashState, dt, dashInfo(s.equip).max);
     if (Phaser.Input.Keyboard.JustDown(this.keys.SHIFT) && !this.cutscene && !this.travelling) this.alchemyDash(st);
     this.movePlayer(dt, st);
     if (this.keys.CTRL.isDown) this.basicAttack(st);
+    this.holdCast();
+    if ((this.treeT = (this.treeT || 0) - dt) <= 0) { this.treeT = 0.5; this.syncLevelSkills(true); }
     this.checkStep();
     this.updateTutorial(dt);
     this.updateEnemies(dt);
@@ -246,7 +274,7 @@ export class World extends Phaser.Scene {
   saveNow(silent = false) {
     if (!this.state) return;
     const ok = save(this.state);
-    if (!silent) this.ui.toast(ok ? '저장했다' : '저장 실패 (브라우저 저장소를 쓸 수 없음)', ok ? '#2ad4c0' : '#f5b7b1');
+    if (!silent) this.ui.toast(ok ? `슬롯 ${currentSlot()}에 저장했다` : '저장 실패 (브라우저 저장소를 쓸 수 없음)', ok ? '#2ad4c0' : '#f5b7b1');
   }
 }
 

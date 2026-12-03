@@ -19,6 +19,7 @@ export const economyMethods = {
     removeItem(s, id);
     if (it.heal) s.hp = Math.min(st.hp, s.hp + it.heal);
     if (it.mana) s.mp = Math.min(st.mp, s.mp + it.mana);
+    if (it.manaFull) s.mp = st.mp;
     if (it.buff) s.buffs[it.buff] = it.dur;
     if (it.exp) this.giveExp(it.exp);
     if (this.player) this.fx.spawn('heal', this.player.x, this.player.y + 8, it.buff ? { palette: ['#7d6608', it.color, '#ffffff'] } : {});

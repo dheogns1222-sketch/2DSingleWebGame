@@ -118,6 +118,20 @@ export const QUESTS = {
       { text: '어부에게 보여 주자', goal: { type: 'talk', target: 'f' }, nav: { map: 'town', tile: [38, 30] } },
     ],
   },
+  // 안내(guide) 서브: 메인보다 먼저 추적돼 화살표가 서브 색으로 마을 시설을 차례로 안내한다
+  t1: {
+    id: 't1', kind: 'sub', guide: true, title: '마을 한 바퀴', recLv: [1, 3], giver: 'cauldron', after: 'm1', trigger: { type: 'talk', target: 'e' },
+    desc: '뭉치가 마을 시설을 알려 준다. 물약은 피오나, 장비는 브론.',
+    offer: ['뭉치', '숲 가기 전에 마을부터 돌자.', '물약은 피오나 가게, 장비는 브론 대장간.', '청록 화살표 따라가. 금색은 큰일, 청록은 잔심부름.'],
+    doneSay: ['뭉치', '이제 마을은 다 안다. 숲으로 가자.', '부족하면 피오나한테 사고, 단단해지려면 브론한테.'],
+    reward: { gold: 50, exp: 15, items: { mp_potion: 1 } },
+    steps: [
+      { text: '피오나의 물약 가게에 들르자', goal: { type: 'talk', target: 'merchant' }, nav: { map: 'town', tile: [37, 10] },
+        say: ['피오나', '어서 와, 견습생. 물약은 여기서 사고팔 수 있어.', '재료가 남으면 팔아서 골드로 바꿔.'] },
+      { text: '브론의 대장간에 들르자', goal: { type: 'talk', target: 's' }, nav: { map: 'town', tile: [46, 11] },
+        say: ['브론', '장비는 내가 만든다. 재료 가져오면 강화도 해 주지.', '가방(I)에서 장비를 끼우는 것도 잊지 말고.'] },
+    ],
+  },
   s3: {
     id: 's3', kind: 'sub', title: '피오나의 주문', recLv: [3, 8], giver: 'merchant', after: 'm1',
     desc: '가게 뒷문으로 들어온 몰래 주문.',

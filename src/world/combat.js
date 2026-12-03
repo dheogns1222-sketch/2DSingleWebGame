@@ -102,7 +102,9 @@ export const combatMethods = {
     p.atkCd = 0.3;
     p.castT = 0.22;
     const d = this.aimDir();
-    this.shoot('bolt', d, 240, st.atk, 0.9);
+    const b = this.shoot('bolt', d, 240, st.atk, 0.9);
+    if (b) b.basic = true;
+    this.combatT = this.time.now;
     this.morph(p, 1.12, 0.9, 70);
     sfx('shoot');
   },
@@ -156,6 +158,8 @@ export const combatMethods = {
     if (e.sealed) { this.sealedHit(e, b.x, b.y); b.destroy(); return; }
     if (b.hitSet && b.hitSet.has(e)) return;
     this.damageEnemy(e, b.dmg);
+    if (b.basic) this.essenceGain(!e.active || e.hp <= 0);
+    if (b.sk?.drain) { const st = stats(this.state); this.state.hp = Math.min(st.hp, this.state.hp + b.dmg * b.sk.drain); }
     if (b.slowOnHit && e.active) e.slow = b.slowOnHit;
     if (b.sk) this.skillHit(b.sk, b.x, b.y, e, b.dmg, Math.atan2(b.body.velocity.y, b.body.velocity.x), !!b.explode);
     else this.fx.spawn('hitSpark', b.x, b.y, { angle: Math.atan2(b.body.velocity.y, b.body.velocity.x) });

@@ -46,6 +46,10 @@ for (const [id, M] of Object.entries(MAPS)) {
     const [nw, nh] = M.boss.startsWith('boss') ? [30, 22] : [24, 18];
     if (aw < nw || ah < nh) miss.push(`아레나 ${aw}x${ah} < ${nw}x${nh}`);
   }
+  // 대각선으로만 이어진 틈: 물리 몸통은 모서리 사이를 못 지나가 '갇힘·이동 불가'가 된다 → 실패
+  const SOL = new Set('#hU~'.split('')), S = (x, y) => { const c = g[y]?.[x]; return !c || SOL.has(c); };
+  g.forEach((r, y) => [...r].forEach((c, x) => { if (S(x, y)) return;
+    for (const [dx, dy] of [[1, 1], [1, -1]]) if (!S(x + dx, y + dy) && S(x + dx, y) && S(x, y + dy)) miss.push(`대각선틈@${x},${y}`); }));
   console.log(id.padEnd(6), `${w}x${g.length}`, miss.length ? '실패: ' + miss.join(' ') : 'OK');
   if (miss.length) fail++;
 }

@@ -1,26 +1,33 @@
 // World 씬 믹스인: enemies
 import Phaser from 'phaser';
-import { ITEMS, ENEMIES, SLOT_LEVELS, TILE, MINI_REWARD } from '../data.js';
+import { ITEMS, ENEMIES, SLOT_LEVELS, TILE, MINI_REWARD, MANA } from '../data.js';
+import { mobAt } from '../sim/balance.js';
+import { mapLv, expMul, MAP_REGION } from '../sim/levelDesign.js';
 import { stats, addItem, gainExp, goldMul } from '../state.js';
 import { sfx } from '../audio.js';
 import { AI_DEFAULTS, newAI, nextMobState, wanderStep, newStuck, trackStuck, aggroOnHit } from '../sim/mobAI.js';
 import { createSpawner, normalizePoints, MIN_PLAYER_DIST } from '../sim/spawner.js';
 import { separationVectors } from '../sim/separation.js';
 
+// 적 몸통 상한(px). 타일 16px 안에 들어와야 1칸 통로·문을 지날 수 있다
+export const BODY_MAX = { mini: [14, 12] };
+
 export const enemiesMethods = {
 
   spawnEnemy(x, y, type, elite = false) {
     if (!this.M.enemies && !this.M.world && !type) return;
     type = type || this.enemyTypeAt(x, y);
-    const def = ENEMIES[type];
-    const lvBoost = 1 + 0.06 * Math.max(0, this.state.lv - 1);
+    // C-1: 일반 몹 수치 = 맵 레벨 쿼리(mobAt). 필드 보스는 레벨 디자인에서 계산된 고정값
+    const def = mobAt(type, mapLv(this.mapId), MAP_REGION[this.mapId] ? this.mapId : undefined);
     // def.tex(VARCO 리디자인 시트)가 있으면 우선, 없으면 타입 키 → slime
     const tex = def.tex && this.textures.exists(def.tex) ? def.tex : this.textures.exists(type) ? type : 'slime';
     const e = this.enemies.create(x, y, tex);
     e.def = def; e.type = type;
-    e.hp = e.maxHp = Math.round(def.hp * (this.M.world ? 1 : lvBoost));
+    e.hp = e.maxHp = def.hp;
     e.slow = 0; e.poison = 0; e.shot = Phaser.Math.FloatBetween(1, 2.5); e.hitT = 0;
-    e.body.setSize(Math.min(e.width - 4, def.mini ? 18 : 10), Math.min(e.height - 6, def.mini ? 16 : 9)).setOffset(e.width / 2 - Math.min(e.width - 4, def.mini ? 18 : 10) / 2, e.height - Math.min(e.height - 6, def.mini ? 16 : 9) - 2);
+    // 몸통은 타일(16px)보다 작게: 필드 보스도 1칸 통로를 지나가야 끼지 않는다(BODY_MAX). 보이는 크기와는 별개
+    const bw = Math.min(e.width - 4, def.mini ? BODY_MAX.mini[0] : 10), bh = Math.min(e.height - 6, def.mini ? BODY_MAX.mini[1] : 9);
+    e.body.setSize(bw, bh).setOffset(e.width / 2 - bw / 2, e.height - bh - 2);
     e.baseScale = tex === def.tex ? (def.texScale || 1) : 1;
     if (tex === def.tex && this.bossAnims(tex)) e.play(tex + '_move');
     if (elite) {
@@ -154,7 +161,8 @@ export const enemiesMethods = {
         continue;
       }
       if (e.home && Phaser.Math.Distance.Between(e.x, e.y, e.home.x, e.home.y) > 150) { this.physics.moveTo(e, e.home.x, e.home.y, e.def.spd); continue; }
-      if (e.def.mini && d < 160) this.ui.bossBar(e.def.name, e.hp / e.maxHp);
+      if (e.def.mini && d < 160) { this.ui.bossBar(e.def.name, e.hp / e.maxHp); this.env.start(e.type); this.envOwner = e; if (!e.warned) { e.warned = true; this.warnPower(e.def); } }
+      else if (e.def.mini && d > 280 && this.envOwner === e) { this.env.stop(); this.envOwner = null; } // 그 필드 보스에게서 멀어지면 걷힘
       if (d > 260) { e.setVelocity(0, 0); continue; }
       if (e.def.ranged) {
         const want = d < 70 ? -1 : d > 110 ? 1 : 0;
@@ -202,12 +210,14 @@ export const enemiesMethods = {
     this.fx.spawn('poof', e.x, e.y + 4);
     const [item, chance] = def.drop;
     if (e.elite || Math.random() < chance) this.dropItem(e.x, e.y, item);
+    if (e.elite || Math.random() < MANA.CRYSTAL_P) this.dropItem(e.x + 6, e.y - 2, 'mana', MANA.CRYSTAL); // 마나 결정
     if (e.elite) { this.dropItem(e.x - 4, e.y, item); this.fx.spawn('collect', e.x, e.y, { palette: ['#7d6608', '#f1c40f', '#ffffff'] }); }
     // 황금 부적 등 골드 보너스
     const gold = Math.round(Phaser.Math.Between(def.gold[0], def.gold[1]) * goldMul(s));
     if (gold) this.dropItem(e.x + 4, e.y, 'gold', gold);
     if (e.mini) {
       s.flags[e.mini] = true;
+      this.env.stop();
       this.ui.bossBar(null);
       this.fx.spawn('bigBoom', e.x, e.y);
       this.shake(300, 0.01);
@@ -224,7 +234,8 @@ export const enemiesMethods = {
       }
     }
     e.destroy();
-    this.giveExp(def.exp * (e.elite ? 4 : 1));
+    // 레벨 차 페널티: 몹보다 높으면 경험치 감소(최소 10%) — 한 곳에서 몰아 올리지 못하게
+    this.giveExp(Math.max(1, Math.round(def.exp * (e.elite ? 4 : 1) * expMul(this.state.lv, def.lv || this.state.lv))));
     s.kills = (s.kills || 0) + 1;
     this.questEvent({ type: 'kill', target: e.type });
   },
@@ -245,7 +256,8 @@ export const enemiesMethods = {
 
   dropItem(x, y, item, amount = 1) {
     const d = this.drops.create(x, y, item === 'gold' ? 'coin' : 'drop');
-    if (item !== 'gold') d.setTint(Phaser.Display.Color.HexStringToColor(ITEMS[item].color).color);
+    if (item === 'mana') d.setTint(0x5ee6d0).setScale(1.2);
+    else if (item !== 'gold') d.setTint(Phaser.Display.Color.HexStringToColor(ITEMS[item].color).color);
     d.item = item; d.amount = amount; d.t = 0;
     d.setDepth(5);
     d.setVelocity(Phaser.Math.Between(-40, 40), Phaser.Math.Between(-40, 40)).setDamping(true).setDrag(0.05);
@@ -263,6 +275,10 @@ export const enemiesMethods = {
     if (!d.active) return;
     const s = this.state;
     if (d.item === 'gold') { s.gold += d.amount; sfx('pick'); }
+    else if (d.item === 'mana') {
+      const st = stats(s); s.mp = Math.min(st.mp, s.mp + d.amount);
+      this.floatText(d.x, d.y - 8, '+' + d.amount + ' MP', '#5ee6d0'); this.fx.spawn('collect', d.x, d.y, { palette: ['#0b3b36', '#5ee6d0', '#ffffff'] }); sfx('pick');
+    }
     else {
       addItem(s, d.item, d.amount);
       this.ui.toast(`+ ${ITEMS[d.item].name}`, ITEMS[d.item].color, 'loot');
@@ -279,6 +295,7 @@ export const enemiesMethods = {
     this.ui.setFace('hurt', 400);
     const st = stats(s);
     let amt = Math.max(1, Math.round(dmg - st.def * 0.6));
+    this.combatT = this.time.now;
     if (s.buffs.shield > 0 && s.shieldHp > 0) {
       const ab = Math.min(s.shieldHp, amt); s.shieldHp -= ab; amt -= ab;
       this.floatText(p.x, p.y - 14, '방어 ' + ab, '#5dade2');

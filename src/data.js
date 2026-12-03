@@ -39,6 +39,14 @@ export const ITEMS = {
   hp_potion:   { name: '체력 물약', kind: 'potion', price: 20, color: '#e74c3c', heal: 40, desc: '체력 40 회복.' },
   mp_potion:   { name: '마력 물약', kind: 'potion', price: 22, color: '#3498db', mana: 30, desc: '마력 30 회복.' },
   hp_potion2:  { name: '고급 체력 물약', kind: 'potion', price: 55, color: '#ff2d55', heal: 110, desc: '체력 110 회복.' },
+  // C-3 마나 회복: 고급(즉시 90) · 푸른 김(지속 재생) · 마력 영약(전부 회복 + 소모 감소)
+  mp_potion2:  { name: '고급 마력 물약', kind: 'potion', price: 60, color: '#1f6feb', mana: 90, desc: '마력 90 회복.' },
+  mana_mist:   { name: '푸른 김 물약', kind: 'potion', price: 70, color: '#5ee6d0', buff: 'manaflow', dur: 20, desc: '20초간 마력 재생 +6/초.' },
+  mana_elixir: { name: '마력 영약', kind: 'potion', price: 260, color: '#9b6bff', manaFull: true, buff: 'focus', dur: 10, desc: '마력 전부 회복 + 10초간 마력 소모 30% 감소.' },
+  // C-2 장로 스킬 초기화 재료(대륙별 1개 = 최대 3회). 지역 보물상자·낚시에서 일정 확률
+  forget_moss: { name: '숲의 망각초', kind: 'key', price: 0, color: '#7bd389', forget: 'forest', desc: '장로 오르반에게 가져가면 마법 투자를 되돌려 준다. (포자 숲)' },
+  forget_ember:{ name: '잿불 망각석', kind: 'key', price: 0, color: '#ff8c42', forget: 'volcano', desc: '장로 오르반에게 가져가면 마법 투자를 되돌려 준다. (잿불 화산)' },
+  forget_bell: { name: '성당의 망각 종', kind: 'key', price: 0, color: '#bfc9ff', forget: 'cathedral', desc: '장로 오르반에게 가져가면 마법 투자를 되돌려 준다. (그림자 성당)' },
   forget_potion:{ name: '망각의 물약', kind: 'potion', price: 150, color: '#b39ddb', forget: true, desc: '마신 뒤 모든 마법의 투자 포인트를 돌려받는다.' },
   rage_potion: { name: '분노 물약', kind: 'potion', price: 40, color: '#ff8c00', buff: 'rage', dur: 45, desc: '45초간 공격 +50%.' },
   light_potion:{ name: '빛의 물약', kind: 'potion', price: 45, color: '#fff3a0', buff: 'light', dur: 120, desc: '120초간 어둠을 밝힌다.' },
@@ -49,7 +57,8 @@ export const ITEMS = {
   ember_staff: { name: '불씨 지팡이', kind: 'equip', slot: 'staff', price: 90, color: '#ff7f50', stats: { atk: 5 }, desc: '공격 +5' },
   spore_staff: { name: '포자 지팡이', kind: 'equip', slot: 'staff', price: 160, color: '#c39bd3', stats: { atk: 9, mp: 15 }, desc: '공격 +9, 마력 +15' },
   wing_charm:  { name: '날개 부적', kind: 'equip', slot: 'charm', price: 45, color: '#b39ddb', stats: { spd: 14 }, desc: '이동 속도 +14' },
-  ghost_ring:  { name: '유령 반지', kind: 'equip', slot: 'charm', price: 110, color: '#d6eaf8', stats: { mp: 35, atk: 2 }, desc: '마력 +35, 공격 +2' },
+  ghost_ring:  { name: '유령 반지', kind: 'equip', slot: 'charm', price: 110, color: '#d6eaf8', stats: { mp: 35, atk: 2, mpRegen: 1 }, desc: '마력 +35, 공격 +2, 마력 재생 +1/초' },
+  mana_charm:  { name: '마력 부적', kind: 'equip', slot: 'charm', price: 180, color: '#5ee6d0', stats: { mp: 20, mpRegen: 2 }, desc: '마력 +20, 마력 재생 +2/초' },
   lava_charm:  { name: '용암 부적', kind: 'equip', slot: 'charm', price: 200, color: '#ff6f3c', stats: { atk: 6, def: 3 }, desc: '공격 +6, 방어 +3' },
   boots_wind:   { name: '바람 장화', kind: 'equip', slot: 'boots', price: 0, color: '#5dade2', stats: { spd: 4 }, dash: { charges: 2 }, desc: '순간이동 2회 충전, 이동 +4' },
   boots_flame:  { name: '불꽃 장화', kind: 'equip', slot: 'boots', price: 0, color: '#ff7f50', stats: { spd: 4, atk: 2 }, dash: { blast: 0.8 }, desc: '도착 지점 폭발(공격x0.8), 이동 +4, 공격 +2' },
@@ -76,6 +85,10 @@ export const RECIPES = [
   { id: 'fish_soup',    in: ['fish_carp', 'herb', 'water'] },
   { id: 'silver_tonic', in: ['fish_silver', 'glowshroom'] },
   { id: 'gold_elixir',  in: ['fish_gold', 'glowshroom', 'ember_dust'] },
+  { id: 'mp_potion2',   in: ['mp_potion', 'ember_dust', 'glowshroom'] },
+  { id: 'mana_mist',    in: ['ghost_ess', 'water'] },
+  { id: 'mana_elixir',  in: ['fish_gold', 'ghost_ess'] },
+  { id: 'mana_charm',   in: ['ghost_ess', 'bat_wing', 'glowshroom'] },
 ];
 export const recipeKey = (arr) => [...arr].sort().join('+');
 export const RECIPE_BY_KEY = Object.fromEntries(RECIPES.map((r) => [recipeKey(r.in), r]));
@@ -206,19 +219,37 @@ export const BOSSES = {
 export { MAPS, THEMES } from './maps.js';
 
 // 상인
-export const SHOP = ['herb', 'water', 'glowshroom', 'hp_potion', 'mp_potion', 'forget_potion'];
-export const SMITH_SHOP = ['moss_robe', 'wing_charm', 'ember_staff', 'shell_robe'];
+export const SHOP = ['herb', 'water', 'glowshroom', 'hp_potion', 'mp_potion'];
+export const SMITH_SHOP = ['moss_robe', 'wing_charm', 'ember_staff', 'shell_robe', 'mana_charm'];
 export const MERCHANT_LINES = [
   ['피오나', '어머, 그 솥. 너 그 할아버지 견습생이지?', '빛버섯을 물에 담가 봐. 머리가 맑아져.'],
   ['피오나', '체력 물약, 한 번 더 끓여 본 적 있어?', '진하게 우리면 상처가 금방 닫힌대.'],
   ['피오나', '박쥐 날개 두 장이면 발이 가벼워진대.', '소문이야. 난 안 해 봤어.'],
   ['피오나', '불씨 가루는 성질이 급해.', '풀이랑 섞으면 너도 급해질걸?'],
+  ['피오나', '마력 물약이 묽다고? 불씨 가루를 한 줌 넣어 봐.', '빛버섯도 하나 더. 그럼 진해져.'],
 ];
 // 상인 대화로 얻는 힌트(레시피 id) — 대화 순서대로. 시작부터 아는 체력 물약은 제외
-export const MERCHANT_HINTS = ['mp_potion', 'hp_potion2', 'wing_charm', 'rage_potion'];
+export const MERCHANT_HINTS = ['mp_potion', 'hp_potion2', 'wing_charm', 'rage_potion', 'mp_potion2'];
 // 표지판 힌트: [맵, 표지판 번호] → 레시피
 export const SIGN_HINTS = { 'forest:2': 'frost_potion', 'cathedral:0': 'light_potion', 'd2:0': 'frost_potion', 'd3:0': 'light_potion' };
 // 보스 마법서가 알려주는 레시피
-export const BOSS_HINTS = { boss1: ['moss_robe', 'spore_staff', 'mp_potion'], boss2: ['ember_staff', 'shell_robe', 'lava_charm'], boss3: ['ghost_ring', 'hp_potion2'] };
+export const BOSS_HINTS = { boss1: ['moss_robe', 'spore_staff', 'mp_potion'], boss2: ['ember_staff', 'shell_robe', 'lava_charm', 'mana_mist'], boss3: ['ghost_ring', 'hp_potion2', 'mana_elixir', 'mana_charm'] };
+
+// ---------- C-3 마나 회복 규칙 ----------
+// 기본 재생 = BASE + 최대 마력×RATE (+장비 mpRegen, +푸른 김 버프). 전투 이탈(IDLE초간 피격·시전 없음)이면 ×IDLE_MUL
+export const MANA = { BASE: 2.2, RATE: 0.02, IDLE: 4, IDLE_MUL: 2.5, FLOW: 6, FOCUS: 0.7, CRYSTAL: 12, CRYSTAL_P: 0.05, SPRING_CD: 90, SHIELD_BACK: 0.4 };
+/** 초당 마나 재생량 (순수) */
+export function manaRegen(st, buffs = {}, idle = false) {
+  const r = MANA.BASE + st.mp * MANA.RATE + (st.mpRegen || 0) + ((buffs.manaflow || 0) > 0 ? MANA.FLOW : 0);
+  return idle ? r * MANA.IDLE_MUL : r;
+}
+
+/** 실제 마나 소모(마력 영약 focus 버프 중 ×FOCUS) */
+export const mpCost = (s, sk) => Math.round((sk.mp || 0) * ((s.buffs?.focus || 0) > 0 ? MANA.FOCUS : 1));
+
+// ---------- C-2 장로 스킬 초기화 ----------
+// 대륙(지역) → 재료. 대륙마다 1개라 초기화는 최대 3회. 지역 보물상자 FORGET.chest·낚시 FORGET.fish 확률
+export const FORGET = { items: { forest: 'forget_moss', volcano: 'forget_ember', cathedral: 'forget_bell' }, max: 3, chest: 0.15, fish: 0.05 };
+export const REGION_OF_MAP = { forest: 'forest', d1: 'forest', d1b: 'forest', volcano: 'volcano', d2: 'volcano', d2b: 'volcano', cathedral: 'cathedral', d3: 'cathedral', d3b: 'cathedral', distillery: 'distillery' };
 // 퍼즐 보상 힌트
 export const PUZZLE_HINTS = { d1: 'mp_potion', d2: 'ember_staff', d3: 'ghost_ring' };

@@ -1,6 +1,6 @@
 // World 씬 믹스인: interact
 import Phaser from 'phaser';
-import { TILE, MAPS, ITEMS, ENEMIES, MERCHANT_LINES, MERCHANT_HINTS, SIGN_HINTS, PUZZLE_HINTS } from '../data.js';
+import { TILE, MAPS, ITEMS, ENEMIES, MERCHANT_LINES, MERCHANT_HINTS, SIGN_HINTS, PUZZLE_HINTS, FORGET, MANA } from '../data.js';
 import { stats, addItem, removeItem } from '../state.js';
 import { sfx } from '../audio.js';
 
@@ -22,7 +22,7 @@ export const interactMethods = {
     }
     this.focus = best;
     const label = best && {
-      chest: '보물상자 열기', cauldron: '솥에서 연성', merchant: '피오나와 대화', bed: '쉬기 (회복·저장)', sign: '읽기', gather: `${ITEMS[best.item]?.name} 채집`,
+      chest: '보물상자 열기', spring: '마력 샘 마시기', cauldron: '솥에서 연성', merchant: '피오나와 대화', bed: '쉬기 (회복·저장)', sign: '읽기', gather: `${ITEMS[best.item]?.name} 채집`,
       link: best.locked ? '봉인됨' : `이동: ${MAPS[best.link?.to]?.name}`, puzzle: '살펴보기', rock: '바위 살펴보기', gate: '봉인문 살펴보기',
     }[best.kind] || best?.label;
     // 솥·꽃(퍼즐 꽃·들풀)·NPC는 오브젝트 옆 팝업 + 흰 테두리, 나머지는 기존 하단 안내
@@ -36,7 +36,7 @@ export const interactMethods = {
   },
 
   isHighlightable(o) {
-    if (o.kind === 'cauldron' || o.kind === 'npc' || o.kind === 'merchant') return true;
+    if (o.kind === 'cauldron' || o.kind === 'npc' || o.kind === 'merchant' || o.kind === 'spring') return true;
     if (o.kind === 'puzzle' && String(o.texture.key).startsWith('flower')) return true;
     if (o.kind === 'gather' && o.item === 'herb') return true;
     return false;
@@ -79,6 +79,19 @@ export const interactMethods = {
     this.hl = null;
   },
 
+  useSpring(o) {
+    const s = this.state, left = Math.ceil(((this.springT?.[this.mapId] || 0) - this.time.now) / 1000);
+    if (left > 0) return this.ui.toast(`마력 샘이 다시 차오르는 중 (${left}초)`, '#5ee6d0');
+    const st = stats(s);
+    s.mp = st.mp;
+    (this.springT ||= {})[this.mapId] = this.time.now + MANA.SPRING_CD * 1000;
+    o.setAlpha(0.45);
+    this.time.delayedCall(MANA.SPRING_CD * 1000, () => o.active && o.setAlpha(1));
+    this.fx.spawn('heal', this.player.x, this.player.y + 8, { palette: ['#0b3b36', '#5ee6d0', '#ffffff'] });
+    this.ui.toast('마력 샘: 마력이 가득 찼다', '#5ee6d0');
+    sfx('level');
+  },
+
   openChest(o) {
     const s = this.state;
     s.flags[o.key] = true;
@@ -90,6 +103,8 @@ export const interactMethods = {
     const gold = Phaser.Math.Between(15, 40) * ({ forest: 1, d1: 2, d1b: 2, volcano: 2, d2: 3, d2b: 3, cathedral: 3, d3: 4, d3b: 4, distillery: 5 }[this.mapId] || 1);
     this.dropItem(o.x, o.y + 6, 'gold', gold);
     if (this.M.potionChest !== false && Math.random() < 0.5) this.dropItem(o.x, o.y + 6, 'hp_potion');
+    const fg = this.rollForget(FORGET.chest); // C-2 대륙 망각 재료
+    if (fg) { this.dropItem(o.x, o.y + 6, fg); this.ui.toast(`✦ 상자 깊은 곳에 ${ITEMS[fg].name}이(가) 있다`, ITEMS[fg].color, 'loot'); }
     this.fx.spawn('collect', o.x, o.y, { palette: ['#7d6608', '#f1c40f', '#ffffff'] });
     this.ui.toast('보물상자를 열었다!', '#f1c40f', 'loot');
     if (o.key === 'chest_forest_32_7' && !this.state.flags.bonus_rune) { this.state.flags.bonus_rune = true; this.ui.toast('✦ 옛 연금술사의 보물: 마법 포인트 +1', '#f7dc6f'); }
@@ -103,6 +118,7 @@ export const interactMethods = {
     const s = this.state;
     sfx('ui');
     if (o.kind === 'chest') return this.openChest(o);
+    if (o.kind === 'spring') return this.useSpring(o);
     if (o.kind === 'npc') return this.npcTalk(o);
     if (o.kind === 'door') return this.doorTalk(o);
     if (o.kind === 'cage') return this.freeCage(o);

@@ -13,6 +13,7 @@
 - 릴리스 순서: CHANGELOG → package.json 버전 → 빌드 → 커밋 → 태그 vX.Y.Z → push → gh release → Render Manual Deploy → `npm run build:launcher` → GitHub Desktop 클론 `D:\개인 프로젝트\ghost\2DSingleWebGame`에서 `git pull --ff-only`.
 - 버전 `a.b.c`: a = Render 배포 때 +1(b·c 0) · b = 대규모 기능 추가 +1(c 0) · c = 커밋된 기능 코드 반영 +1. 다음 배포 = 1.0.0.
 - 배포: 2DSingleWebGame → Render Static Site (Build 비움, Publish `.`).
+- **테스트 빌드(필수, 요청 없이)**: 이슈 수정·기능 개선·추가가 끝나 dev에 커밋하면 곧바로 `powershell -ExecutionPolicy Bypass -File toolsuild-launcher-test.ps1` 실행 → 바탕화면 `솥의 견습생 vX.Y.Z (테스트).exe` 갱신(이전 테스트 exe 삭제). 작업 기록은 docs/HISTORY_v2.md·CHANGELOG에 이슈/개선/버전 구분.
 
 ## 링크
 - VARCO 플로우: https://3d.varco.ai/flow/200ae46b-19c4-48ed-9e4f-9b79a8dd0341 (사용자 Chrome·앱 내장 브라우저 모두 로그인됨)

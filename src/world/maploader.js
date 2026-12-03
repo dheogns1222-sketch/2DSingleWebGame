@@ -29,6 +29,7 @@ export const maploaderMethods = {
 
 
   clearMap() {
+    this.env?.stop(true); // 맵이 바뀌면 보스 환경 연출 즉시 해제
     if (this.colliders) { this.colliders.forEach((c) => c.destroy()); this.colliders = null; }
     if (this.layer) { this.layer.destroy(); this.map.destroy(); this.layer = null; }
     for (const t of this.traps?.getChildren() || []) t.area && t.area.destroy(); // clear 전에 영역부터 파괴
@@ -81,6 +82,7 @@ export const maploaderMethods = {
   },
 
   enterMap(id, at) {
+    if (!this.state) return; // 타이틀로 나간 뒤 늦게 도착한 이동 예약(출구·귀환 지연 호출)은 무시
     this.clearMap();
     const M = MAPS[id];
     const grid = pad(M.grid);
@@ -129,6 +131,7 @@ export const maploaderMethods = {
     );
     this.placeBuildings(th); // 마을 건물·이름표
     this.placeMinis();
+    if (!M.world && !M.safe) this.placeSpring(grid);
     // at 불일치(벽 안 시작 방지): 'P' → 링크 문자 → 첫 걸을 수 있는 칸 순으로 폴백
     const rs = resolveStart(grid, at, M.links) || { tx: 4, ty: 4, ch: 'P' };
     const start = { x: rs.tx * TILE + 8, y: rs.ty * TILE + 8, ch: rs.ch };
@@ -220,18 +223,44 @@ export const maploaderMethods = {
       if (!s.flags['puzzle_' + id]) { const o = add('gate'); o.kind = 'gate'; this.gates.push(o); }
     } else if (link) {
       const locked = link.need && !s.flags[link.need];
-      // 마을↔지역 필드 출구(F/T/L/S)는 VARCO 포탈(32px) — 없으면 기존 화살표 표시로 대체. 던전 입구(1~3)는 소용돌이 포탈
-      const townGate = !'123'.includes(ch);
-      const key = townGate ? (this.textures.exists('portal_town') ? 'portal_town' : 'exit') : locked ? 'portal_lock' : 'portal';
-      const o = add(key, false, key === 'portal_town' ? cy : 1);
-      o.kind = 'link'; o.link = link; o.locked = locked;
-      if (key === 'portal_town') o.setOrigin(0.5, 0.75);
+      // 마을↔지역 필드 출구(F/T/L/S)는 VARCO 포탈(32px). 던전 입구(1~3)는 같은 포탈을 던전 색으로 바꾼 gate_d1~3(잠기면 gate_lock)
+      // 둘 다 바닥 기준(origin 0.5,0.75)·발밑 깊이로 고정 — 없으면 예전 표시로 대체
+      const dun = '123'.includes(ch), open = dun ? 'gate_d' + ch : 'portal_town';
+      const key = dun ? (this.textures.exists(open) ? (locked ? 'gate_lock' : open) : locked ? 'portal_lock' : 'portal')
+        : this.textures.exists('portal_town') ? 'portal_town' : 'exit';
+      const big = key.startsWith('gate_') || key === 'portal_town';
+      const o = add(key, false, big ? cy : 1);
+      o.kind = 'link'; o.link = link; o.locked = locked; o.openKey = dun && this.textures.exists(open) ? open : 'portal';
+      if (big) o.setOrigin(0.5, 0.75);
       this.swirlPortal(o, key);
       if (key === 'exit') this.tweens.add({ targets: o, alpha: 0.4, yoyo: true, repeat: -1, duration: 700 });
     }
   },
 
   bob(o) { this.tweens.add({ targets: o, y: o.y - 1, yoyo: true, repeat: -1, duration: 600, ease: 'Sine.easeInOut' }); },
+
+  /** C-3 마력 샘: 던전 층마다 입구(F/P)에서 3~4칸 떨어진 빈 바닥에 하나 */
+  placeSpring(grid) {
+    let st = null;
+    grid.forEach((r, y) => [...r].forEach((c, x) => { if (!st && (c === 'F' || c === 'P')) st = [x, y]; }));
+    if (!st) return;
+    const seen = new Map([[st.join(), 0]]), q = [st];
+    let pick = null;
+    while (q.length && !pick) {
+      const [x, y] = q.shift(), d = seen.get(x + ',' + y);
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const nx = x + dx, ny = y + dy, c = grid[ny]?.[nx], k = nx + ',' + ny;
+        if (!c || seen.has(k) || !'.,*='.includes(c)) continue;
+        seen.set(k, d + 1); q.push([nx, ny]);
+        if (d + 1 >= 3 && !pick) pick = [nx, ny];
+      }
+    }
+    if (!pick) return;
+    const o = this.add.image(pick[0] * TILE + 8, pick[1] * TILE + 6, this.textures.exists('well') ? 'well' : 'crystal').setTint(0x5ee6d0).setDepth(pick[1] * TILE + 8);
+    o.kind = 'spring'; o.label = '마력 샘 마시기';
+    if ((this.springT?.[this.mapId] || 0) > this.time.now) o.setAlpha(0.45);
+    this.objects.add(o);
+  },
 
   makePlayer(x, y) {
     this.pshadow = this.add.image(x, y + 10, 'shadow').setDepth(1);

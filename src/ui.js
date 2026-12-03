@@ -9,6 +9,9 @@ import { isKnown, hintText } from './sim/recipeHints.js';
 import { sfx } from './audio.js';
 import { cost as upCost, canUpgrade, upLv, upStat, upName, MAX_UP } from './sim/upgrade.js';
 import { createToastQueue } from './ui/popupRules.js';
+import { BRANCHES, ROLES, TIER_LV } from './data/skillTree.js';
+import { nodeState } from './sim/skillTree.js';
+import { powerOf, gainPct } from './sim/skillPower.js';
 import { typedCount, normLine } from './ui/typewriter.js';
 
 const $ = (sel) => document.querySelector(sel);
@@ -26,10 +29,11 @@ const MINI_PAL = {
   church: mp('#6a6478', '#8e86a0', '#2a2636', '#4a4058', '#4a3a6a', '#7a6a8a', '#554a66'),
 };
 const MINI_FOG = '#0a0c10';
-const PIN_COL = '#ffd166';
-const MINI_GLYPH = { '#ffd166': '★', '#ff3b3b': '☠', '#c39bd3': '◆', '#7f8c8d': '◇', '#f7dc6f': '●', '#f1c40f': '▣', '#5dade2': '⚑', '#2ad4c0': '♨', '#e8a33d': '$', '#9fa8ff': 'Z' };
+const PIN_COL = '#ffd166', PIN_SUB = '#5ee6d0';
+const MINI_GLYPH = { '#ffd166': '★', '#ff3b3b': '☠', '#c39bd3': '◆', '#7f8c8d': '◇', '#f7dc6f': '●', '#f1c40f': '▣', '#5dade2': '⚑', '#2ad4c0': '♨', '#e8a33d': '$', '#9fa8ff': 'Z', '#5ee6d0': '☆' };
 const KEYS = SLOT_KEYS;
-const TABS = [['system', '메뉴', 'Esc'], ['bag', '가방', 'I'], ['profile', '프로필', 'E'], ['skills', '스킬', 'K'], ['codex', '도감', 'U'], ['quests', '퀘스트', 'J'], ['settings', '설정', '']];
+// I 창 탭 노출 순서: 프로필-가방-스킬-도감-퀘스트-설정. 시스템 메뉴(Esc)는 별도 층(#sys)
+const TABS = [['profile', '프로필', 'I'], ['bag', '가방', ''], ['skills', '스킬', 'K'], ['codex', '도감', 'U'], ['quests', '퀘스트', 'J'], ['settings', '설정', '']];
 
 // 아이콘: VARCO 아이콘 텍스처(icon_<id>)를 data URL로 캐시해서 쓴다. 없으면 색 도형으로 대체
 const ICONS = {};
@@ -89,10 +93,14 @@ export class UI {
   }
 
   get state() { return this.g.state; }
-  isBlocking() { return this.mode !== null; }
+  isBlocking() { return this.mode !== null || !!this.sys; }
 
   bind() {
     $('#win').addEventListener('click', (e) => this.onWinClick(e));
+    $('#sys').addEventListener('click', (e) => this.onSysClick(e));
+    // 퀘스트 챕터 접기/펼치기 상태 기억(다시 그려도 유지)
+    $('#win').addEventListener('toggle', (e) => { const k = e.target.dataset?.chap; if (k) (this.qOpen = this.qOpen || {})[k] = e.target.open; }, true);
+    $('#win').addEventListener('scroll', (e) => { if (e.target.classList?.contains('track')) { clearTimeout(this.slT); this.slT = setTimeout(() => this.slidePage(), 120); } }, true);
     $('#dialog').addEventListener('click', (e) => {
       const c = e.target.closest('[data-choice]');
       if (c) return this.choose(+c.dataset.choice);
@@ -105,7 +113,18 @@ export class UI {
     });
     $('#menu-btns').addEventListener('click', (e) => {
       const b = e.target.closest('[data-open]');
-      if (b) { sfx('ui'); if (b.dataset.open === 'map') this.g.openMap(); else this.toggle(b.dataset.open); }
+      if (b) { sfx('ui'); if (b.dataset.open === 'map') this.g.openMap(); else if (b.dataset.open === 'sys') this.openSys(); else this.toggle(b.dataset.open); }
+    });
+    // 페이지 이탈 방지: 브라우저 기본 동작(끌어다 놓기로 파일/이미지 열기, 마우스 뒤로·앞으로 버튼, Backspace 뒤로가기)이
+    // 게임 페이지를 바꿔 타이틀(랜딩)로 돌아가는 일을 막는다. 스킬 카드 → 슬롯 드롭만 허용
+    document.addEventListener('dragover', (e) => e.preventDefault());
+    document.addEventListener('drop', (e) => { if (!e.target.closest?.('[data-assign]')) e.preventDefault(); });
+    document.addEventListener('dragstart', (e) => { if (!e.target.closest?.('[data-skill]')) e.preventDefault(); });
+    const noNav = (e) => { if (e.button === 3 || e.button === 4) e.preventDefault(); };
+    window.addEventListener('mouseup', noNav); window.addEventListener('mousedown', noNav); window.addEventListener('auxclick', noNav);
+    window.addEventListener('keydown', (e) => {
+      const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || '');
+      if ((e.key === 'Backspace' && !typing) || (e.altKey && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) || e.key === 'BrowserBack' || e.key === 'BrowserForward') e.preventDefault();
     });
     // 스킬 슬롯 드래그 지정
     $('#win').addEventListener('dragstart', (e) => {
@@ -386,6 +405,7 @@ export class UI {
   openShop(list = SHOP, title = '피오나의 물약 가게', forge = false) { if (!this.guardOpen()) return; this.mode = 'shop'; this.shopTab = 'buy'; this.forge = forge && (this.state.story?.stage || 0) >= 2; // 강화 탭은 대장간 + stage≥2(보스2 처치 후)
     this.shopList = list; this.shopTitle = title; $('#win').classList.add('show'); this.render(); }
   close() {
+    this.lastView = null; // 창을 닫았다 다시 열면 첫 페이지부터
     if (this.mode === 'cauldron' && this.pot.length) this.pot = [];
     $('#win').classList.remove('show');
     if (this.mode === 'win' || this.mode === 'cauldron' || this.mode === 'shop') this.mode = null;
@@ -405,7 +425,17 @@ export class UI {
       head = `<h2>${esc(this.shopTitle || '상점')}</h2><nav class="tabs"><button class="${this.shopTab === 'buy' ? 'on' : ''}" data-shoptab="buy">사기</button><button class="${this.shopTab === 'sell' ? 'on' : ''}" data-shoptab="sell">팔기</button>${this.forge ? `<button class="${this.shopTab === 'up' ? 'on' : ''}" data-shoptab="up">강화</button>` : ''}</nav>`;
       body = this.shopView();
     }
+    // 다시 그려도 보던 위치 유지: 같은 화면(모드·탭·하위 탭)이면 슬라이드 페이지·세로 스크롤을 복원
+    // (스킬 2페이지에서 투자 → 1페이지로 돌아가던 문제)
+    const view = [this.mode, this.tab, this.cTab, this.qTab, this.shopTab, this.sTab].join('|');
+    const keep = view === this.lastView ? { tracks: [...document.querySelectorAll('#win .track')].map((t) => t.scrollLeft), top: document.querySelector('#win .body')?.scrollTop || 0 } : null;
+    this.lastView = view;
     $('#win').innerHTML = `<div class="panel"><header>${head}<button class="x" data-close>✕</button></header><div class="body">${body}</div><footer>골드 <b>${s.gold} G</b></footer></div>`;
+    if (keep) {
+      document.querySelectorAll('#win .track').forEach((t, i) => { t.style.scrollBehavior = 'auto'; t.scrollLeft = keep.tracks[i] || 0; t.style.scrollBehavior = ''; });
+      const bd = document.querySelector('#win .body'); if (bd) bd.scrollTop = keep.top;
+    }
+    this.slidePage();
   }
 
   tab_bag() {
@@ -414,7 +444,7 @@ export class UI {
     if (!ids.length) return '<p class="empty">가방이 비었다.</p>';
     const order = { potion: 0, key: 1, equip: 2, mat: 3 };
     ids.sort((a, b) => order[ITEMS[a].kind] - order[ITEMS[b].kind]);
-    return `<div class="grid">${ids
+    return this.slider(ids
       .map((id) => {
         const it = ITEMS[id];
         const act = it.kind === 'potion' ? '사용' : it.kind === 'equip' ? '장착' : '';
@@ -422,7 +452,7 @@ export class UI {
         return `<div class="card" title="${esc(it.desc)}">${icon(id)}<div><b>${esc(upName(s, id, it.name))}</b> <i>×${s.inv[id]}</i><p>${esc(it.desc)}</p>
           ${act ? `<button class="mini" data-use="${id}">${act}</button>` : ''}${quick}</div></div>`;
       })
-      .join('')}</div>`;
+      , 3);
   }
 
   tab_profile() {
@@ -439,6 +469,7 @@ export class UI {
         <p>Lv.${s.lv} · 경험치 ${maxed ? 'MAX' : `${s.exp} / ${need}`}</p><div class="bar exp"><span style="width:${maxed ? 100 : (100 * s.exp) / need}%"></span></div>
         <p class="dim">플레이 ${h}시간 ${m}분 · 정화한 군주 ${['boss1', 'boss2', 'boss3'].filter((b) => s.flags[b]).length}/3</p></div></div>
       <div class="stats">
+        <div><small>전투력</small><b>${this.g.combatPower?.() || 0}</b></div>
         <div><small>체력</small><b>${Math.ceil(s.hp)} / ${st.hp}</b></div>
         <div><small>마력</small><b>${Math.floor(s.mp)} / ${st.mp}</b></div>
         <div><small>공격</small><b>${st.atk}</b></div>
@@ -460,82 +491,186 @@ export class UI {
           <b class="k">${KEYS[i]}</b>${locked ? `<small>Lv${SLOT_LEVELS[i]} 해금</small>` : id ? `${skillIcon(id, 'sm')}<span>${esc(SKILLS[id]?.name || '')}</span>` : '<small>비어 있음</small>'}</div>`;
       })
       .join('');
-    const legend = Object.entries(SKILL_TYPES).map(([k, t]) => `<span>${typeBadge(k)} ${esc(t.desc)}</span>`).join('');
-    const all = Object.entries(SKILLS)
-      .map(([id, base]) => {
-        const sk = resolveSkill(id, skillLv(s, id) || 1);
-        const has = s.skills.includes(id);
-        if (id === 'recall') return '';
-        if (!has) {
-          const how = sk.src === 'level' ? `Lv.${sk.lv} 달성 시 해금` : sk.src === 'boss' ? `${BOSSES[sk.from].name} 정화 시 획득` : '기본 마법';
-          return `<div class="scard locked"><div class="sicon">${skillIcon(id)}</div><div class="sbody"><div class="shead"><b>${esc(sk.name)}</b>${typeBadge(sk.type)}<em class="ssrc">${SKILL_SOURCES[sk.src]}</em></div><p>🔒 ${how}</p></div></div>`;
-        }
-        const stat = [
-          ['마력', sk.mp], ['재사용', sk.cd + '초'], ['위력', '×' + sk.mult],
-          sk.range ? ['사거리', sk.range] : null, sk.radius ? ['범위', '반경 ' + sk.radius] : null, sk.dur ? ['지속', sk.dur + '초'] : null, sk.max ? ['최대 매설', sk.max] : null,
-        ].filter(Boolean).map(([k, v]) => `<span><small>${k}</small>${v}</span>`).join('');
-        const L = sk.slv, M = sk.maxLv;
-        const pips = '●'.repeat(L) + '○'.repeat(M - L);
-        let nextHtml = '';
-        if (L < M) {
-          const nx = resolveSkill(id, L + 1);
-          const diff = [['mp', '마력'], ['cd', '재사용'], ['mult', '위력'], ['radius', '범위'], ['dur', '지속'], ['max', '매설'], ['range', '사거리']]
-            .filter(([k]) => nx[k] !== sk[k]).map(([k, n]) => `${n} ${sk[k] ?? 0}→${nx[k] ?? 0}`).join(' · ');
-          nextHtml = `<p class="snext"><small>다음 Lv.${L + 1}</small> ${esc(nx.note || '')}${diff ? ` <span>${esc(diff)}</span>` : ''}</p>`;
-        }
-        const inv = `<button class="mini invest" data-invest="${id}" ${canInvest(s, id) ? '' : 'disabled'}>${L >= M ? '최대' : '투자 (1P)'}</button>`;
-        return `<div class="scard ${this.pickSkill === id ? 'picked' : ''} ${L >= M ? 'gold' : ''}" draggable="true" data-skill="${id}">
-          <div class="sicon">${skillIcon(id)}</div>
-          <div class="sbody"><div class="shead"><b>${esc(sk.name)}</b><span class="pips">${pips}</span>${typeBadge(sk.type)}<em class="ssrc">${SKILL_SOURCES[sk.src]}</em></div><p>${esc(sk.desc)}${sk.note ? ` <em>${esc(sk.note)}</em>` : ''}</p><div class="sstat">${stat}</div>${nextHtml}${inv}</div></div>`;
-      })
-      .join('');
-    const owned = s.skills.filter((x) => x !== 'recall').length, total = Object.keys(SKILLS).length - 1;
-    return `<p class="dim">보유 마법 ${owned} / ${total} (+ 마을 귀환 B) · 카드를 클릭(또는 끌어서)한 뒤 위 슬롯을 클릭해 지정하세요.</p><p class="mpoints">남은 마법 포인트 <b>${pointsAvailable(s)}</b></p><div class="aslots">${slots}</div><div class="legend">${legend}</div><div class="sgrid">${all}</div>`;
+    const roleLeg = Object.entries(ROLES).map(([k, r]) => `<span class="role" style="--c:${r.color}">${r.name}</span>`).join('');
+    const t = this.sTab || 'fire', B = BRANCHES[t];
+    const nav = Object.entries(BRANCHES).map(([k, b]) => {
+      const own = b.nodes.filter((n) => s.skills.includes(n.id)).length;
+      return `<button class="${k === t ? 'on' : ''} ${b.kind}" data-stab="${k}" style="--c:${b.color}">${b.name}<small>${own}/${b.nodes.length}</small></button>`;
+    }).join('');
+    const node = (n) => this.skillNode(n, B);
+    let body;
+    if (B.kind === 'element') {
+      // 5단계 × [A | root | B] 격자. 같은 갈래는 세로 연결선
+      const rows = [1, 2, 3, 4, 5].map((tier) => {
+        const at = (path) => B.nodes.find((n) => n.tier === tier && n.path === path);
+        const cell = (path) => (at(path) ? node(at(path)) : '<div class="tnode empty"></div>');
+        return `<div class="trow"><div class="tlv">${tier}단계<small>Lv.${TIER_LV[tier - 1]}</small></div>${cell('A')}${cell('root')}${cell('B')}</div>`;
+      }).join('');
+      body = `<div class="tpaths"><span></span><b>A · ${esc(B.paths.A)}</b><b>기초</b><b>B · ${esc(B.paths.B)}</b></div><div class="ttree">${rows}</div>`;
+    } else {
+      body = `<p class="dim">✦ ${esc(B.hint)} — 조건을 채우면 자동으로 열린다(포인트 불필요)</p><div class="tspecial">${B.nodes.map(node).join('')}</div>`;
+    }
+    return `<p class="mpoints">남은 마법 포인트 <b>${pointsAvailable(s)}</b> <small class="dim">· 노드 해금 1P · 투자 1P(최대 Lv5 = 각성) · 카드를 누르고 위 슬롯을 눌러 지정</small></p><div class="aslots">${slots}</div>
+      <nav class="ctabs stabs">${nav}</nav><div class="legend">${roleLeg}</div>${body}`;
   }
 
+  /** 트리 노드 카드: 보유(투자·위력 지수·다음 단계 상승률) / 해금 가능 / 잠김(사유) */
+  skillNode(n, B) {
+    const s = this.state, id = n.id, st = nodeState(s, id), base = SKILLS[id];
+    const role = ROLES[n.role];
+    const head = (sk) => `<div class="shead"><b>${esc(sk.name)}</b><span class="role" style="--c:${role.color}">${role.name}</span>${typeBadge(sk.type)}</div>`;
+    if (st.state !== 'owned') {
+      const open = st.state === 'open';
+      return `<div class="tnode ${open ? 'open' : 'locked'}" style="--bc:${B.color}" title="${esc(base.desc)}"><div class="sicon">${skillIcon(id)}</div><div class="sbody">${head(base)}
+        ${open ? `<button class="mini unlock" data-unlock="${id}" ${pointsAvailable(s) >= 1 ? '' : 'disabled'}>해금 (1P)</button>` : `<p class="why">🔒 ${esc(st.why.replace(/^선행: (\w+)/, (m, p) => '선행: ' + (SKILLS[p]?.name || p)))}</p>`}</div></div>`;
+    }
+    const sk = resolveSkill(id, skillLv(s, id) || 1), L = sk.slv, M = sk.maxLv;
+    const pw = powerOf(id, L), nextG = L < M ? gainPct(id, L) : null;
+    const pips = [...Array(M)].map((_, i) => `<i class="${i < L ? 'on' : ''} ${i === 4 ? 'aw' : ''}"></i>`).join('');
+    const stat = [['마력', sk.mp], ['재사용', sk.cd + '초'], sk.mult ? ['위력', '×' + sk.mult] : null, sk.radius ? ['범위', sk.radius] : null, sk.dur ? ['지속', sk.dur + '초'] : null]
+      .filter(Boolean).map(([k, v]) => `<span><small>${k}</small>${v}</span>`).join('');
+    const next = L < M ? `<p class="snext"><small>다음 Lv.${L + 1}${L + 1 === M ? ' 각성' : ''}</small> ${esc(resolveSkill(id, L + 1).note || '')} <b class="gain">위력 +${nextG}%</b></p>` : '<p class="snext awake"><small>각성 완료</small> 계열 각성 효과가 시전 때 함께 나타난다</p>';
+    return `<div class="tnode owned ${L >= M ? 'gold' : ''} ${this.pickSkill === id ? 'picked' : ''}" style="--bc:${B.color}" draggable="true" data-skill="${id}" title="${esc(sk.desc)}">
+      <div class="sicon">${skillIcon(id)}</div><div class="sbody">${head(sk)}<div class="pips2">${pips}<em>위력 지수 ${pw.total.toFixed(1)}</em></div>
+      ${this.pickSkill === id ? `<p>${esc(sk.note || sk.desc)}</p><div class="sstat">${stat}</div>` : ''}${next}
+      ${sk.type === 'passive' ? '<small class="dim">패시브 — 슬롯 없이 항상 켜짐</small> ' : ''}<button class="mini invest" data-invest="${id}" ${canInvest(s, id) ? '' : 'disabled'}>${L >= M ? '최대' : '투자 (1P)'}</button></div></div>`;
+  }
+
+  /** 도감 라이브러리: 하위 탭(조합·재료·몬스터·보스·단서)마다 카드 슬라이드 뷰어 */
   tab_codex() {
-    const s = this.state;
+    const s = this.state, t = this.cTab || 'recipe';
+    const card = (cls, ico, title, tag, desc) => `<div class="card ${cls}">${ico}<div><b>${title}</b> ${tag || ''}<p>${desc}</p></div></div>`;
+    const unknown = (desc = '아직 모른다.') => card('unknown', '<span class="ico q">?</span>', '???', '', desc);
+    // 조합
     const rec = RECIPES.map((r) => {
-      const lv = s.recipes[r.id] || 0;
-      const it = ITEMS[r.id];
+      const lv = s.recipes[r.id] || 0, it = ITEMS[r.id];
       const done = !!s.brewed[r.id], open = lv >= r.in.length;
-      if (!lv && !done) return `<div class="card unknown"><span class="ico q">?</span><div><b>???</b><p>아직 모르는 조합.</p></div></div>`;
+      if (!lv && !done) return unknown('아직 모르는 조합.');
       const shown = open || done ? r.in.length : lv;
       const parts = r.in.map((m, i) => (i < shown ? `${icon(m, 'sm')}${esc(ITEMS[m].name)}` : '<span class="q">?</span>')).join(' + ');
-      return `<div class="card ${done ? 'done' : 'hint'}">${icon(r.id)}<div><b>${esc(it.name)}</b> ${done ? '<em>제작함</em>' : open ? '<em class="h">해금</em>' : '<em class="h">힌트</em>'}<p>${parts}</p></div></div>`;
-    }).join('');
-    const known = RECIPES.filter((r) => s.brewed[r.id]).length;
-    const mobs = Object.entries(ENEMIES)
-      .map(([id, e]) => (s.seen[id] ? `<span class="mob">${esc(e.name)} <small>→ ${esc(ITEMS[e.drop[0]].name)}</small></span>` : '<span class="mob q">???</span>'))
-      .join('');
-    return `<p class="dim">조합 ${known} / ${RECIPES.length} · 쪽지·비석·상인·퍼즐·마법서에서 힌트를 얻을 수 있다.</p><div class="grid">${rec}</div><h4>몬스터 도감</h4><div class="mobs">${mobs}</div>`;
+      return card(done ? 'done' : 'hint', icon(r.id), esc(it.name), done ? '<em>제작함</em>' : open ? '<em class="h">해금</em>' : '<em class="h">힌트</em>', parts);
+    });
+    // 재료: 가진 적 있거나 조합식에서 드러난 것만
+    const revealed = new Set();
+    for (const r of RECIPES) { const lv = s.brewed[r.id] ? r.in.length : s.recipes[r.id] || 0; r.in.slice(0, lv).forEach((m) => revealed.add(m)); }
+    const mats = Object.entries(ITEMS).filter(([, it]) => it.kind === 'mat').map(([id, it]) =>
+      revealed.has(id) || s.inv[id] > 0 ? card('', icon(id), esc(it.name), s.inv[id] ? `<i>×${s.inv[id]}</i>` : '', esc(it.desc || '')) : unknown());
+    // 몬스터
+    const mobs = Object.entries(ENEMIES).map(([id, e]) => s.seen[id]
+      ? card('', icon(e.drop?.[0] || id), esc(e.name), e.mini ? '<em class="h">필드 보스</em>' : '', `떨굼: ${(e.drop || []).filter((d) => typeof d === 'string').map((d) => esc(ITEMS[d]?.name || d)).join(', ')}`)
+      : unknown('아직 만나지 못했다.'));
+    // 보스
+    const bosses = Object.entries(BOSSES).map(([id, b]) => s.flags[id]
+      ? card('done', '', esc(b.name), '<em>토벌</em>', esc(b.sub || ''))
+      : s.flags['intro_' + id] ? card('hint', '', esc(b.name), '<em class="h">조우</em>', esc(b.sub || '')) : unknown('아직 마주치지 않았다.'));
+    // 단서
+    const clues = (this.questFn?.()?.clues || []).map((c) => card('', '', esc(c.title), '', esc(c.text)));
+    const L = { recipe: ['조합', rec], mat: ['재료', mats], mob: ['몬스터', mobs], boss: ['보스', bosses], clue: ['단서', clues] };
+    const cnt = (k) => (k === 'recipe' ? RECIPES.filter((r) => s.brewed[r.id]).length : L[k][1].filter((h) => !h.includes('unknown')).length) + '/' + L[k][1].length;
+    const nav = Object.entries(L).map(([k, [n]]) => `<button class="${k === t ? 'on' : ''}" data-ctab="${k}">${n}<small>${cnt(k)}</small></button>`).join('');
+    const list = L[t][1];
+    return `<nav class="ctabs">${nav}</nav>${list.length ? this.slider(list, 3) : '<p class="empty">아직 기록이 없다.</p>'}<p class="dim">쪽지·비석·상인·퍼즐·마법서에서 힌트를 얻을 수 있다.</p>`;
+  }
+
+  /** 카드 배열 → 좌우 슬라이드(rows줄 × 2열 = 한 페이지) */
+  slider(cards, rows = 3) {
+    return `<div class="slider" style="--rows:${rows}"><button class="sl" data-slide="-1" aria-label="이전">◀</button><div class="track">${cards.join('')}</div><button class="sl" data-slide="1" aria-label="다음">▶</button></div><p class="slidepage"></p>`;
+  }
+  /** 슬라이드 한 페이지 이동(dir -1/1). 창의 첫 슬라이더 대상 */
+  slide(dir, from) {
+    const tr = (from?.closest('.slider') || document.querySelector('#win .slider'))?.querySelector('.track');
+    if (!tr) return;
+    tr.scrollBy({ left: dir * tr.clientWidth, behavior: 'smooth' });
+    setTimeout(() => this.slidePage(), 320);
+  }
+  slidePage() {
+    for (const sl of document.querySelectorAll('#win .slider')) {
+      const tr = sl.querySelector('.track'), pg = sl.nextElementSibling;
+      const n = Math.max(1, Math.round(tr.scrollWidth / tr.clientWidth)), i = Math.round(tr.scrollLeft / tr.clientWidth) + 1;
+      if (pg?.classList.contains('slidepage')) pg.textContent = n > 1 ? `${Math.min(i, n)} / ${n}` : '';
+      sl.querySelector('[data-slide="-1"]').disabled = i <= 1;
+      sl.querySelector('[data-slide="1"]').disabled = i >= n;
+    }
   }
 
   // 퀘스트 데이터 공급자: () => { main:[{id,title,desc,recLv,steps:[{text,done,current,hidden}],done}], sub:[...], clues:[{title,text}] }
   setQuestSource(fn) { this.questFn = fn; }
+  /** 퀘스트: 챕터(프롤로그·1~4장)로 묶고, 모두 끝난 챕터는 접어 둔다(눌러서 펼치기). 펼침 상태는 qOpen에 기억 */
   tab_quests() {
     const q = (this.questFn && this.questFn()) || { main: [], sub: [], clues: [] };
     const t = this.qTab || 'main';
     const nav = [['main', '메인'], ['sub', '서브'], ['clues', '단서']].map(([k, n]) => `<button class="${k === t ? 'on' : ''}" data-qtab="${k}">${n}<small>${(q[k] || []).length}</small></button>`).join('');
     const list = q[t] || [];
+    const one = (x) => `<div class="card quest ${x.done ? 'done' : ''}"><div><b>${esc(x.title)}</b>${x.recLv ? ` <em class="h">권장 Lv.${x.recLv}</em>` : ''}${x.done ? ' <em>완료</em>' : ''}<p>${esc(x.desc || '')}</p>
+      <ul class="qsteps">${(x.steps || []).map((p) => `<li class="${p.done ? 'ok' : p.current ? 'cur' : ''}"><i>${p.done ? '✔' : p.current ? '▶' : '·'}</i>${p.hidden ? '???' : esc(p.text)}</li>`).join('')}</ul></div></div>`;
     let body;
     if (!list.length) body = '<p class="empty">진행 중인 퀘스트가 없어요</p>';
     else if (t === 'clues') body = list.map((c) => `<div class="card"><div><b>${esc(c.title)}</b><p>${esc(c.text)}</p></div></div>`).join('');
-    else body = list.map((x) => `<div class="card quest ${x.done ? 'done' : ''}"><div><b>${esc(x.title)}</b>${x.recLv ? ` <em class="h">권장 Lv.${x.recLv}</em>` : ''}${x.done ? ' <em>완료</em>' : ''}<p>${esc(x.desc || '')}</p>
-      <ul class="qsteps">${(x.steps || []).map((p) => `<li class="${p.done ? 'ok' : p.current ? 'cur' : ''}"><i>${p.done ? '✔' : p.current ? '▶' : '·'}</i>${p.hidden ? '???' : esc(p.text)}</li>`).join('')}</ul></div></div>`).join('');
+    else {
+      this.qOpen = this.qOpen || {};
+      const chaps = [];
+      for (const x of list) { const c = chaps.find((k) => k.ch === x.ch); if (c) c.items.push(x); else chaps.push({ ch: x.ch, name: x.chName, items: [x] }); }
+      chaps.sort((a, b) => a.ch - b.ch);
+      body = chaps.map((c) => {
+        const clear = c.items.every((x) => x.done), key = t + c.ch;
+        const open = key in this.qOpen ? this.qOpen[key] : !clear;
+        return `<details class="chap ${clear ? 'clear' : ''}" data-chap="${key}" ${open ? 'open' : ''}><summary>${esc(c.name)}<em>${clear ? '클리어 ✔' : `${c.items.filter((x) => x.done).length}/${c.items.length}`}</em></summary><div class="qbody">${c.items.map(one).join('')}</div></details>`;
+      }).join('');
+    }
     return `<nav class="tabs qtabs">${nav}</nav><div class="qlist">${body}</div>`;
   }
 
-  tab_system() {
-    const info = this.g.saveInfo();
-    return `<div class="sysmenu">
-      <button data-act="resume">계속하기 <small>Esc</small></button>
-      <button data-act="save">저장하기</button>
-      <button data-act="load" ${info ? '' : 'disabled'}>불러오기${info ? `<small>${esc(info)}</small>` : '<small>저장 없음</small>'}</button>
-      <button data-act="settings">설정</button>
-      <button data-act="title">타이틀로 나가기</button>
-      <button data-act="quit" class="danger">게임 종료</button>
-      <p class="dim">진행은 지역 이동·연성·보스 처치·침대에서 자동 저장됩니다.</p></div>`;
+  // ---------- 시스템 메뉴(Esc) — I 창과 다른 층(#sys) ----------
+  openSys(view = 'menu') {
+    if (this.mode === 'dialog' || this.mode === 'title' || this.mode === 'end' || this.mode === 'cine') return;
+    this.sys = view;
+    $('#sys').classList.add('show');
+    this.renderSys();
+  }
+  closeSys() {
+    this.sys = null;
+    $('#sys').classList.remove('show');
+    if (!this.mode) this.g.onUiClosed && this.g.onUiClosed();
+  }
+  /** 슬롯 목록 HTML. act: 'save' | 'load' | 'new'(타이틀) */
+  slotListHtml(act) {
+    const cur = this.g.currentSlot?.();
+    return `<div class="slotlist">${this.g.slotRows().map(({ n, label, sub }) => {
+      const off = !label && act === 'load';
+      return `<button class="slotrow ${label ? '' : 'empty'} ${n === cur && act !== 'new' ? 'cur' : ''}" data-slot${act}="${n}" ${off ? 'disabled' : ''}>
+        <span class="no">${n}</span><span class="inf">${label ? esc(label) : '빈 슬롯'}<small>${label ? esc(sub) : act === 'load' ? '' : '여기에 새로 저장'}</small></span></button>`;
+    }).join('')}</div>`;
+  }
+  renderSys() {
+    let h;
+    if (this.sys === 'save' || this.sys === 'load') {
+      h = `<h3>${this.sys === 'save' ? '저장할 슬롯' : '불러올 슬롯'}<button class="mini" data-sys="menu">← 뒤로</button></h3>${this.slotListHtml(this.sys)}`;
+    } else {
+      h = `<h3>메뉴 <small class="dim">슬롯 ${this.g.currentSlot?.() || 1}</small></h3><div class="sysmenu">
+      <button data-sys="resume">계속하기 <small>Esc</small></button>
+      <button data-sys="save">저장하기 <small>슬롯 선택</small></button>
+      <button data-sys="load" ${this.g.slotRows().some((r) => r.label) ? '' : 'disabled'}>불러오기 <small>슬롯 선택</small></button>
+      <button data-sys="settings">설정</button>
+      <button data-sys="title">타이틀로 나가기</button>
+      <button data-sys="quit" class="danger">게임 종료</button>
+      <p class="dim">자동 저장(지역 이동·연성·보스 처치·침대)은 지금 슬롯에 됩니다.</p></div>`;
+    }
+    $('#sys').innerHTML = `<div class="syspanel">${h}</div>`;
+  }
+  onSysClick(e) {
+    if (e.target.id === 'sys') return this.closeSys(); // 바깥 클릭
+    const t = e.target.closest('button');
+    if (!t || t.disabled) return;
+    sfx('ui');
+    const d = t.dataset;
+    if (d.slotsave) { this.g.saveToSlot(+d.slotsave); return this.closeSys(); }
+    if (d.slotload) { this.closeSys(); this.close(); return this.g.loadGame(+d.slotload); }
+    const a = d.sys;
+    if (a === 'resume') return this.closeSys();
+    if (a === 'save' || a === 'load' || a === 'menu') { this.sys = a; return this.renderSys(); }
+    if (a === 'settings') { this.closeSys(); return this.open('settings'); }
+    if (a === 'title') { this.closeSys(); this.close(); return this.g.toTitle(); }
+    if (a === 'quit') { this.closeSys(); this.close(); return this.g.quitGame(); }
   }
 
   // 시네마틱: shots = [{ bg, img?(EMBED 키), pan?:{from:[x%,y%,scale],to:[...]}, who?, fx?, sprites:[...], lines:[...], dur }]
@@ -670,7 +805,11 @@ export class UI {
       return;
     }
     sfx('ui');
+    if (d.slide) return this.slide(+d.slide, t);
     if (d.qtab) this.qTab = d.qtab;
+    else if (d.ctab) this.cTab = d.ctab;
+    else if (d.stab) { this.sTab = d.stab; this.pickSkill = null; }
+    else if (d.unlock) this.g.unlockNode(d.unlock);
     else if (d.tab) { this.tab = d.tab; this.pickSkill = null; }
     else if (d.shoptab) this.shopTab = d.shoptab;
     else if (d.use) this.g.useItem(d.use);
@@ -692,7 +831,7 @@ export class UI {
     else if (d.act === 'title') { this.close(); this.g.toTitle(); return; }
     else if (d.act === 'resume') return this.close();
     else if (d.act === 'settings') this.tab = 'settings';
-    else if (d.act === 'load') { this.close(); this.g.loadGame(); return; }
+    else if (d.act === 'load') { this.openSys('load'); return; }
     else if (d.act === 'quit') { this.close(); this.g.quitGame(); return; }
     if (this.mode) this.render();
   }
@@ -710,19 +849,42 @@ export class UI {
   }
 
   // ---------- 타이틀 / 엔딩 ----------
+  /** 게임 안 확인 팝업(브라우저 confirm 대신). Enter = 확인, Esc = 취소 */
+  confirmBox({ title, text, yes = '확인', no = '취소', danger = false }, onYes, onNo) {
+    const el = $('#modal');
+    el.innerHTML = `<div class="mpanel" role="dialog" aria-modal="true"><h3>${esc(title)}</h3><p>${text}</p>
+      <div class="mbtns"><button data-m="no">${esc(no)}<small>Esc</small></button><button data-m="yes" class="${danger ? 'danger' : 'primary'}">${esc(yes)}<small>Enter</small></button></div></div>`;
+    el.classList.add('show');
+    const done = (ok) => { el.classList.remove('show'); el.innerHTML = ''; window.removeEventListener('keydown', key, true); sfx('ui'); (ok ? onYes : onNo)?.(); };
+    const key = (e) => { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); done(true); } else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); done(false); } };
+    window.addEventListener('keydown', key, true);
+    el.onclick = (e) => { const b = e.target.closest('[data-m]'); if (b) done(b.dataset.m === 'yes'); else if (e.target === el) done(false); };
+    el.querySelector('[data-m=no]').focus();
+  }
+
+  /** 타이틀: 새로 시작/이어하기 → 슬롯(1~5) 고르기. onNew(n)·onLoad(n) */
   title(hasSave, onNew, onLoad) {
     this.mode = 'title';
     const el = $('#title');
-    el.innerHTML = `<div class="title-box"><h1>솥의 견습생</h1><p class="sub">CAULDRON APPRENTICE</p>
+    const main = () => `<div class="title-box"><h1>솥의 견습생</h1><p class="sub">CAULDRON APPRENTICE</p>
       <button data-t="new">새로 시작</button>${hasSave ? '<button data-t="load">이어하기</button>' : ''}
       <p class="dim">방향키 이동 · Ctrl 공격 · A~H 스킬 · B 마을 귀환 · Space 대화 · 마우스로 UI</p><p class="tiny">v${__VERSION__} · 이펙트 pixelfx (MIT) · 그래픽 VARCO</p></div>`;
+    const pick = (act) => `<div class="title-box"><h1>${act === 'new' ? '새로 시작할 슬롯' : '이어할 슬롯'}</h1>${this.slotListHtml(act)}
+      ${act === 'new' ? '<p class="dim">저장이 있는 슬롯을 고르면 덮어씁니다.</p>' : ''}<button data-t="back">← 뒤로</button></div>`;
+    el.innerHTML = main();
     el.classList.add('show');
     el.onclick = (e) => {
-      const b = e.target.closest('[data-t]');
-      if (!b) return;
-      el.classList.remove('show');
-      this.mode = null;
-      b.dataset.t === 'new' ? onNew() : onLoad();
+      const b = e.target.closest('button');
+      if (!b || b.disabled) return;
+      const d = b.dataset;
+      if (d.t === 'new' || d.t === 'load') { el.innerHTML = pick(d.t); return; }
+      if (d.t === 'back') { el.innerHTML = main(); return; }
+      const n = +(d.slotnew || d.slotload);
+      if (!n) return;
+      const go = () => { el.classList.remove('show'); this.mode = null; d.slotnew ? onNew(n) : onLoad(n); };
+      const row = this.g.slotRows()[n - 1];
+      if (d.slotnew && row.label) return this.confirmBox({ title: `슬롯 ${n} 덮어쓰기`, text: `<b>${esc(row.label)}</b> <small>${esc(row.sub)}</small><br>이 진행을 지우고 새로 시작할까요? 지운 진행은 되돌릴 수 없어요.`, yes: '덮어쓰고 시작', no: '취소', danger: true }, go);
+      go();
     };
   }
   ending(s, onContinue, endingId) {
@@ -807,7 +969,7 @@ export class UI {
     ctx.drawImage(base, sx, sy, sw, sh, 0, 0, cv.width, cv.height);
     const pt = (x, y) => [(x * k - sx) * sc, (y * k - sy) * sc];
     for (const [x, y, col, r = 2] of marks) {
-      if (col !== PIN_COL && !fogHas(fog, Math.floor(x), Math.floor(y))) continue; // 안 가 본 곳의 표시는 숨김(목표 핀 제외)
+      if (col !== PIN_COL && col !== PIN_SUB && !fogHas(fog, Math.floor(x), Math.floor(y))) continue; // 안 가 본 곳의 표시는 숨김(목표 핀 제외)
       const [a, b] = pt(x, y);
       if (a < 0 || b < 0 || a > cv.width || b > cv.height) continue;
       this.drawMark(ctx, a, b, col, r, false);
@@ -840,14 +1002,14 @@ export class UI {
     const node = (id, label, area, lock) => `<i class="hub${at === id ? ' here' : ''}${lock ? ' lock' : ''}" style="grid-area:${area}">${label}${lock ? ' 🔒' : ''}</i>`;
     const hub = `<div class="maphub">${node('distillery', '증류소', '1/2', !fl.boss3)}${node('forest', '포자 숲', '2/1')}${node('town', '마을', '2/2')}${node('volcano', '화산', '2/3', !fl.boss1)}${node('cathedral', '성당', '3/2', !fl.boss2)}</div>${PARENT[m.id] ? `<small class="dim">현재 위치: ${esc(MAPS[m.id].name)}</small>` : ''}`;
     $('#win').innerHTML = `<div class="panel wide"><header><h2>${esc(name)} 지도 <small>탐험 ${Math.round((seen / (w * h)) * 100)}%</small></h2><button class="x" data-close>✕</button></header><div class="body mapbody">${hub}<canvas id="bigmap" class="mapframe"></canvas>
-      <div class="maplegend"><span class="lg" data-g="▲" style="--c:#2ad4c0">나</span><span class="lg" data-g="☠" style="--c:#ff3b3b">보스</span><span class="lg" data-g="■" style="--c:#ff8a8a">몬스터</span><span class="lg" data-g="◆" style="--c:#c39bd3">출입구</span><span class="lg" data-g="●" style="--c:#f7dc6f">NPC</span><span class="lg" data-g="▣" style="--c:#f1c40f">보물상자</span><span class="lg" data-g="⚑" style="--c:#5dade2">갇힌 사람</span><span class="lg" data-g="♨" style="--c:#2ad4c0">솥</span><span class="lg" data-g="$" style="--c:#e8a33d">상점·대장간</span><span class="lg" data-g="Z" style="--c:#9fa8ff">휴식처</span><span class="lg" data-g="★" style="--c:#ffd166">목표</span></div></div><footer>M / Esc 닫기</footer></div>`;
+      <div class="maplegend"><span class="lg" data-g="▲" style="--c:#2ad4c0">나</span><span class="lg" data-g="☠" style="--c:#ff3b3b">보스</span><span class="lg" data-g="■" style="--c:#ff8a8a">몬스터</span><span class="lg" data-g="◆" style="--c:#c39bd3">출입구</span><span class="lg" data-g="●" style="--c:#f7dc6f">NPC</span><span class="lg" data-g="▣" style="--c:#f1c40f">보물상자</span><span class="lg" data-g="⚑" style="--c:#5dade2">갇힌 사람</span><span class="lg" data-g="♨" style="--c:#2ad4c0">솥</span><span class="lg" data-g="$" style="--c:#e8a33d">상점·대장간</span><span class="lg" data-g="Z" style="--c:#9fa8ff">휴식처</span><span class="lg" data-g="★" style="--c:#ffd166">메인 목표</span><span class="lg" data-g="☆" style="--c:#5ee6d0">서브 목표</span></div></div><footer>M / Esc 닫기</footer></div>`;
     const cv = $('#bigmap'), sc = k / 3;
     cv.width = m.base.width * sc; cv.height = m.base.height * sc;
     const c = cv.getContext('2d');
     c.imageSmoothingEnabled = false;
     c.drawImage(m.base, 0, 0, cv.width, cv.height);
     for (const [x, y, col, r = 2] of marks) {
-      if (col !== PIN_COL && !fogHas(m.fog, Math.floor(x), Math.floor(y))) continue;
+      if (col !== PIN_COL && col !== PIN_SUB && !fogHas(m.fog, Math.floor(x), Math.floor(y))) continue;
       this.drawMark(c, x * k, y * k, col, r * 2, true);
     }
     this.drawArrow(c, px * k, py * k, ang, 8);

@@ -11,8 +11,34 @@ export function hitstopGate(st, now, gap = HITSTOP_GAP) {
 
 /** pixelfx 팔레트(어둠·주색·밝은색). Lv1 단색, Lv2 흰 하이라이트, Lv3+ 스킬별 2색 */
 export function fxPalette(sk) {
-  if (sk.vis?.palette) return ['#1b2631', sk.vis.palette[0], sk.vis.palette[1]];
-  return ['#1b2631', sk.color, (sk.slv || 1) >= 2 ? '#ffffff' : sk.color];
+  const keys = sk.vis?.palette ? ['#1b2631', sk.vis.palette[0], sk.vis.palette[1]] : ['#1b2631', sk.color, (sk.slv || 1) >= 2 ? '#ffffff' : sk.color];
+  return rampOf(keys, 8);
+}
+
+/** 키 색 몇 개를 n단계 램프로 선형 보간. pixelfx 이펙트는 8단계 팔레트를 기대해서 3색만 주면 3색 띠로만 그려진다 */
+export function rampOf(keys, n = 8) {
+  const rgb = keys.map((h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)));
+  return Array.from({ length: n }, (_, i) => {
+    const t = (i / (n - 1)) * (rgb.length - 1), a = Math.min(rgb.length - 2, Math.floor(t)), u = t - a;
+    return '#' + rgb[a].map((c, j) => Math.round(c + (rgb[a + 1][j] - c) * u).toString(16).padStart(2, '0')).join('');
+  });
+}
+
+/** pixelfx 이펙트의 배율 1 기준 폭발 반경(px). 판정 반경 r에 맞추려면 scale = r / FX_R */
+export const FX_R = { smallBoom: 18, bigBoom: 30, sporeBurst: 28, frostNova: 40, darkBoom: 30, flamePillar: 16, critHit: 10, hitSpark: 8 };
+
+/** pixelfx 이펙트 원점(바닥)에서 폭발 중심까지 높이(px, 아래로 +). 대상 중심에 맞추려면 y + FX_HEART */
+export const FX_HEART = { darkBoom: 54, bigBoom: 9, smallBoom: 6, sporeBurst: 14 };
+
+/** 스킬 이펙트 가림 상한: 폭발 그림 최대 배율, Lv4+ 투명도 */
+export const FX_CAP = { scale: 1.8, alphaHigh: 0.68 };
+
+/** 각성 이펙트: 계열 → pixelfx 이름 */
+export const AWAKEN_FX = { spiritFlame: 'spiritFlame', snowflake: 'snowflake', zap: 'zapHit', bloom: 'bloom', hex: 'hex', rune: 'rune', halo: 'halo' };
+/** 노드 단계(1~5) → 각성 이펙트 크기·진하기·재생 속도. 가림 최소화: 크기 ≤ 0.85, 진하기 ≤ 0.62, 1초 안팎으로 끝 */
+export function awakenLook(tier) {
+  const t = Math.max(1, Math.min(5, tier));
+  return { scale: +(0.45 + 0.1 * t).toFixed(2), alpha: +(0.42 + 0.05 * t).toFixed(2), speed: 1.4 };
 }
 
 /** 투사체 n발의 부채꼴 각도 오프셋(라디안). 1발이면 [0] */

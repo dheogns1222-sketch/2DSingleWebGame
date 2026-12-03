@@ -1,0 +1,478 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>솥의 견습생 — 투자·퍼블리싱 제안서</title>
+<style>
+@font-face { font-family: 'Pretendard'; font-weight: 400; src: url(fonts/Pretendard-Regular.woff2) format('woff2'); }
+@font-face { font-family: 'Pretendard'; font-weight: 500; src: url(fonts/Pretendard-Medium.woff2) format('woff2'); }
+@font-face { font-family: 'Pretendard'; font-weight: 600; src: url(fonts/Pretendard-SemiBold.woff2) format('woff2'); }
+@font-face { font-family: 'Pretendard'; font-weight: 700; src: url(fonts/Pretendard-Bold.woff2) format('woff2'); }
+@font-face { font-family: 'Pretendard'; font-weight: 800; src: url(fonts/Pretendard-ExtraBold.woff2) format('woff2'); }
+@font-face { font-family: 'Galmuri11'; font-weight: 400; src: url(fonts/Galmuri11.woff2) format('woff2'); }
+@font-face { font-family: 'Galmuri11'; font-weight: 700; src: url(fonts/Galmuri11-Bold.woff2) format('woff2'); }
+@page { size: 13.333in 7.5in; margin: 0; }
+:root {
+  --bg: #0e0b1a; --bg2: #151127; --panel: #1b1631; --line: rgba(255,255,255,0.10); --line2: rgba(255,255,255,0.18);
+  --ink: #f3f1fb; --dim: #a9a3c4; --mute: #6f6894; --teal: #2ad4c0; --gold: #e9c46a; --violet: #9b7bf0; --red: #ef6461; --green: #7bd389;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { background: var(--bg); color: var(--ink); font-family: 'Pretendard', sans-serif; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.page { width: 13.333in; height: 7.5in; position: relative; overflow: hidden; page-break-after: always; background: var(--bg); padding: 0.55in 0.7in 0.6in; }
+.page:last-child { page-break-after: auto; }
+.foot { position: absolute; left: 0.7in; right: 0.7in; bottom: 0.26in; display: flex; justify-content: space-between; font-size: 9.5px; color: var(--mute); letter-spacing: 0.02em; }
+.kick { font-family: 'Galmuri11'; font-size: 12px; color: var(--teal); letter-spacing: 0.08em; margin-bottom: 8px; }
+h1.t { font-size: 30px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.25; }
+.lead { font-size: 15px; color: var(--dim); margin-top: 8px; line-height: 1.6; max-width: 9.6in; }
+.lead b { color: var(--ink); font-weight: 600; }
+.row { display: flex; gap: 0.28in; }
+.col { flex: 1; min-width: 0; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; }
+.card h3 { font-size: 15px; font-weight: 700; margin-bottom: 6px; }
+.card p, .card li { font-size: 12.5px; color: var(--dim); line-height: 1.6; }
+.card p b, .card li b { color: var(--ink); font-weight: 600; }
+.card ul { padding-left: 16px; }
+.num { font-family: 'Galmuri11'; font-weight: 700; color: var(--teal); }
+.tag { display: inline-block; font-size: 10.5px; font-weight: 700; padding: 2px 7px; border-radius: 4px; border: 1px solid currentColor; letter-spacing: 0.02em; }
+.tag.t { color: var(--teal); } .tag.g { color: var(--gold); } .tag.v { color: var(--violet); } .tag.r { color: var(--red); } .tag.m { color: var(--mute); }
+.img { border-radius: 8px; border: 1px solid var(--line2); display: block; width: 100%; object-fit: cover; image-rendering: pixelated; }
+.cap { font-size: 10.5px; color: var(--mute); margin-top: 5px; }
+.px { image-rendering: pixelated; }
+table.tb { width: 100%; border-collapse: collapse; font-size: 12px; }
+.tb th { text-align: left; font-weight: 600; color: var(--mute); font-size: 10.5px; letter-spacing: 0.04em; padding: 7px 10px; border-bottom: 1px solid var(--line2); }
+.tb td { padding: 8px 10px; border-bottom: 1px solid var(--line); color: var(--dim); line-height: 1.45; vertical-align: top; }
+.tb td b { color: var(--ink); font-weight: 600; }
+.tb tr.hi td { background: rgba(42,212,192,0.07); }
+.note { font-size: 10.5px; color: var(--mute); line-height: 1.55; }
+.honest { border-left: 0; background: rgba(233,196,106,0.07); border: 1px solid rgba(233,196,106,0.35); border-radius: 8px; padding: 12px 16px; }
+.honest h4 { font-size: 12.5px; color: var(--gold); margin-bottom: 4px; }
+.honest p { font-size: 11.5px; color: var(--dim); line-height: 1.55; }
+/* 플로우차트 */
+.flow { display: flex; align-items: stretch; gap: 0; }
+.fnode { flex: 1; background: var(--panel); border: 1px solid var(--line2); border-radius: 10px; padding: 14px 14px 12px; position: relative; }
+.fnode .n { font-family: 'Galmuri11'; font-weight: 700; font-size: 13px; color: var(--teal); }
+.fnode h4 { font-size: 15px; font-weight: 700; margin: 4px 0 6px; }
+.fnode p { font-size: 11.5px; color: var(--dim); line-height: 1.5; }
+.fnode.req { border-color: rgba(42,212,192,0.55); background: linear-gradient(180deg, rgba(42,212,192,0.09), var(--panel) 60%); }
+.farrow { width: 26px; flex: none; display: grid; place-items: center; color: var(--mute); font-size: 16px; }
+.stat { text-align: left; }
+.stat .v { font-family: 'Galmuri11'; font-weight: 700; font-size: 34px; color: var(--ink); line-height: 1; }
+.stat .v small { font-size: 15px; color: var(--dim); margin-left: 2px; }
+.stat .l { font-size: 11.5px; color: var(--dim); margin-top: 6px; line-height: 1.4; }
+.quote { font-size: 20px; font-weight: 700; line-height: 1.5; letter-spacing: -0.01em; }
+.quote em { font-style: normal; color: var(--teal); }
+.src { font-size: 9px; color: var(--mute); }
+</style>
+</head>
+<body>
+
+<!-- 1. 표지 -->
+<section class="page" style="padding:0">
+  <img src="img/cine_intro_6.jpg" class="px" style="position:absolute; right:0; top:0; height:100%; width:58%; object-fit:cover; object-position:60% 50%">
+  <div style="position:absolute; inset:0; background:linear-gradient(90deg, var(--bg) 42%, rgba(14,11,26,0.85) 52%, rgba(14,11,26,0) 72%)"></div>
+  <div style="position:absolute; left:0.75in; top:0.7in; width:6.2in">
+    <div class="kick">INVESTMENT · PUBLISHING PROPOSAL · 2026.12</div>
+    <div style="font-family:'Galmuri11'; font-weight:700; font-size:58px; line-height:1.1; margin-top:22px">솥의 견습생</div>
+    <div style="font-family:'Galmuri11'; font-size:17px; color:var(--gold); letter-spacing:0.18em; margin-top:10px">CAULDRON APPRENTICE</div>
+    <p class="quote" style="margin-top:34px">제작대가 말을 걸고,<br>그 제작대가 <em>이 세계를 망친 범인</em>이다.</p>
+    <p style="font-size:14px; color:var(--dim); line-height:1.7; margin-top:16px">말하는 솥 '뭉치'와 마지막 견습생 리나의 연금술 액션 RPG.<br>재료를 끓여 만든 물약·장비·마법이 그대로 전투 빌드가 되고,<br>솥이 기억을 되찾을수록 이야기의 진실이 끓어오릅니다.</p>
+  </div>
+  <div style="position:absolute; left:0.75in; bottom:0.55in; display:flex; gap:28px; font-size:11.5px; color:var(--dim)">
+    <div><div style="color:var(--mute); font-size:10px">빌드 기준</div><b style="color:var(--ink)">v2.3.1 (dev) · 라이브 v2.0.0</b></div>
+    <div><div style="color:var(--mute); font-size:10px">플레이</div><b style="color:var(--ink)">cauldron-apprentice.onrender.com</b></div>
+    <div><div style="color:var(--mute); font-size:10px">문서 기준일</div><b style="color:var(--ink)">2026-12-03</b></div>
+  </div>
+</section>
+
+<!-- 2. 목차 플로우 + 한 장 요약 -->
+<section class="page">
+  <div class="kick">CONTENTS · 이 문서의 흐름</div>
+  <h1 class="t">세 가지 필수 축 위에, 판단에 필요한 근거를 쌓았습니다</h1>
+  <p class="lead">장르 일반론은 생략했습니다. 각 장은 <b>"이 게임에서만 일어나는 일"</b>과 <b>그것이 이미 동작한다는 증거</b>만 다룹니다.</p>
+  <div class="flow" style="margin-top:26px">
+    <div class="fnode req"><div class="n">01</div><h4>개요</h4><p>소개와 배경<br>— 30초 정의 · 왜 지금인가(시장 근거)</p></div>
+    <div class="farrow">›</div>
+    <div class="fnode req"><div class="n">02</div><h4>게임 소개</h4><p>장르 · 아트 · 시나리오<br>— 반전 서사, AI 아트 파이프라인</p></div>
+    <div class="farrow">›</div>
+    <div class="fnode req"><div class="n">03</div><h4>주요 특징</h4><p>기능 · 시스템 · 룰<br>— 연금술=빌드, 조건 해금 트리, 쿼리 밸런스</p></div>
+    <div class="farrow">›</div>
+    <div class="fnode"><div class="n">04</div><h4>실행 역량</h4><p>27시간 · 22개 버전<br>— 자동 검사 123종</p></div>
+    <div class="farrow">›</div>
+    <div class="fnode"><div class="n">05</div><h4>사업·요청</h4><p>확정과 미정을 분리<br>— 함께 정할 항목</p></div>
+  </div>
+  <div class="row" style="margin-top:30px">
+    <div class="col card" style="flex:1.25">
+      <h3 style="color:var(--teal)">한 장 요약</h3>
+      <ul style="margin-top:6px">
+        <li><b>무엇</b> — 말하는 솥과 함께 세 군주를 정화하는 연금술 액션 RPG. 브라우저에서 설치 없이 실행, PC 실행기 동봉.</li>
+        <li><b>무엇이 다른가</b> — 제작 시스템(솥)이 화자·동료·미스터리의 핵심을 겸합니다. 만든 것이 곧 전투 빌드이고, 플레이 이력이 스킬 계열을 엽니다.</li>
+        <li><b>무엇이 증명됐나</b> — 플레이 가능한 v2.3 빌드, 보스 11종·마법 30종·조합 20종·Lv80 곡선. 밸런스는 시드값에서 계산되고 테스트로 고정됩니다.</li>
+        <li><b>무엇을 원하나</b> — 플랫폼·과금·출시 범위를 함께 정할 퍼블리싱 파트너. 일정·예산은 그 결정 뒤 산출합니다.</li>
+      </ul>
+    </div>
+    <div class="col" style="display:grid; grid-template-columns:repeat(3,1fr); gap:14px 18px; align-content:start; padding-top:4px">
+      <div class="stat"><div class="v">11</div><div class="l">보스(필드 4·문지기 3·군주 3·최종 1)</div></div>
+      <div class="stat"><div class="v">30</div><div class="l">마법(원소 4·특수 3계열 트리)</div></div>
+      <div class="stat"><div class="v">20</div><div class="l">연금 조합(발견형 도감)</div></div>
+      <div class="stat"><div class="v">80</div><div class="l">최대 레벨(군주 시드 25·45·65·80)</div></div>
+      <div class="stat"><div class="v">342</div><div class="l">AI 생성 아트 에셋(스프라이트·컷)</div></div>
+      <div class="stat"><div class="v">123</div><div class="l">자동 테스트(통과해야 빌드)</div></div>
+    </div>
+  </div>
+  <div class="foot"><span>솥의 견습생 — 투자·퍼블리싱 제안서</span><span>02</span></div>
+</section>
+
+<!-- 3. 01 개요 — 소개 -->
+<section class="page">
+  <div class="kick">01 · 개요 — 소개</div>
+  <h1 class="t">30초 정의: 솥이 말하고, 솥이 기억하고, 솥이 고백한다</h1>
+  <div class="row" style="margin-top:22px">
+    <div class="col" style="flex:1.1">
+      <p class="quote" style="font-size:18px">백 년 전 대연금술사의 솥이 마계의 독을 걸러 냈다.<br>어느 밤 솥이 갈라져 셋이 달아났다.<br>백 년 뒤, 금지된 연금술의 마지막 견습생 앞에서<br><em>그 솥이 "배고파"라고 말한다.</em></p>
+      <p class="lead" style="margin-top:18px; font-size:13.5px">플레이어는 솥 '뭉치'에 재료를 넣어 물약·장비를 만들고, 마법을 키워 세 군주(포자 군주·용암 골렘·그림자 사제)를 쓰러뜨립니다. 군주를 정화할 때마다 뭉치는 숨·심장·눈을 되찾고 기억 한 조각을 떠올립니다. 마지막 기억은 <b>군주를 풀어 준 것이 뭉치 자신</b>이었다는 고백입니다.</p>
+      <div class="row" style="margin-top:20px; gap:14px">
+        <div class="card col"><h3>장르</h3><p>탑다운 픽셀 <b>연금술 액션 RPG</b><br>싱글 플레이 · 약 5시간(시뮬레이션)</p></div>
+        <div class="card col"><h3>플랫폼</h3><p><b>웹 브라우저</b>(설치 없음)<br>PC 실행기(exe) 동봉</p></div>
+        <div class="card col"><h3>엔진·규모</h3><p>Phaser 3 · 단일 HTML 7MB<br>오프라인 실행 가능</p></div>
+      </div>
+    </div>
+    <div class="col" style="flex:0.9">
+      <img src="img/cine_intro_3.jpg" class="img" style="height:2.15in">
+      <div class="cap">인트로 컷 — 솥이 갈라지고 세 군주가 달아난 밤</div>
+      <img src="img/still_town.jpg" class="img" style="height:2.15in; margin-top:12px">
+      <div class="cap">에버브루 마을 — 광장 한가운데의 말하는 솥 '뭉치'</div>
+    </div>
+  </div>
+  <div class="foot"><span>솥의 견습생 — 투자·퍼블리싱 제안서</span><span>03</span></div>
+</section>
+
+<!-- 4. 01 개요 — 배경(시장) -->
+<section class="page">
+  <div class="kick">01 · 개요 — 배경</div>
+  <h1 class="t">통한 것은 장르가 아니라 '결합'이었습니다</h1>
+  <p class="lead">최근 인디 흥행작의 공통점은 <b>익숙한 두 루프를 하나의 손맛으로 묶은 것</b>입니다. 솥의 견습생은 이 결합을 '말하는 제작대'라는 하나의 캐릭터로 묶습니다.</p>
+  <table class="tb" style="margin-top:18px">
+    <tr><th style="width:17%">사례</th><th style="width:24%">결합</th><th style="width:22%">성과(공식 발표 위주)</th><th>우리가 가져온 것 → 솥의 견습생에서의 형태</th></tr>
+    <tr><td><b>Dave the Diver</b></td><td>낮 다이빙 액션 × 밤 초밥집 경영</td><td><b>1,000만 장+</b> 누적 (Mintrocket)</td><td>채집 → 가공 → 성장의 두 박자 → <b>필드 채집·사냥 → 솥 연성 → 빌드</b></td></tr>
+    <tr><td><b>Stardew Valley</b></td><td>생활·관계 × 탐험</td><td><b>4,100만 장+</b> (2024.12, 개발사)</td><td>마을이 변하는 보상 → <b>군주를 정화할 때마다 마을 단계가 바뀜</b>(구출·대장간 재가동·종소리)</td></tr>
+    <tr><td><b>Vampire Survivors</b></td><td>자동 공격 × 빌드 성장</td><td>플레이어 <b>2,700만+</b> (Poncle)</td><td>조준 없는 시원함 → <b>자동 타겟 마법 + 누르고 있으면 연속 시전</b></td></tr>
+    <tr><td><b>Moonlighter</b></td><td>던전 액션 × 상점</td><td><b>100만 장+</b></td><td>던전 전리품의 쓸모 → <b>보스 재료가 장비·물약·스킬 해금 조건</b>으로 직결</td></tr>
+    <tr><td><b>Potion Craft</b></td><td>연금 조합 발견</td><td>출시 3일 <b>10만 장</b> (tinyBuild)</td><td>조합 발견의 쾌감 → <b>??? → 힌트 → 완성</b> 3단 도감, 단서는 비석·상인·낚시에</td></tr>
+    <tr class="hi"><td><b>Megabonk</b> (2025)</td><td>1인 개발 서바이버류</td><td>2주 <b>100만 장</b> (개발사)</td><td>소규모 팀·빠른 반복이 통하는 시장 → <b>AI 아트 파이프라인 + 27시간 22개 버전</b></td></tr>
+  </table>
+  <div class="row" style="margin-top:16px; gap:14px">
+    <div class="card col"><h3>인디 비중</h3><p>2025년 Steam 매출의 <b>약 25%</b>가 인디 (Alinea Analytics)</p></div>
+    <div class="card col"><h3>웹 배포</h3><p>Poki <b>월 1억 명</b>, 2025.6 월 10억 회 플레이 (회사 발표)</p></div>
+    <div class="card col"><h3>'cozy' 키워드</h3><p>매출 10만 달러+ 게임 중 사용 <b>+675%</b> (2022→2025, 업계 매체)</p></div>
+  </div>
+  <p class="note" style="margin-top:10px">판매·이용자 수치는 각 개발사·플랫폼 발표 기준이며, 업계 매체 집계는 추정치입니다. 비교는 '결합 구조가 시장에서 검증됐다'는 근거로만 쓰고, 우리 게임의 예상 판매량으로 쓰지 않습니다. 출처는 마지막 장.</p>
+  <div class="foot"><span>솥의 견습생 — 투자·퍼블리싱 제안서</span><span>04</span></div>
+</section>
+
+<!-- 5. 02 게임 소개 — 포지셔닝·차별 -->
+<section class="page">
+  <div class="kick">02 · 게임 소개 — 장르 · 포지셔닝</div>
+  <h1 class="t">제작대 하나에 세 역할을 겹쳤습니다</h1>
+  <p class="lead">대부분의 크래프팅 게임에서 제작대는 '메뉴'입니다. 솥의 견습생에서 솥은 <b>시스템이자 동료이자 플롯의 열쇠</b>입니다. 이 겹침이 다른 게임에서 그대로 가져올 수 없는 지점입니다.</p>
+  <div class="row" style="margin-top:22px; align-items:stretch">
+    <div class="card col" style="text-align:center"><img src="img/cauldron.png" class="px" style="height:96px; margin:4px auto 10px"><h3 style="color:var(--teal)">① 시스템</h3><p>재료 3칸을 넣어 끓이는 <b>연성 UI</b>. 조합식은 처음엔 ???, 단서를 모아 채웁니다. 연성 결과가 물약·장비·<b>마법 계열 해금 조건</b>이 됩니다.</p></div>
+    <div class="card col" style="text-align:center"><img src="img/por_munchi_idle.png" class="px" style="height:96px; margin:4px auto 10px"><h3 style="color:var(--gold)">② 동료</h3><p>표정 4종을 가진 <b>말하는 화자</b>. 튜토리얼·퀘스트 의뢰·내비게이션 귀띔을 맡아, 시스템 안내가 대사로 흡수됩니다. 별도 '안내 NPC'가 필요 없습니다.</p></div>
+    <div class="card col" style="text-align:center"><img src="img/por_munchi_worried.png" class="px" style="height:96px; margin:4px auto 10px"><h3 style="color:var(--violet)">③ 미스터리</h3><p>군주 정화 = 솥의 숨·심장·눈 회복 = <b>기억 컷신 해금</b>. 끝에서 솥이 범인이었음을 고백하고, 플레이어가 <b>재봉인/정화</b> 중 하나를 고릅니다.</p></div>
+  </div>
+  <table class="tb" style="margin-top:20px">
+    <tr><th style="width:22%">항목</th><th>내용</th></tr>
+    <tr><td><b>핵심 판타지</b></td><td>"금지된 기술의 마지막 계승자가, 그 기술을 망가뜨린 도구와 함께 세계를 고친다"</td></tr>
+    <tr><td><b>타깃</b></td><td>짧은 세션으로 성장을 체감하고 싶은 액션 RPG 유저 + 발견·수집 중심의 코지 유저. 브라우저 즉시 실행으로 진입 장벽 최소화</td></tr>
+    <tr><td><b>한 판의 리듬</b></td><td>필드 10~25분 사냥·채집 → 솥 연성 → 던전 퍼즐 → 보스 3~5분 → 기억 컷신 → 마을 변화</td></tr>
+  </table>
+  <div class="foot"><span>솥의 견습생 — 투자·퍼블리싱 제안서</span><span>05</span></div>
+</section>
+
+<!-- 6. 02 시나리오 -->
+<section class="page">
+  <div class="kick">02 · 게임 소개 — 시나리오 「봉인의 그릇」</div>
+  <h1 class="t">반전이 시스템 안에 있습니다 — 진행이 곧 고백</h1>
+  <div class="row" style="margin-top:20px">
+    <div class="col" style="flex:1.05">
+      <table class="tb">
+        <tr><th style="width:23%">장</th><th>사건</th><th style="width:28%">솥이 되찾는 것</th></tr>
+        <tr><td><b>프롤로그</b></td><td>스승의 솥이 말을 건다. 첫 물약.</td><td>이름 — '뭉치'</td></tr>
+        <tr><td><b>1장 포자 숲</b></td><td>숲이 숨을 못 쉰다 → 포자 군주</td><td><b>숨</b> · 에버렌의 얼굴</td></tr>
+        <tr><td><b>2장 잿불 화산</b></td><td>석 달째 꺼지지 않는 광산 불 → 용암 골렘</td><td><b>심장</b> · 그날 밤의 그림자</td></tr>
+        <tr><td><b>3장 그림자 성당</b></td><td>백 년째 울리지 않는 종 → 그림자 사제</td><td><b>눈</b> · 가면 아래 앳된 얼굴</td></tr>
+        <tr class="hi"><td><b>4장 검은 증류소</b></td><td>"군주들을 풀어 준 건…… 나야."</td><td>진실 → 엔딩 선택</td></tr>
+      </table>
+      <div class="row" style="margin-top:16px; gap:12px">
+        <div class="card col"><h3 style="color:var(--gold)">엔딩 A · 재봉인</h3><p>뭉치는 다시 잠든다. 성당 종이 백 년 만에 울리고, 리나는 매일 아침 솥을 닦는다. 뚜껑은 늘 조금 열어 둔다.</p></div>
+        <div class="card col"><h3 style="color:var(--teal)">엔딩 B · 정화</h3><p>남은 찌꺼기를 리나가 나눠 짊어진다. 도구와 사람이 함께 책임을 진다.</p></div>
+      </div>
+    </div>
+    <div class="col" style="flex:0.95">
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px">
+        <div><img src="img/cine_intro_1.jpg" class="img" style="height:1.45in"><div class="cap">대연금술사 에버렌과 솥</div></div>
+        <div><img src="img/cine_memory2_2.jpg" class="img" style="height:1.45in"><div class="cap">기억 2 — 솥 앞의 그림자</div></div>
+        <div><img src="img/cine_truth_1.jpg" class="img" style="height:1.45in"><div class="cap">진실 — 그림자 사제와의 대면</div></div>
+        <div><img src="img/cine_reseal_2.jpg" class="img" style="height:1.45in"><div class="cap">엔딩 — 봄이 온 에버브루</div></div>
+      </div>
+      <div class="honest" style="margin-top:14px"><h4>서사 설계 원칙</h4><p>설명 대신 장면. 컷당 대사 2~3줄. 악당 그림자 사제는 에버렌의 옛 제자 — "선생님은 왜 버리기만 하세요?" 가해자가 없는 비극이 엔딩 선택의 무게를 만듭니다.</p></div>
+    </div>
+  </div>
+  <div class="foot"><span>솥의 견습생 — 투자·퍼블리싱 제안서</span><span>06</span></div>
+</section>
+
+<!-- 7. 02 아트 -->
+<section class="page">
+  <div class="kick">02 · 게임 소개 — 아트</div>
+  <h1 class="t">AI 생성 아트를 '게임 규격'으로 만드는 파이프라인</h1>
+  <p class="lead">생성 이미지를 그대로 쓰지 않습니다. <b>참조 이미지 고정 → 시트 생성 → 자동 슬라이스(크로마키·배율 통일·팔레트 양자화) → 빌드 임베드</b>까지 도구로 고정해, 캐릭터가 컷마다 달라지는 생성형 아트의 약점을 막았습니다.</p>
+  <div class="flow" style="margin-top:18px">
+    <div class="fnode"><div class="n">A</div><h4>참조 고정</h4><p>기존 캐릭터 시트를 VARCO 노드의 참조 이미지로 연결</p></div><div class="farrow">›</div>
+    <div class="fnode"><div class="n">B</div><h4>시트 생성</h4><p>4×4 격자·단색 배경 규격 프롬프트(걷기 4방향·시전·피격)</p></div><div class="farrow">›</div>
+    <div class="fnode"><div class="n">C</div><h4>자동 정리</h4><p>배경 제거, 전 프레임 같은 배율, 20색 양자화, 바닥 정렬</p></div><div class="farrow">›</div>
+    <div class="fnode"><div class="n">D</div><h4>검수·임베드</h4><p>미리보기 시트로 확인 → 단일 HTML에 포함(342장)</p></div>
+  </div>
+  <div class="row" style="margin-top:20px; gap:14px; align-items:flex-end">
+    <div style="flex:1.2"><img src="img/cine_intro_5.jpg" class="img" style="height:2.2in"><div class="cap">시네마틱 컷(20장) — 같은 화풍으로 고정</div></div>
+    <div style="flex:1; display:flex; gap:10px; align-items:flex-end; justify-content:center; background:var(--panel); border:1px solid var(--line); border-radius:8px; height:2.2in; padding:12px">
+      <img src="img/boss1.png" class="px" style="height:1.15in"><img src="img/boss2.png" class="px" style="height:1.2in"><img src="img/boss3.png" class="px" style="height:1.2in"><img src="img/boss_distill_final.png" class="px" style="height:1.25in">
+    </div>
+    <div style="flex:0.9; display:flex; flex-direction:column; gap:8px; justify-content:center; background:var(--panel); border:1px solid var(--line); border-radius:8px; height:2.2in; padding:12px">
+      <div style="display:flex; gap:6px; justify-content:center"><img src="img/por_lina_idle.png" class="px" style="height:64px"><img src="img/por_lina_determined.png" class="px" style="height:64px"><img src="img/por_munchi_idle.png" class="px" style="height:64px"><img src="img/por_munchi_worried.png" class="px" style="height:64px"></div>
+      <div style="display:flex; gap:10px; justify-content:center"><img src="img/gate_d1.png" class="px" style="height:62px"><img src="img/gate_d2.png" class="px" style="height:62px"><img src="img/gate_d3.png" class="px" style="height:62px"></div>
+    </div>
+  </div>
+  <div class="row" style="margin-top:6px; gap:14px"><div style="flex:1.2"></div><div style="flex:1" class="cap">군주·최종 보스 — 모션 시트(대기·이동·예고·공격·격노·패배)</div><div style="flex:0.9" class="cap">표정 초상 16종 · 던전 입구(지역 색 재색)</div></div>
+  <div class="foot"><span>솥의 견습생 — 투자·퍼블리싱 제안서</span><span>07</span></div>
+</section>
+
+<!-- 8. 03 핵심 루프 -->
+<section class="page">
+  <div class="kick">03 · 주요 특징 — 핵심 루프</div>
+  <h1 class="t">만든 것이 강해지는 이유가 되고, 강해진 것이 다음 재료를 부른다</h1>
+  <div style="position:relative; margin-top:26px; height:3.55in">
+    <div class="flow" style="gap:0">
+      <div class="fnode req"><div class="n">1 마을</div><h4>준비 · 연성</h4><p>솥에 재료 3칸 → 물약·장비<br>상점·대장간 강화<br>장로 스킬 초기화</p></div><div class="farrow">›</div>
+      <div class="fnode"><div class="n">2 필드</div><h4>사냥 · 채집 · 단서</h4><p>레벨 밴드에 맞춘 몹<br>필드 보스·숨은 벽·낚시<br>비석·쪽지 = 조합 힌트</p></div><div class="farrow">›</div>
+      <div class="fnode"><div class="n">3 던전</div><h4>퍼즐 · 문지기</h4><p>봉인 퍼즐로 군주 봉인 해제<br>마력 샘 · 갇힌 마을 사람<br>문지기 보스(3분)</p></div><div class="farrow">›</div>
+      <div class="fnode req"><div class="n">4 군주</div><h4>보스전 4분</h4><p>권장 전투력 안내<br>보스 타입별 환경 연출<br>전리품 = 특수 계열 해금</p></div>
+    </div>
+    <div style="display:flex; justify-content:space-between; margin:10px 6% 0; color:var(--mute); font-size:12px"><span>↑</span><span style="flex:1; border-bottom:1px dashed var(--line2); margin:0 10px 6px"></span><span>↓</span></div>
+    <div class="row" style="gap:14px; margin-top:4px">
+      <div class="card col" style="border-color:rgba(155,123,240,0.5)"><h3 style="color:var(--violet)">5 기억 · 마을 변화</h3><p>솥이 숨·심장·눈을 되찾음 → <b>기억 컷신</b> → 마을 단계 상승(대장간 재가동·구출된 이웃 귀환). 다음 지역이 열립니다.</p></div>
+      <div class="card col"><h3>보상의 세 갈래</h3><p><b>재료</b> → 연성(조합 수가 '연금' 계열 해금) · <b>경험치</b> → 마법 포인트(노드 해금·투자) · <b>보스 처치</b> → '그림자' 계열 해금</p></div>
+      <div class="card col"><h3>리텐션 장치</h3><p>도감 ??? 채우기, 엔딩 2종, 저장 슬롯 5개, 조건부 특수 마법, 각성(Lv5) 연출</p></div>
+    </div>
+  </div>
+  <div class="foot"><span>솥의 견습생 — 투자·퍼블리싱 제안서</span><span>08</span></div>
+</section>
+
+<!-- 9. 03 시스템 — 마법 트리 -->
+<section class="page">
+  <div class="kick">03 · 주요 특징 — 시스템 ① 마법 트리</div>
+  <h1 class="t">플레이 이력이 곧 빌드가 되는 7계열 30노드</h1>
+  <div class="row" style="margin-top:18px">
+    <div class="col" style="flex:1">
+      <table class="tb">
+        <tr><th style="width:21%">계열</th><th style="width:27%">열리는 방식</th><th>갈래 · 역할</th></tr>
+        <tr><td><b style="color:#ff7a3d">화염</b></td><td>레벨 1·15·30·50·70</td><td>A 파괴(딜) / B 연금 화력(서포트)</td></tr>
+        <tr><td><b style="color:#9ee7ff">냉기</b></td><td>+ 선행 Lv2 + 1포인트</td><td>A 관통(딜) / B 결빙(CC·서포트)</td></tr>
+        <tr><td><b style="color:#ffe066">전격</b></td><td>〃</td><td>A 뇌격(딜) / B 감전(CC)</td></tr>
+        <tr><td><b style="color:#7bd389">대지</b></td><td>〃</td><td>A 생명(회복) / B 가시·독(CC·딜)</td></tr>
+        <tr class="hi"><td><b style="color:#9b59b6">그림자</b></td><td>군주 처치 1·2·3명</td><td>군주의 힘 — 포자·용암·사슬·흡혈</td></tr>
+        <tr class="hi"><td><b style="color:#5ee6d0">연금</b></td><td>조합 3·6·10·14종 제작</td><td>정수 흡수·마력 순환·방패·연금 폭탄</td></tr>
+        <tr class="hi"><td><b style="color:#d2b4de">시간</b></td><td>퍼즐 + 황금 잉어 낚기</td><td>시간 정지·되감기</td></tr>
+      </table>
+      <div class="row" style="margin-top:14px; gap:12px">
+        <div class="card col"><h3>투자 체감을 숫자로</h3><p>노드마다 <b>위력 지수</b>와 다음 단계 <b>+% 상승률</b>을 표시. 모든 노드가 단계마다 +5% 이상, 각성(Lv5) +20% 이상을 테스트로 고정.</p></div>
+        <div class="card col"><h3>선택의 비용</h3><p>Lv80까지 포인트 약 85 vs 전 노드 완성 136. <b>다 가질 수 없어서</b> 갈래 선택이 빌드가 됩니다. 장로 초기화는 대륙당 1회, 최대 3회.</p></div>
+      </div>
+    </div>
+    <div class="col" style="flex:0.85">
+      <img src="img/tree_fire.jpg" class="img" style="height:2.55in; object-position:50% 30%">
+      <div class="cap">계열 탭 + 5단계 노드 트리, 역할 배지(딜·CC·서포트·회복)</div>
+      <img src="img/awaken_ember.jpg" class="img" style="height:1.5in; margin-top:10px">
+      <div class="cap">각성(Lv5) 시전 — 계열별 짧은 픽셀 효과, 크기·투명도 상한으로 보스 시야 유지</div>
+    </div>
+  </div>
+  <div class="foot"><span>솥의 견습생 — 투자·퍼블리싱 제안서</span><span>09</span></div>
+</section>
+
+<!-- 10. 03 시스템 — 연금술·도감·마나 -->
+<section class="page">
+  <div class="kick">03 · 주요 특징 — 시스템 ② 연금술 · 도감 · 자원</div>
+  <h1 class="t">정답을 알려 주지 않는 레시피, 대신 세계 곳곳의 단서</h1>
+  <div class="row" style="margin-top:18px">
+    <div class="col">
+      <div class="flow">
+        <div class="fnode" style="text-align:center"><div class="n">???</div><h4>미지</h4><p>재료도 결과도 모름</p></div><div class="farrow">›</div>
+        <div class="fnode" style="text-align:center"><div class="n">힌트</div><h4>부분 공개</h4><p>비석·쪽지·상인 대화·퍼즐·낚시·마법서가 재료를 하나씩</p></div><div class="farrow">›</div>
+        <div class="fnode req" style="text-align:center"><div class="n">완성</div><h4>제작함</h4><p>직접 끓이면 도감 완성 + 연금 계열 진척</p></div>
+      </div>
+      <table class="tb" style="margin-top:16px">
+        <tr><th style="width:26%">자원 체계</th><th>설계</th></tr>
+        <tr><td><b>마나 회복</b></td><td>전투 이탈 4초 후 재생 ×2.5 · 체력→마력 전환 마법 · 기본 공격 흡수 패시브 · 물약 3단계 · 몹 결정 5% · 던전 층마다 마력 샘</td></tr>
+        <tr><td><b>스킬 초기화</b></td><td>상점 판매 금지. 대륙별 재료 3종(보물상자 15%·낚시 5%) → 장로에게 가져가야 초기화. 최대 3회</td></tr>
+        <tr><td><b>도감 라이브러리</b></td><td>조합·재료·몬스터·보스·단서 5탭 + 진척 수, 좌우 슬라이드 카드</td></tr>
+      </table>
+    </div>
+    <div class="col" style="flex:0.8">
+      <img src="img/still_puzzle.jpg" class="img" style="height:2.05in">
+      <div class="cap">던전 봉인 퍼즐 — 풀어야 군주가 깨어남</div>
+      <img src="img/still_quest.jpg" class="img" style="height:2.05in; margin-top:10px">
+      <div class="cap">퀘스트 — 챕터별 접기, 숨은 단계는 단서 조합 전까지 ???</div>
+    </div>
+  </div>
+  <div class="foot"><span>솥의 견습생 — 투자·퍼블리싱 제안서</span><span>10</span></div>
+</section>
+
+<!-- 11. 03 룰 — 쿼리 밸런스 -->
+<section class="page">
+  <div class="kick">03 · 주요 특징 — 룰 · 밸런스</div>
+  <h1 class="t">수치를 적지 않고 계산합니다 — 시드 4개가 전체를 결정</h1>
+  <p class="lead">군주 레벨 시드(25·45·65·80)만 바꾸면 <b>맵 레벨 밴드 → 몹 수치 → 보스 체력·피해 → 경험치 → 권장 전투력</b>이 자동으로 다시 계산됩니다. 조건을 어긴 데이터는 테스트를 통과하지 못해 빌드되지 않습니다.</p>
+  <div class="row" style="margin-top:16px">
+    <div class="col" style="flex:1.05">
+      <table class="tb">
+        <tr><th>보스</th><th>Lv</th><th>목표 전투 시간</th><th>권장 전투력</th><th>계산 근거</th></tr>
+        <tr><td>필드 보스 4종</td><td>9~53</td><td><b>약 2분</b></td><td>540~1,950</td><td>지역 몹과 군주의 중간값</td></tr>
+        <tr><td>문지기 3종</td><td>19·40·60</td><td><b>3분</b></td><td>941~2,126</td><td>던전 1층 밴드 끝</td></tr>
+        <tr class="hi"><td>군주 3종</td><td>25·45·65</td><td><b>4분</b></td><td>1,250~2,235</td><td>시드</td></tr>
+        <tr class="hi"><td>최종 보스</td><td>80</td><td><b>5분</b></td><td>2,562</td><td>시드(만렙)</td></tr>
+      </table>
+      <p class="note" style="margin-top:8px">보스 체력 = 권장 레벨 플레이어(장비·스킬 투자 포함) 지속 dps × 목표 시간. 마법 트리가 바뀌어도 보스전 시간은 유지됩니다.</p>
+    </div>
+    <div class="col" style="flex:0.95">
+      <div class="card">
+        <h3>성장 곡선(시뮬레이션)</h3>
+        <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-top:8px">
+          <div class="stat"><div class="v" style="font-size:26px">2.3~4<small>분</small></div><div class="l">레벨당 사냥 시간</div></div>
+          <div class="stat"><div class="v" style="font-size:26px">23<small>분</small></div><div class="l">Lv1 → 10</div></div>
+          <div class="stat"><div class="v" style="font-size:26px">5.3<small>h</small></div><div class="l">전체 플레이</div></div>
+        </div>
+        <p style="margin-top:10px">필드 25분·던전 1층 20분·2층 20분 밴드, 밴드 레벨의 85%는 사냥, 15%는 보스가 채움. 몹보다 높으면 경험치 감소(레벨당 −15%) → <b>낮은 곳 몰아 올리기 방지</b></p>
+      </div>
+      <img src="img/bossbar.jpg" class="img" style="height:1.4in; margin-top:12px; object-position:50% 20%">
+      <div class="cap">보스 조우 시 Lv·권장 전투력·내 전투력 안내, 모자라면 경고</div>
+    </div>
+  </div>
+  <div class="foot"><span>솥의 견습생 — 투자·퍼블리싱 제안서</span><span>11</span></div>
+</section>
+
+<!-- 12. 03 보스·연출 -->
+<section class="page">
+  <div class="kick">03 · 주요 특징 — 기능 · 보스 연출</div>
+  <h1 class="t">보스마다 공간의 공기가 바뀌지만, 보스는 가려지지 않는다</h1>
+  <div class="row" style="margin-top:18px; gap:12px">
+    <div class="col"><img src="img/game_boss1.jpg" class="img" style="height:1.65in"><div class="cap"><b style="color:var(--ink)">포자 군주</b> — 독 안개·솟는 포자</div></div>
+    <div class="col"><img src="img/game_boss2.jpg" class="img" style="height:1.65in"><div class="cap"><b style="color:var(--ink)">용암 골렘</b> — 열기 빛기둥·불씨·재</div></div>
+    <div class="col"><img src="img/game_boss3.jpg" class="img" style="height:1.65in"><div class="cap"><b style="color:var(--ink)">그림자 사제</b> — 스테인드 빛·유성</div></div>
+    <div class="col"><img src="img/game_boss4.jpg" class="img" style="height:1.65in"><div class="cap"><b style="color:var(--ink)">검은 증류체</b> — 보라 폭풍·번개</div></div>
+  </div>
+  <div class="row" style="margin-top:16px">
+    <div class="card col"><h3>패턴은 데이터</h3><p>보스 행동은 <b>예고 → 행동 → 회복</b> 사이클 데이터. 체력 절반 미만에서 페이즈 전환, 최종 보스는 세 군주 패턴을 3페이즈로 융합. 모든 공격에 예고가 있습니다.</p></div>
+    <div class="card col"><h3>가시성 규칙</h3><p>환경 연출 층 투명도 상한 50%, 스킬 폭발 배율 상한·Lv4+ 반투명, 같은 자리 겹침 생략. <b>화려함보다 판독성</b>을 수치로 강제합니다.</p></div>
+    <div class="card col"><h3>등장 연출</h3><p>레터박스·카메라 줌·이름 카드·봉인 해제 이펙트. 퍼즐 전에는 봉인(무적·무인식) 상태로 보스방에 머뭅니다.</p></div>
+  </div>
+  <div class="foot"><span>솥의 견습생 — 투자·퍼블리싱 제안서</span><span>12</span></div>
+</section>
+
+<!-- 13. 04 실행 역량 -->
+<section class="page">
+  <div class="kick">04 · 실행 역량의 증거</div>
+  <h1 class="t">27시간, 22개 버전 — 기획서가 아니라 돌아가는 빌드로 제안합니다</h1>
+  <table class="tb" style="margin-top:16px">
+    <tr><th style="width:13%">시각</th><th style="width:11%">버전</th><th>추가된 것</th></tr>
+    <tr><td>12/02 13:15</td><td><b>v0.1</b></td><td>프로토타입 — 마을·들판·던전 3·보스 3·조합·도감</td></tr>
+    <tr><td>12/02 15:24</td><td><b>v0.4</b></td><td>마법 23종·마을 귀환·큰 월드·NPC 구출·낚시·보스 봉인 연출</td></tr>
+    <tr><td>12/02 17:52</td><td><b>v1.0</b></td><td>첫 웹 배포 · 팀원 2명 작업 병합(브랜치 → 검수 → 승인 → 배포)</td></tr>
+    <tr><td>12/03 08:42</td><td><b>v2.0</b></td><td>스토리 B안·시네마틱 20컷·보스 10종·사운드·밸런스 시뮬레이터</td></tr>
+    <tr class="hi"><td>12/03 16:09</td><td><b>v2.3.1</b></td><td>이슈 12건·개선 13건 반영 — 저장 5슬롯·Lv80 쿼리 밸런스·마나 체계·스킬 트리·보스 환경 연출</td></tr>
+  </table>
+  <div class="row" style="margin-top:18px; gap:14px">
+    <div class="card col"><div class="stat"><div class="v">123</div><div class="l">자동 테스트 — 밸런스 목표(TTK·타수·피격률), 레벨 밴드 연속성, 투자 상승률, 저장 이전, 퀘스트 흐름</div></div></div>
+    <div class="card col"><div class="stat"><div class="v">11</div><div class="l">맵 자동 검사 — 출입구·보스방 도달, 대각선 틈(끼임) 0</div></div></div>
+    <div class="card col"><div class="stat"><div class="v">7<small>MB</small></div><div class="l">단일 HTML 빌드 — 서버 없이 실행, 웹·PC 실행기 동일 빌드</div></div></div>
+    <div class="card col"><div class="stat"><div class="v">100<small>%</small></div><div class="l">이슈·개선 추적 — 원인·조치·커밋을 문서로 남김(HISTORY)</div></div></div>
+  </div>
+  <p class="note" style="margin-top:12px">작업 방식: 기능 브랜치 → dev 검수(빌드·자동 검사·실플레이 캡처) → 기능별 브리핑·승인 → main 병합·배포. 매 변경마다 테스트 빌드를 자동 생성합니다.</p>
+  <div class="foot"><span>솥의 견습생 — 투자·퍼블리싱 제안서</span><span>13</span></div>
+</section>
+
+<!-- 14. 05 사업·로드맵 -->
+<section class="page">
+  <div class="kick">05 · 사업 모델 · 확장 · 로드맵</div>
+  <h1 class="t">확정된 것과 함께 정할 것을 나눠 적습니다</h1>
+  <div class="row" style="margin-top:18px">
+    <div class="col">
+      <table class="tb">
+        <tr><th style="width:24%">항목</th><th>내용</th><th style="width:16%">상태</th></tr>
+        <tr><td><b>웹 무료 체험</b></td><td>브라우저 즉시 실행 빌드가 이미 배포됨 → 유입·검증 채널</td><td><span class="tag t">확정</span></td></tr>
+        <tr><td><b>확장 단위</b></td><td>지역 1개 = 필드·던전 2층·군주·마법 계열 노드·조합. 시드 1개 추가로 밸런스 자동 편입</td><td><span class="tag t">구조 확정</span></td></tr>
+        <tr><td><b>콘텐츠 생산</b></td><td>AI 아트 파이프라인으로 지역 단위 에셋 생산 비용 절감</td><td><span class="tag t">운영 중</span></td></tr>
+        <tr><td><b>플랫폼 확장</b></td><td>Steam(PC) · 모바일(웹뷰) · 콘솔</td><td><span class="tag g">미정</span></td></tr>
+        <tr><td><b>과금 구조</b></td><td>프리미엄 판매 / 체험판 + 정식판 / 지역 확장 DLC</td><td><span class="tag g">미정</span></td></tr>
+        <tr><td><b>현지화</b></td><td>대사·UI 문자열 분리 수준 점검 필요</td><td><span class="tag g">미정</span></td></tr>
+      </table>
+    </div>
+    <div class="col" style="flex:0.9">
+      <div class="card" style="height:100%">
+        <h3>로드맵(범위만 확정, 기간은 팀 구성 후 산출)</h3>
+        <div style="margin-top:10px; display:flex; flex-direction:column; gap:10px">
+          <div><span class="tag t">1</span> <b style="font-size:13px">수직 슬라이스 정리</b><p style="margin-top:3px">현 v2.3 → 실플레이 계측(보스 TTK·레벨 곡선)로 시뮬레이션 보정, 튜토리얼·온보딩</p></div>
+          <div><span class="tag v">2</span> <b style="font-size:13px">플랫폼 결정 · 상용 품질</b><p style="margin-top:3px">입력(패드)·해상도·저장 클라우드, 사운드·연출 고도화, 접근성</p></div>
+          <div><span class="tag g">3</span> <b style="font-size:13px">출시 · 확장</b><p style="margin-top:3px">지역 팩 단위 업데이트, 엔딩 후 콘텐츠</p></div>
+        </div>
+        <div class="honest" style="margin-top:14px"><h4>정직하게 밝힙니다</h4><p>시장 규모 추정·타깃 정량 조사·유저 테스트는 아직 하지 않았습니다. 일정·예산은 팀 구성과 플랫폼이 정해져야 근거 있는 숫자가 됩니다.</p></div>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><span>솥의 견습생 — 투자·퍼블리싱 제안서</span><span>14</span></div>
+</section>
+
+<!-- 15. 팀·요청 + 출처 -->
+<section class="page">
+  <div class="kick">06 · 팀 · 요청 사항</div>
+  <h1 class="t">함께 정하고 싶은 것</h1>
+  <div class="row" style="margin-top:18px">
+    <div class="col">
+      <table class="tb">
+        <tr><th style="width:30%">팀</th><th>기입란</th></tr>
+        <tr><td><b>대표 · 총괄</b></td><td>오대훈</td></tr>
+        <tr><td><b>개발 · 기획</b></td><td>김준영 · 김준석</td></tr>
+        <tr><td><b>요청 금액 · 형태</b></td><td style="color:var(--mute)">(기입)</td></tr>
+        <tr><td><b>자금 사용처</b></td><td style="color:var(--mute)">(기입)</td></tr>
+        <tr><td><b>희망 파트너</b></td><td style="color:var(--mute)">퍼블리싱 / 공동 개발 / 개발 지원</td></tr>
+      </table>
+      <div class="row" style="margin-top:14px; gap:12px">
+        <div class="card col"><h3 style="color:var(--gold)">A 플랫폼</h3><p>웹 유지 + Steam 동시? 모바일 우선?</p></div>
+        <div class="card col"><h3 style="color:var(--gold)">B 과금</h3><p>프리미엄 · 체험판 · 지역 DLC 중 무엇</p></div>
+        <div class="card col"><h3 style="color:var(--gold)">C 시장</h3><p>국내 우선 / 글로벌 동시</p></div>
+      </div>
+      <p class="note" style="margin-top:12px">바로 제공 가능: 플레이 가능한 빌드(웹·PC), 이슈·개선 이력 문서, 밸런스 시뮬레이터와 테스트, 아트 파이프라인 도구.</p>
+    </div>
+    <div class="col" style="flex:0.95">
+      <div class="card">
+        <h3>출처 (시장 근거 · 04쪽)</h3>
+        <div class="src" style="line-height:1.75; margin-top:6px">
+          Dave the Diver 1,000만 장 — PC Gamer, Gematsu (2026.9, Mintrocket 발표)<br>
+          Stardew Valley 4,100만 장 — Game Developer (2024년 말, ConcernedApe 발표)<br>
+          Vampire Survivors 플레이어 2,700만+ — Poncle 발표, GamesRadar 인용<br>
+          Moonlighter 100만 장 — PocketGamer.biz (Digital Sun 발표)<br>
+          Potion Craft 3일 10만 장 — Game World Observer (tinyBuild 발표, 2021.9)<br>
+          Megabonk 2주 100만 장 — PC Gamer, Game World Observer (2025.10)<br>
+          Steam 매출 인디 비중 25% — Notebookcheck (Alinea Analytics, 2025)<br>
+          Poki 월 1억 명·월 10억 플레이 — Poki 블로그 · Mobidictum 인터뷰 (2025)<br>
+          'cozy' +675% — Outlook Respawn (업계 매체, 참고치)
+        </div>
+      </div>
+      <div style="margin-top:14px; display:flex; gap:12px; align-items:center">
+        <img src="img/por_lina_determined.png" class="px" style="height:70px"><img src="img/por_munchi_idle.png" class="px" style="height:70px">
+        <div style="font-size:13px; line-height:1.6"><b>플레이해 보세요</b><br><span style="color:var(--teal)">cauldron-apprentice.onrender.com</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><span>솥의 견습생 — 투자·퍼블리싱 제안서</span><span>15</span></div>
+</section>
+
+</body>
+</html>

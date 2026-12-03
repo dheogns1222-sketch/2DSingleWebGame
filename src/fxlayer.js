@@ -13,12 +13,20 @@ import * as darkBoom from './vendor/pixelfx/fx/shadow/dark-explosion.js';
 import * as blinkOut from './vendor/pixelfx/fx/arcane/blink-out.js';
 import * as heal from './vendor/pixelfx/fx/holy/heal.js';
 import * as levelUp from './vendor/pixelfx/fx/ui/level-up.js';
+// 각성 계열 이펙트(스킬 트리)
+import * as spiritFlame from './vendor/pixelfx/fx/fire/spirit-flame.js';
+import * as snowflake from './vendor/pixelfx/fx/ice/snowflake-burst.js';
+import * as zapHit from './vendor/pixelfx/fx/lightning/zap-hit.js';
+import * as bloom from './vendor/pixelfx/fx/nature/healing-bloom.js';
+import * as hex from './vendor/pixelfx/fx/shadow/hex-sigil.js';
+import * as rune from './vendor/pixelfx/fx/arcane/rune-circle.js';
+import * as halo from './vendor/pixelfx/fx/holy/halo.js';
 
-const MODS = { hitSpark, critHit, smallBoom, bigBoom, collect, poof, frostNova, flamePillar, sporeBurst, darkBoom, blinkOut, heal, levelUp };
+const MODS = { hitSpark, critHit, smallBoom, bigBoom, collect, poof, frostNova, flamePillar, sporeBurst, darkBoom, blinkOut, heal, levelUp, spiritFlame, snowflake, zapHit, bloom, hex, rune, halo };
 // 오래 끄는 이펙트는 게임 속도에 맞춰 빨리 재생
-const SPEED = { flamePillar: 2.2, sporeBurst: 1.8, frostNova: 1.4, levelUp: 1.2, bigBoom: 1.3 };
+const SPEED = { flamePillar: 2.2, sporeBurst: 1.8, frostNova: 1.4, levelUp: 1.2, bigBoom: 1.3, spiritFlame: 2.4, snowflake: 1.6, bloom: 2.2, hex: 3, rune: 2.6, halo: 1.8 };
 const MAX = 40;
-const S = 128; // 확대 이펙트용 보조 프레임 한 변(px). 이 안에서 그린 뒤 배율만큼 늘려 합성
+// 확대 이펙트용 보조 프레임: 이펙트 캔버스 크기(meta.size)별로 만들어 재사용 — 큰 폭발이 네모로 잘리지 않게
 const MAX_SCALED = 12; // 확대 이펙트 동시 상한(성능). 넘으면 원래 크기로 그린다
 
 export class FxLayer {
@@ -29,14 +37,11 @@ export class FxLayer {
     this.tex = scene.textures.createCanvas('fxlayer', w, h);
     this.img = this.tex.getContext().createImageData(w, h);
     this.sprite = scene.add.image(0, 0, 'fxlayer').setOrigin(0).setScrollFactor(0).setDepth(900);
-    this.sprite.setAlpha(0.85); // 플레이어 이펙트 알파 상한(가독성)
+    this.sprite.setAlpha(0.95); // 팔레트가 흐려지지 않게 거의 불투명
     this.list = [];
     this.dirty = false;
     // 확대 이펙트: 공용 보조 프레임 하나에 차례로 그려 drawImage로 키워 붙인다
-    this.sf = createFrame(S, S);
-    this.sc = document.createElement('canvas'); this.sc.width = this.sc.height = S;
-    this.sctx = this.sc.getContext('2d');
-    this.simg = this.sctx.createImageData(S, S);
+    this.bufs = {};
   }
   // opts.follow: 따라갈 대상(x, y 보유). 이펙트 전체를 대상이 움직인 만큼 옮겨 그린다.
   // opts.scale: 1보다 크면 보조 프레임에 그려 확대 합성(스킬 레벨 외형)
@@ -44,14 +49,25 @@ export class FxLayer {
     const mod = MODS[name];
     if (!mod) return;
     if (this.list.length >= MAX) this.list.shift();
-    const { follow, scale = 1, ...rest } = opts;
+    const { follow, scale = 1, alpha = 1, speedMul = 1, ...rest } = opts;
     try {
       const fx = createFx(mod, { x: Math.round(x), y: Math.round(y), seed: (Math.random() * 1e6) | 0, ...rest });
-      const big = scale > 1.02 && this.list.filter((e) => e.scale > 1).length < MAX_SCALED;
-      this.list.push({ fx, speed: SPEED[name] || 1, follow, scale: big ? scale : 1, x: Math.round(x), y: Math.round(y), fx0: follow ? follow.x : 0, fy0: follow ? follow.y : 0 });
+      // 크기를 바꾸거나 반투명이면 보조 버퍼로 그려 합성(각성 효과의 축소·투명 처리)
+      const big = (Math.abs(scale - 1) > 0.02 || alpha < 1) && this.list.filter((e) => e.scale !== 1).length < MAX_SCALED;
+      const sz = fx.meta?.size || [128, 128];
+      this.list.push({ fx, bw: sz[0], bh: sz[1], speed: (SPEED[name] || 1) * speedMul, follow, scale: big ? scale : 1, alpha, x: Math.round(x), y: Math.round(y), fx0: follow ? follow.x : 0, fy0: follow ? follow.y : 0 });
     } catch (e) {
       console.warn('fx 실패', name, e);
     }
+  }
+  buf(w, h) {
+    const k = w + 'x' + h;
+    if (!this.bufs[k]) {
+      const c = document.createElement('canvas'); c.width = w; c.height = h;
+      const ctx = c.getContext('2d');
+      this.bufs[k] = { f: createFrame(w, h), c, ctx, img: ctx.createImageData(w, h) };
+    }
+    return this.bufs[k];
   }
   update(dt) {
     if (!this.list.length) {
@@ -72,7 +88,7 @@ export class FxLayer {
     const ox = f.ox, oy = f.oy;
     const drawAll = (layer) => {
       for (const e of this.list) {
-        if (e.scale > 1) continue;
+        if (e.scale !== 1) continue;
         if (e.follow && e.follow.active !== false) {
           f.ox = ox - Math.round(e.follow.x - e.fx0);
           f.oy = oy - Math.round(e.follow.y - e.fy0);
@@ -88,21 +104,25 @@ export class FxLayer {
     ctx.putImageData(this.img, 0, 0);
     // 확대 이펙트: 보조 프레임(이펙트 중심 기준)에 그리고 배율만큼 키워 덧그림
     ctx.imageSmoothingEnabled = false;
-    const sf = this.sf;
     for (const e of this.list) {
-      if (e.scale <= 1) continue;
+      if (e.scale === 1) continue;
+      const B = this.buf(e.bw, e.bh), sf = B.f;
       const dx = e.follow && e.follow.active !== false ? Math.round(e.follow.x - e.fx0) : 0;
       const dy = e.follow && e.follow.active !== false ? Math.round(e.follow.y - e.fy0) : 0;
-      sf.ox = e.x - S / 2; sf.oy = e.y - S / 2;
+      sf.ox = e.x - e.bw / 2; sf.oy = e.y - e.bh / 2;
       clearFrame(sf);
       e.fx.draw(sf, 'back'); e.fx.draw(sf, 'front');
-      composite(sf, this.simg.data, null);
-      this.sctx.putImageData(this.simg, 0, 0);
-      const d = S * e.scale;
-      ctx.drawImage(this.sc, e.x + dx - ox - d / 2, e.y + dy - oy - d / 2, d, d);
+      composite(sf, B.img.data, null);
+      B.ctx.putImageData(B.img, 0, 0);
+      const dw = e.bw * e.scale, dh = e.bh * e.scale;
+      ctx.globalAlpha = e.alpha ?? 1;
+      ctx.drawImage(B.c, e.x + dx - ox - dw / 2, e.y + dy - oy - dh / 2, dw, dh);
+      ctx.globalAlpha = 1;
     }
     this.tex.refresh();
-    this.sprite.setPosition(cam.worldView.x - f.ox, cam.worldView.y - f.oy).setPosition(0, 0);
+    // 카메라 줌(보스 연출): scrollFactor 0 이미지도 화면 중심 기준으로 확대되므로 원점을 보정해 월드 좌표와 맞춘다
+    const z = cam.zoom || 1, cx = cam.width / 2, cy = cam.height / 2;
+    this.sprite.setPosition(cx - cx / z, cy - cy / z);
     this.dirty = true;
   }
 }

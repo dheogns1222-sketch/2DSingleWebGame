@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { QUESTS, COMBOS } from '../src/story/quests.js';
 import { CLUES } from '../src/story/clues.js';
-import { startQuest, questEvent, addClue } from '../src/sim/quests.js';
+import { startQuest, questEvent, addClue, navTarget } from '../src/sim/quests.js';
 import { cluesFor, offersFor, planStory, nextChunk } from '../src/sim/storyFlow.js';
 import { newState, migrate } from '../src/state.js';
 
@@ -24,17 +24,19 @@ test('m1 솥 대화: 단계 완료 대사 → 다음 단계', () => {
   assert.deepEqual(p.beats, [{ say: QUESTS.m1.steps[0].say }]);
 });
 
-test('장로에게 m1 보고: m1 대사 → 완료·보상 → m2 시작 → s1 의뢰 (한 번에)', () => {
+test('장로에게 m1 보고: m1 대사 → 완료·보상 → m2 시작 → 안내 t1(뭉치)·s1 의뢰 (한 번에)', () => {
   const s = newState();
   startQuest(s, 'm1', QUESTS);
   fire(s, { type: 'talk', target: 'cauldron' });
   s.brewed.hp_potion = true; fire(s, { type: 'brew', target: 'hp_potion' });
   const p = fire(s, { type: 'talk', target: 'e' });
-  assert.deepEqual(speakers(p.beats), ['장로 오르반', '장로 오르반']); // m1 마지막 say + s1 offer
+  assert.deepEqual([...speakers(p.beats)].sort(), ['뭉치', '장로 오르반', '장로 오르반'].sort()); // m1 마지막 say + t1 offer(뭉치) + s1 offer
   assert.ok(p.banners.some((b) => b[0] === '퀘스트 완료'));
   assert.ok(p.banners.some((b) => b[1] === QUESTS.m2.title));
   assert.equal(p.rewards[0].quest, 'm1');
-  assert.ok(s.quests.active.s1 && s.quests.active.m2);
+  assert.ok(s.quests.active.s1 && s.quests.active.m2 && s.quests.active.t1);
+  // 안내 서브(t1)가 메인보다 먼저 추적된다 → 화살표가 피오나 가게로
+  assert.deepEqual(navTarget(s, { QUESTS, CLUES: {} }), QUESTS.t1.steps[0].nav);
 });
 
 test('d1 진입: m2 숨은 단계 대사 + s6 트리거 의뢰, 트리거는 1회만', () => {

@@ -161,7 +161,8 @@ export const enemiesMethods = {
         continue;
       }
       if (e.home && Phaser.Math.Distance.Between(e.x, e.y, e.home.x, e.home.y) > 150) { this.physics.moveTo(e, e.home.x, e.home.y, e.def.spd); continue; }
-      if (e.def.mini && d < 160) { this.ui.bossBar(e.def.name, e.hp / e.maxHp); if (!e.warned) { e.warned = true; this.warnPower(e.def); } }
+      if (e.def.mini && d < 160) { this.ui.bossBar(e.def.name, e.hp / e.maxHp); this.env.start(e.type); this.envOwner = e; if (!e.warned) { e.warned = true; this.warnPower(e.def); } }
+      else if (e.def.mini && d > 280 && this.envOwner === e) { this.env.stop(); this.envOwner = null; } // 그 필드 보스에게서 멀어지면 걷힘
       if (d > 260) { e.setVelocity(0, 0); continue; }
       if (e.def.ranged) {
         const want = d < 70 ? -1 : d > 110 ? 1 : 0;
@@ -216,6 +217,7 @@ export const enemiesMethods = {
     if (gold) this.dropItem(e.x + 4, e.y, 'gold', gold);
     if (e.mini) {
       s.flags[e.mini] = true;
+      this.env.stop();
       this.ui.bossBar(null);
       this.fx.spawn('bigBoom', e.x, e.y);
       this.shake(300, 0.01);

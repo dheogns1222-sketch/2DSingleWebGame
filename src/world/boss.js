@@ -126,6 +126,7 @@ export const bossMethods = {
     bossMusic(true);
     sfx('boss_roar');
     this.warnPower(b.def);
+    this.env.start(b.bossId); // 보스 타입별 환경 픽셀 연출
     if (s.flags[key]) { this.ui.toast(`${b.def.name} 등장!`, '#ff6b6b', 'combat'); this.shake(300, 0.01); return; }
     s.flags[key] = true;
     this.cutscene = true;
@@ -321,6 +322,7 @@ export const bossMethods = {
     sfx('boom');
     b.destroy();
     this.boss = null;
+    this.env.stop(); // 보스가 쓰러지면 환경 연출이 서서히 걷힌다
     this.ui.bossBar(null);
     this.openArena();
     bossMusic(false);

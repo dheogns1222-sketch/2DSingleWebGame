@@ -29,6 +29,7 @@ export const maploaderMethods = {
 
 
   clearMap() {
+    this.env?.stop(true); // 맵이 바뀌면 보스 환경 연출 즉시 해제
     if (this.colliders) { this.colliders.forEach((c) => c.destroy()); this.colliders = null; }
     if (this.layer) { this.layer.destroy(); this.map.destroy(); this.layer = null; }
     for (const t of this.traps?.getChildren() || []) t.area && t.area.destroy(); // clear 전에 영역부터 파괴

@@ -5,6 +5,7 @@ import { cpOf } from '../sim/levelDesign.js';
 import { skillLv } from '../sim/skillLevels.js';
 import { buildArt, queueEmbedded } from '../art.js';
 import { FxLayer } from '../fxlayer.js';
+import { EnvLayer } from '../envlayer.js';
 import { UI, setIconSource, setPortraitSource, embedPortrait } from '../ui.js';
 import { setVolume, setBus, unlockAudio, duck, cauldronBubble } from '../audio.js';
 import { installExtras } from '../world/extras.js';
@@ -33,6 +34,7 @@ export class World extends Phaser.Scene {
     this.settings = loadSettings();
     setVolume(this.settings.volume); setBus('music', this.settings.musicVol ?? 0.6); setBus('amb', this.settings.ambVol ?? 0.6);
     this.fx = new FxLayer(this, VIEW_W, VIEW_H);
+    this.env = new EnvLayer(this, VIEW_W, VIEW_H); // 보스 조우 환경 픽셀 연출
     this.ui = new UI(this);
     this.ui.setQuestSource(() => this.questSource());
     this.cool = {};
@@ -201,6 +203,7 @@ export class World extends Phaser.Scene {
   update(time, delta) {
     const dt = Math.min(delta, 50) / 1000;
     this.fx.update(dt);
+    this.env.update(dt);
     if (!this.state || !this.player) return;
     // 오디오: 대화·컷신 중 음악 덕킹 + 솥 근처 끓는 소리
     duck(!!this.cutscene || this.ui.mode === 'dialog' || this.ui.mode === 'cine');

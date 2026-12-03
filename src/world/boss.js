@@ -4,6 +4,7 @@ import { TILE, ITEMS, SKILLS, BOSSES, BOSS_HINTS } from '../data.js';
 import { addItem, maxSlots, goldMul } from '../state.js';
 import { sfx, bossMusic } from '../audio.js';
 import { createPatternRunner } from '../sim/bossPattern.js';
+import { FX_HEART } from '../sim/skillFx.js';
 
 // 패턴 소환 동시 상한 (보스 제외 잡몹)
 const MINION_CAP = 4;
@@ -98,8 +99,14 @@ export const bossMethods = {
     b.sealed = false;
     b.clearTint().setAlpha(1);
     if (b.phTint) b.setTint(b.phTint);
-    this.fx.spawn('darkBoom', b.x, b.y);
+    this.bossFx('darkBoom', b);
     this.ui.toast(`${b.def.name}의 봉인이 풀렸다. 기척이 느껴진다...`, '#ff6b6b', 'combat');
+  },
+
+  /** 보스 중심에 이펙트: pixelfx는 원점이 바닥이고 폭발 중심이 그 위(FX_HEART px)에 있어, 그만큼 내려 보스 몸 중심과 맞춘다 */
+  bossFx(name, b, opts = {}) {
+    const cy = b.y + (0.5 - b.originY) * b.displayHeight; // 스프라이트 시각 중심
+    this.fx.spawn(name, b.x, cy + (FX_HEART[name] || 0), { scale: Math.max(1, b.displayWidth / 64), ...opts });
   },
 
   /** 첫 등장 연출: 레터박스 + 카메라가 보스에게 다가갔다가 돌아온다 */
@@ -119,7 +126,7 @@ export const bossMethods = {
     cam.stopFollow();
     cam.pan(b.x, b.y, 700, 'Sine.easeInOut');
     cam.zoomTo(1.7, 700, 'Sine.easeInOut');
-    this.time.delayedCall(900, () => { this.shake(500, 0.012); this.morph(b, 1.25, 0.8, 220); this.fx.spawn('darkBoom', b.x, b.y + 10); sfx('boom'); });
+    this.time.delayedCall(900, () => { this.shake(500, 0.012); this.morph(b, 1.25, 0.8, 220); this.bossFx('darkBoom', b); sfx('boom'); });
     const endCut = () => {
       if (!this.cutscene) return;
       cam.setZoom(1);
@@ -199,14 +206,14 @@ export const bossMethods = {
         break;
       case 'shockwave':
         b.mv = 'still'; b.setVelocity(0, 0); this.bossTint(b); this.bossAnim(b, 'attack');
-        this.fx.spawn('bigBoom', b.x, b.y + 14);
+        this.bossFx('bigBoom', b);
         this.shake(220, 0.012); sfx('boom');
         for (let i = 0; i < a.n; i++) this.enemyShot(b.x, b.y, (Math.PI * 2 * i) / a.n, 90, a.dmg, 'ebullet');
         break;
       case 'summon':
         this.bossTint(b); this.bossAnim(b, 'attack');
         summon(a.n, i => a.kinds[i % a.kinds.length], b.x, b.y, 30);
-        this.fx.spawn('sporeBurst', b.x, b.y + 16, { palette: ['#4a235a', '#8e44ad', '#d2b4de'] });
+        this.bossFx('sporeBurst', b, { palette: ['#4a235a', '#8e44ad', '#d2b4de'] });
         break;
       case 'puddle':
         this.bossTint(b);
@@ -239,7 +246,7 @@ export const bossMethods = {
       }
       case 'teleport': {
         this.bossTint(b);
-        this.fx.spawn('darkBoom', b.x, b.y);
+        this.bossFx('darkBoom', b);
         const tx = Phaser.Math.Clamp(p.x + Phaser.Math.Between(-90, 90), b.home.x - 150, b.home.x + 150);
         const ty = Phaser.Math.Clamp(p.y + Phaser.Math.Between(-60, 60), b.home.y - 50, b.home.y + 40);
         const gc = this.grid[Math.floor(ty / TILE)]?.[Math.floor(tx / TILE)];
@@ -300,7 +307,7 @@ export const bossMethods = {
   killBoss(b) {
     const s = this.state;
     const id = b.bossId, def = b.def;
-    this.fx.spawn('bigBoom', b.x, b.y + 10);
+    this.bossFx('bigBoom', b);
     this.shake(500, 0.015);
     sfx('boom');
     b.destroy();
@@ -309,7 +316,7 @@ export const bossMethods = {
     this.openArena();
     bossMusic(false);
     // 이 보스가 여는 링크(아래층 계단·마을 북문) 표시 갱신
-    for (const o of this.objects.getChildren()) if (o.kind === 'link' && o.link?.need === id) { o.locked = false; if (o.texture.key === 'portal_lock') o.setTexture('portal'); }
+    for (const o of this.objects.getChildren()) if (o.kind === 'link' && o.link?.need === id) { o.locked = false; if (o.texture.key === 'portal_lock' || o.texture.key === 'gate_lock') { o.setTexture(o.openKey || 'portal'); this.swirlPortal(o, o.texture.key); } }
     for (const e of [...this.enemies.getChildren()]) { this.fx.spawn('poof', e.x, e.y); e.destroy(); }
     this.ebullets.clear(true, true);
     s.flags[id] = true;

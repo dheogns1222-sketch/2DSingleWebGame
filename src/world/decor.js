@@ -202,12 +202,9 @@ export function installDecor(World) {
     }
   };
 
-  /** 포털 소용돌이: 던전 포털은 천천히 회전, 마을 출구 포털은 살짝 일렁임 */
+  /** 포털: 회전·흔들림 없이 제자리 고정. 열린 포털만 밝기가 은은하게 맥동(잠긴 포털은 정지) */
   P.swirlPortal = function (o, key) {
-    if (key === 'portal') this.tweens.add({ targets: o, angle: 360, duration: 7000, repeat: -1 });
-    else if (key === 'portal_town') {
-      o.angle = -2;
-      this.tweens.add({ targets: o, angle: 2, alpha: 0.88, duration: 1400 + Math.random() * 400, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
-    }
+    if (key === 'portal_town' || key === 'portal' || /^gate_d\d$/.test(key))
+      this.tweens.add({ targets: o, alpha: 0.85, duration: 1400 + Math.random() * 400, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
   };
 }

@@ -4,7 +4,7 @@ import { SKILLS, SLOT_LEVELS } from '../data.js';
 import { stats, maxSlots } from '../state.js';
 import { resolveSkill, skillLv } from '../sim/skillLevels.js';
 import { sfx } from '../audio.js';
-import { hitstopGate, fxPalette, fanOffsets } from '../sim/skillFx.js';
+import { hitstopGate, fxPalette, fanOffsets, FX_R } from '../sim/skillFx.js';
 
 export const skillsMethods = {
 
@@ -14,6 +14,23 @@ export const skillsMethods = {
     const id = s.slots[i];
     if (!id) return this.ui.toast('빈 슬롯이다. K에서 스킬을 지정하자', '#aaa');
     this.castSkill(id);
+  },
+
+  /** 누르고 있는 스킬 키 연속 시전(매 프레임). 키보드 자동 반복은 마지막 키만 반복해서 동시 입력이 끊기므로 직접 폴링한다.
+   *  첫 입력은 keydown(onKey)이 처리하고, 0.25초 이상 누른 키만 준비됐을 때 조용히(경고 토스트 없이) 다시 쓴다 */
+  holdCast() {
+    const s = this.state, p = this.player;
+    if (this.M.safe) return;
+    ['A', 'S', 'D', 'F', 'G', 'H'].forEach((K, i) => {
+      const key = this.keys[K];
+      if (!key?.isDown || key.getDuration() < 250 || i >= maxSlots(s)) return;
+      const id = s.slots[i];
+      if (!id || this.cool[id] > 0) return;
+      const sk = resolveSkill(id, skillLv(s, id) || 1);
+      if (!sk || s.mp < sk.mp) return;
+      if (sk.type === 'auto' && !this.nearestEnemy(p.x, p.y, sk.range)) return;
+      this.castSkill(id);
+    });
   },
 
   /** 스킬 시전 — 데이터(SKILLS)의 type·필드 + 레벨 파라미터(resolveSkill)로 동작·외형이 정해진다 */
@@ -112,6 +129,7 @@ export const skillsMethods = {
       const ac = this.skCol(sk);
       for (const [x, y] of pos) {
         const z = this.add.image(x, y + 4, this.textures.exists(tex) ? tex : 'totem').setDepth(4).setScale(sk.vis.scale);
+        z.cx = x; z.cy = y; // 판정 중심(위아래 흔들림과 무관)
         z.kind = 'totem'; z.skill = id; z.sk = sk; z.dmg = dmg; z.life = sk.dur; z.tick = 0; z.atk = st.atk;
         this.traps.add(z);
         this.tweens.add({ targets: z, y: z.y - 2, yoyo: true, repeat: -1, duration: 300 });
@@ -173,7 +191,8 @@ export const skillsMethods = {
   skBlast(sk, x, y, r, dmg, fxName, onHit, impact = true) {
     this.ring(x, y, r, this.skCol(sk));
     if (sk.vis.palette) this.ring(x, y, r * 0.6, this.skCol(sk, 1), 260, 0.1);
-    if (fxName) this.skFx(sk, fxName, x, y + 4);
+    // 픽셀 이펙트를 판정 반경에 맞춰 키운다(이펙트 기본 반경 FX_R 기준) — 그려진 폭발 = 실제 피격 범위
+    if (fxName) this.skFx(sk, fxName, x, y + 4, { scale: Math.max(sk.vis.scale || 1, r / (FX_R[fxName] || r)) });
     this.aoe(x, y, r, dmg, onHit);
     this.breakCracks(x, y, r);
     if (impact) this.skillHit(sk, x, y, null, dmg, 0, true);
@@ -337,12 +356,12 @@ export const skillsMethods = {
           m.destroy();
         }
       } else if (m.kind === 'totem') {
-        if (sk.follow) { m.x = Phaser.Math.Linear(m.x, p.x - 14, 0.1); m.y = Phaser.Math.Linear(m.y, p.y - 10, 0.1); m.area.setPosition(m.x, m.y); }
+        if (sk.follow) { m.x = Phaser.Math.Linear(m.x, p.x - 14, 0.1); m.y = Phaser.Math.Linear(m.y, p.y - 10, 0.1); m.cx = m.x; m.cy = m.y; m.area.setPosition(m.x, m.y); }
         m.tick -= dt;
         if (m.tick <= 0) {
           m.tick = sk.interval || 0.5;
           if (sk.mode === 'turret') {
-            const t = this.nearestEnemy(m.x, m.y, sk.radius);
+            const t = this.nearestEnemy(m.cx, m.cy, sk.radius);
             if (t) {
               const a0 = Math.atan2(t.y - m.y, t.x - m.x);
               fanOffsets(sk.shots || 1, 0.25).forEach((off, i) => {
@@ -353,8 +372,8 @@ export const skillsMethods = {
               this.morph(m, 1.2, 0.8, 80);
             }
           } else {
-            this.skBlast(sk, m.x, m.y - 4, sk.radius, m.dmg, sk.fx || null, (e) => this.applyStatus(e, sk));
-            if (sk.heal && (p.x - m.x) ** 2 + (p.y - m.y) ** 2 < sk.radius ** 2) {
+            this.skBlast(sk, m.cx, m.cy, sk.radius, m.dmg, sk.fx || null, (e) => this.applyStatus(e, sk));
+            if (sk.heal && (p.x - m.cx) ** 2 + (p.y - m.cy) ** 2 < sk.radius ** 2) {
               const st = stats(this.state);
               this.state.hp = Math.min(st.hp, this.state.hp + sk.heal);
             }

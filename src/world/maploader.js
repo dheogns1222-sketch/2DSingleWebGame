@@ -220,12 +220,15 @@ export const maploaderMethods = {
       if (!s.flags['puzzle_' + id]) { const o = add('gate'); o.kind = 'gate'; this.gates.push(o); }
     } else if (link) {
       const locked = link.need && !s.flags[link.need];
-      // 마을↔지역 필드 출구(F/T/L/S)는 VARCO 포탈(32px) — 없으면 기존 화살표 표시로 대체. 던전 입구(1~3)는 소용돌이 포탈
-      const townGate = !'123'.includes(ch);
-      const key = townGate ? (this.textures.exists('portal_town') ? 'portal_town' : 'exit') : locked ? 'portal_lock' : 'portal';
-      const o = add(key, false, key === 'portal_town' ? cy : 1);
-      o.kind = 'link'; o.link = link; o.locked = locked;
-      if (key === 'portal_town') o.setOrigin(0.5, 0.75);
+      // 마을↔지역 필드 출구(F/T/L/S)는 VARCO 포탈(32px). 던전 입구(1~3)는 같은 포탈을 던전 색으로 바꾼 gate_d1~3(잠기면 gate_lock)
+      // 둘 다 바닥 기준(origin 0.5,0.75)·발밑 깊이로 고정 — 없으면 예전 표시로 대체
+      const dun = '123'.includes(ch), open = dun ? 'gate_d' + ch : 'portal_town';
+      const key = dun ? (this.textures.exists(open) ? (locked ? 'gate_lock' : open) : locked ? 'portal_lock' : 'portal')
+        : this.textures.exists('portal_town') ? 'portal_town' : 'exit';
+      const big = key.startsWith('gate_') || key === 'portal_town';
+      const o = add(key, false, big ? cy : 1);
+      o.kind = 'link'; o.link = link; o.locked = locked; o.openKey = dun && this.textures.exists(open) ? open : 'portal';
+      if (big) o.setOrigin(0.5, 0.75);
       this.swirlPortal(o, key);
       if (key === 'exit') this.tweens.add({ targets: o, alpha: 0.4, yoyo: true, repeat: -1, duration: 700 });
     }

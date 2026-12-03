@@ -38,7 +38,7 @@ export class World extends Phaser.Scene {
     window.__dbgSkill = (id, lv) => this.dbgSkill(id, lv);
     this.dashState = newDash(1); // Shift 순간이동 충전/쿨
     // 메이플스토리식: 방향키 이동 · Ctrl 공격 · A/S/D/F 스킬 · Del 물약 · Space 대화/상호작용
-    this.keys = this.input.keyboard.addKeys('UP,DOWN,LEFT,RIGHT,CTRL,Z,SPACE,ESC,ENTER,SHIFT');
+    this.keys = this.input.keyboard.addKeys('UP,DOWN,LEFT,RIGHT,CTRL,Z,SPACE,ESC,ENTER,SHIFT,A,S,D,F,G,H');
     this.input.keyboard.addCapture('SPACE,UP,DOWN,LEFT,RIGHT,CTRL');
     this.input.keyboard.on('keydown', (ev) => this.onKey(ev));
     // Ctrl+S(저장)·Ctrl+D(북마크)·Ctrl+F(찾기) 같은 브라우저 단축키가 게임 조작과 겹치지 않게 막는다
@@ -209,6 +209,7 @@ export class World extends Phaser.Scene {
     if (Phaser.Input.Keyboard.JustDown(this.keys.SHIFT) && !this.cutscene && !this.travelling) this.alchemyDash(st);
     this.movePlayer(dt, st);
     if (this.keys.CTRL.isDown) this.basicAttack(st);
+    this.holdCast();
     this.checkStep();
     this.updateTutorial(dt);
     this.updateEnemies(dt);

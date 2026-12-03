@@ -164,7 +164,8 @@ h4 { margin: 14px 0 6px; font-size: 12px; color: var(--dim); }
 .eq small { display: block; color: var(--dim); font-size: 10px; }
 .eq p { margin: 2px 0 4px; font-size: 11px; color: var(--dim); }
 
-.aslots { display: flex; gap: 6px; margin: 8px 0 12px; }
+/* 장착 슬롯 줄은 스킬 목록을 내려도 창 위에 고정(.body 안쪽 여백 12px만큼 위로) */
+.aslots { display: flex; gap: 6px; margin: 8px 0 12px; position: sticky; top: -12px; z-index: 2; background: #12101e; padding: 8px 0; box-shadow: 0 6px 8px -6px rgba(0, 0, 0, 0.8); }
 .aslot { flex: 1; min-height: 46px; border: 1px dashed var(--line); border-radius: var(--r); padding: 6px; cursor: pointer; }
 .aslot b { display: block; font-size: 10px; color: var(--dim); }
 .aslot.ready { border-color: var(--accent); }

@@ -19,6 +19,7 @@
     "galmuri": "^2.40.3",
     "playwright-core": "^1.65.2",
     "pretendard": "^1.3.9",
+    "qrcode": "^1.5.4",
     "sharp": "^0.34.3"
   }
 }

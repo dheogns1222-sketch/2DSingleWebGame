@@ -208,6 +208,7 @@ export function installExtras(World) {
       const roll = Math.random() + quality * 0.15;
       const fish = lake && roll > 1.0 ? 'fish_gold' : lake && roll > 0.55 ? 'fish_silver' : roll > 0.9 ? 'fish_silver' : 'fish_carp';
       addItem(s, fish);
+      if (fish === 'fish_gold') s.flags.caught_fish_gold = true;
       const fg = this.rollForget(FORGET.fish);
       if (fg) { addItem(s, fg); this.ui.toast(`✦ 낚싯줄에 ${ITEMS[fg].name}이(가) 걸려 올라왔다!`, ITEMS[fg].color, 'loot'); }
       this.giveHint({ fish_carp: 'fish_soup', fish_silver: 'silver_tonic', fish_gold: 'gold_elixir' }[fish], '낚시');

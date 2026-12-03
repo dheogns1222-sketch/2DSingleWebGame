@@ -76,6 +76,7 @@ export class World extends Phaser.Scene {
     this.tut = null;
     this.dashState = newDash(dashInfo(s.equip).max); // 불러오기/새 게임 시 대시 초기화
     this.syncLevelSkills(false);
+    if (s.flags.treeReset) { delete s.flags.treeReset; this.time.delayedCall(1500, () => this.ui.toast('✦ 스킬 트리로 바뀌었다 — 마법 포인트를 모두 돌려받았다 (K에서 다시 투자)', '#f7dc6f')); }
     this.ui.tip(null);
     this.storyQ = [];
     if (fresh) {
@@ -235,6 +236,7 @@ export class World extends Phaser.Scene {
     this.movePlayer(dt, st);
     if (this.keys.CTRL.isDown) this.basicAttack(st);
     this.holdCast();
+    if ((this.treeT = (this.treeT || 0) - dt) <= 0) { this.treeT = 0.5; this.syncLevelSkills(true); }
     this.checkStep();
     this.updateTutorial(dt);
     this.updateEnemies(dt);

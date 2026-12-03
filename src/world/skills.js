@@ -4,7 +4,10 @@ import { SKILLS, SLOT_LEVELS, MANA, mpCost } from '../data.js';
 import { stats, maxSlots } from '../state.js';
 import { resolveSkill, skillLv } from '../sim/skillLevels.js';
 import { sfx } from '../audio.js';
-import { hitstopGate, fxPalette, fanOffsets, FX_R } from '../sim/skillFx.js';
+import { hitstopGate, fxPalette, fanOffsets, FX_R, FX_CAP, AWAKEN_FX, awakenLook } from '../sim/skillFx.js';
+import { BRANCHES, NODE_OF } from '../data/skillTree.js';
+import { autoUnlocks, nodeState } from '../sim/skillTree.js';
+import { pointsAvailable } from '../sim/skillLevels.js';
 
 
 export const skillsMethods = {
@@ -101,6 +104,8 @@ export const skillsMethods = {
         sfx('pick');
       } else if (sk.buff) {
         s.buffs[sk.buff] = sk.dur;
+        if (sk.buffPow) (s.buffPow ||= {})[sk.buff] = sk.buffPow;
+        if (sk.veilBlast) this.skBlast(sk, p.x, p.y, sk.veilBlast, dmg, null);
         if (sk.buff === 'shield') { s.shieldHp = sk.absorb || 60; this.shieldSk = sk; } // 반사·파괴 폭발은 onShield* 훅
         this.ring(p.x, p.y, 22 * sk.vis.scale, this.skCol(sk), 600, 0.2);
         this.skFx(sk, 'heal', p.x, p.y + 8);
@@ -159,7 +164,7 @@ export const skillsMethods = {
       }
       sfx('boom');
     }
-    if (sk.vis.awaken) this.awakenCircle(p.x, p.y, sk);
+    if (sk.vis.awaken) this.awakenFx(id, sk, p.x, p.y);
     s.mp -= mpCost(s, sk);
     this.combatT = this.time.now;
     this.cool[id] = sk.cd;
@@ -169,7 +174,15 @@ export const skillsMethods = {
   // ───── 레벨 외형 보조 ─────
   skCol(sk, i = 0) { return Phaser.Display.Color.HexStringToColor(sk.vis.palette?.[i] || (i ? '#ffffff' : sk.color)).color; },
   /** 스킬 단계 팔레트·배율로 이펙트 생성 */
-  skFx(sk, name, x, y, o = {}) { this.fx.spawn(name, x, y, { palette: fxPalette(sk), scale: sk.vis.scale, ...o }); },
+  /** 스킬 이펙트. 가림 최소화: 같은 스킬 폭발이 0.16초·40px 안에 겹치면 이펙트만 생략(피해·판정 링은 그대로),
+   *  크기 상한 FX_CAP, Lv4+는 반투명(진할수록 보스·탄이 가려지므로) */
+  skFx(sk, name, x, y, o = {}) {
+    const g = (this.fxGate ||= {}), k = sk.id + name, now = this.time.now, last = g[k];
+    if (last && now - last.t < 160 && Math.hypot(last.x - x, last.y - y) < 40) return;
+    g[k] = { t: now, x, y };
+    const scale = Math.min(FX_CAP.scale, o.scale ?? sk.vis.scale);
+    this.fx.spawn(name, x, y, { palette: fxPalette(sk), alpha: sk.slv >= 4 ? FX_CAP.alphaHigh : 1, ...o, scale });
+  },
   /** 사거리 안 적(가까운 순) */
   enemiesNear(x, y, r) {
     return this.enemies.getChildren().filter((e) => e.active && !e.sealed && (e.x - x) ** 2 + (e.y - y) ** 2 < r * r)
@@ -248,7 +261,8 @@ export const skillsMethods = {
       this.tweens.add({ targets: warn, alpha: 0.3, yoyo: true, repeat: 3, duration: 90 });
       this.time.delayedCall(sk.strike * 1000, () => {
         warn.destroy();
-        this.skBlast(sk, x, y, sk.radius, dmg, 'bigBoom');
+        this.skBlast(sk, x, y, sk.radius, dmg, sk.id === 'thunder' ? 'zapHit' : 'bigBoom', sk.status ? (e) => this.applyStatus(e, sk) : null);
+        if (sk.id === 'thunder') this.cameras.main.flash(90, 255, 250, 200);
         this.shake(260, 0.012);
         if (sk.linger) this.zone(x, y, sk.radius, sk, dmg, sk.linger);
       });
@@ -256,6 +270,19 @@ export const skillsMethods = {
   },
 
   /** Lv5 각성: 시전자 발밑에 도는 마법진 + 전용 효과음 */
+  /** 각성(Lv5) 시전 효과: 계열별 픽셀 이펙트를 발밑에 짧게. 단계(tier)가 깊을수록 크고 진하지만 상한(작게·반투명)으로
+   *  보스·주변이 가려지지 않게. 같은 스킬은 1.5초에 한 번만 */
+  awakenFx(id, sk, x, y) {
+    const m = NODE_OF[id], now = this.time.now;
+    if (!m) return this.awakenCircle(x, y, sk);
+    this.awakenT ||= {};
+    if (now - (this.awakenT[id] || 0) < 1500) return;
+    this.awakenT[id] = now;
+    const look = awakenLook(m.node.tier), name = AWAKEN_FX[BRANCHES[m.branch].awaken];
+    this.fx.spawn(name, x, y + 8, { scale: look.scale, alpha: look.alpha, speedMul: look.speed, palette: fxPalette(sk) });
+    sfx('awaken');
+  },
+
   awakenCircle(x, y, sk) {
     const g = this.add.graphics().setDepth(2).setPosition(x, y + 6).setAlpha(0.85);
     const c1 = this.skCol(sk), c2 = this.skCol(sk, 1), R = 30, r = R - 7;
@@ -398,7 +425,7 @@ export const skillsMethods = {
             this.skBlast(sk, m.cx, m.cy, sk.radius, m.dmg, sk.fx || null, (e) => this.applyStatus(e, sk));
             if (sk.heal && (p.x - m.cx) ** 2 + (p.y - m.cy) ** 2 < sk.radius ** 2) {
               const st = stats(this.state);
-              this.state.hp = Math.min(st.hp, this.state.hp + sk.heal);
+              this.state.hp = Math.min(st.hp, this.state.hp + (sk.heal < 1 ? st.hp * sk.heal : sk.heal)); // 1 미만 = 최대 체력 비율
             }
           }
         }
@@ -424,9 +451,22 @@ export const skillsMethods = {
   },
 
   /** 레벨에 맞는 해금 스킬 지급 */
+  /** 스킬 트리 자동 해금: 원소 root·특수 계열 조건(군주·조합·퍼즐·황금 잉어). 레벨업·보스·연성·퍼즐·낚시 뒤 호출 */
   syncLevelSkills(announce) {
     const s = this.state;
-    for (const [id, sk] of Object.entries(SKILLS)) if (sk.src === 'level' && s.lv >= sk.lv && !s.skills.includes(id)) this.grantSkill(id, announce ? '레벨 해금' : null);
+    for (const id of autoUnlocks(s)) {
+      const m = NODE_OF[id];
+      this.grantSkill(id, announce ? (BRANCHES[m.branch].kind === 'special' ? `${BRANCHES[m.branch].name} 계열 해금` : '스킬 트리') : null);
+    }
+  },
+  /** 원소 노드 해금(마법 포인트 1) */
+  unlockNode(id) {
+    const s = this.state, st = nodeState(s, id);
+    if (st.state !== 'open') return this.ui.toast(st.why || '아직 열 수 없다', '#aaa');
+    if (pointsAvailable(s) < st.cost) return this.ui.toast('마법 포인트가 부족하다', '#aaa');
+    (s.treePaid ||= {})[id] = true;
+    this.grantSkill(id, '노드 해금');
+    this.saveNow(true);
   },
   grantSkill(id, why) {
     const s = this.state;

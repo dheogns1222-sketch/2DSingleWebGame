@@ -175,7 +175,7 @@ export const QUESTS = {
     desc: '독버섯이 포자를 뿜어 댄다.',
     offer: ['뭉치', '저 버섯들, 포자 뿜는 거 보여?', '여섯만 꺾어 줘. 숨 좀 쉬게.'],
     doneSay: ['뭉치', '훨씬 낫다. 빛버섯은 챙겼지?'],
-    reward: { exp: 40, items: { glowshroom: 2 }, skill: 'essence' },
+    reward: { exp: 40, items: { glowshroom: 2 } },
     steps: [
       { text: '독버섯 처치', goal: { type: 'kill', target: 'shroom', count: 6 }, nav: { map: 'd1', find: 'puzzle' } },
     ],

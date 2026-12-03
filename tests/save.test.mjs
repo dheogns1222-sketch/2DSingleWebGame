@@ -8,7 +8,7 @@ const n = (id) => RECIPES.find((r) => r.id === id).in.length;
 test('v1 세이브 → v2 마이그레이션', () => {
   const v1 = { recipes: { hp_potion: 2, frost_potion: 1 }, flags: { boss1: true }, inv: { gold_x: 1 } };
   const s = migrate(v1);
-  assert.equal(s.ver, 2);
+  assert.equal(s.ver, 3);
   assert.equal(s.brewed.hp_potion, true);
   assert.equal(s.recipes.hp_potion, n('hp_potion'));
   assert.equal(s.recipes.frost_potion, n('frost_potion')); // v1 1(알고 있음) → 완전 공개

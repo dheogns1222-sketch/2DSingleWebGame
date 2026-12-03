@@ -6,6 +6,7 @@ import { resolveSkill, MAIN_QUESTS } from './skillLevels.js';
 import { newState, stats } from '../state.js';
 import { QUESTS } from '../story/quests.js';
 import { cumulativeExp, REGIONS } from './progression.js';
+import { BRANCHES, TIER_LV } from '../data/skillTree.js';
 import { REGION_LV, OLD_REF_LV, FIELD_BOSS, LORD_OF, LT_OF, GEAR_LV, MAP_REGION, BAND_MIN, HUNT_SHARE, bandOf, mapLv, mapsOf, bossLv, bossKind, regionMobLv, cpOf } from './levelDesign.js';
 
 export const BASIC_MULT = 0.9, BASIC_CD = 0.3;   // combat.js basicAttack
@@ -35,11 +36,14 @@ export function playerAt(lv) {
   const g = [...GEAR].reverse().find((x) => lv >= x[0]);
   if (g) for (const [slot, id] of Object.entries(g[1])) { s.equip[slot] = id; s.equipLv[id] = g[2]; }
   // 스킬 보유: 기본 + 레벨 해금 + (이전 군주를 잡았다고 가정) 마법서
-  for (const [id, sk] of Object.entries(SKILLS)) {
-    if (sk.src === 'level' && lv >= sk.lv && !s.skills.includes(id)) s.skills.push(id);
-    if (sk.src === 'boss' && lv > bossLv(sk.from) && !s.skills.includes(id)) s.skills.push(id);
+  // 스킬 트리: 단계 레벨이 된 원소 노드는 해금했다고 가정(해금 포인트 차감), 그림자 계열은 그 레벨까지 쓰러뜨린 군주 수로
+  const lords = Object.values(LORD_OF).filter((b) => b !== 'boss4' && lv > bossLv(b)).length;
+  for (const B of Object.values(BRANCHES)) for (const n of B.nodes) {
+    if (s.skills.includes(n.id)) continue;
+    if (B.kind === 'element' && lv >= TIER_LV[n.tier - 1]) { s.skills.push(n.id); if (n.path !== 'root') s.treePaid[n.id] = true; }
+    if (B.kind === 'special' && n.cond.lords && lords >= n.cond.lords && lv >= (n.cond.lv || 1)) s.skills.push(n.id);
   }
-  s.quests.done = MAIN_QUESTS.slice(0, Object.values(LORD_OF).filter((b) => lv > bossLv(b)).length + 1);
+  s.quests.done = MAIN_QUESTS.slice(0, lords + 1);
   return s;
 }
 
@@ -59,7 +63,7 @@ export function investSkills(s) {
   const dmgOf = (id, k) => { const sk = resolveSkill(id, k); return sk.mult > 0 && !sk.buff && !sk.heal ? castInfo(sk, atk).dmg / castInfo(sk, atk).cd : 0; };
   const pick = s.skills.filter((id) => id !== 'recall').map((id) => [id, dmgOf(id, 3)]).sort((a, b) => b[1] - a[1]).slice(0, slots).map((x) => x[0]);
   const lv = Object.fromEntries(pick.map((id) => [id, 1]));
-  let pts = (s.lv - 1) + s.quests.done.length;
+  let pts = (s.lv - 1) + s.quests.done.length - Object.keys(s.treePaid || {}).length; // 노드 해금에 쓴 포인트 제외
   while (pts > 0) {
     let best = null, gain = 0;
     for (const id of pick) {

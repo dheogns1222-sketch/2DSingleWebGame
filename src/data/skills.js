@@ -160,12 +160,139 @@ export const SKILLS = {
       { status: 'stun', note: '사슬에 묶인 적 기절' },
       { chain: 10, mult: 3.3, mp: 28, note: '각성: 10명 연쇄 그림자 감옥' },
     ] },
+  // ── 스킬 트리 신규 14종 (src/data/skillTree.js 노드). 단계마다 위력·형태가 올라 투자 체감이 나도록
+  // 화염 B: 서포트
+  heat_veil: { name: '열기 장막', type: 'instant', src: 'tree', icon: 'icon_heat_veil', color: '#ff9a40', pal: ['#ff9a40', '#fff0b0'], desc: '뜨거운 장막을 둘러 공격·방어를 끌어올린다.',
+    levels: [
+      { mp: 22, cd: 24, mult: 0, buff: 'bless', buffPow: 0.2, dur: 8, note: '8초간 공격·방어 +20%' },
+      { dur: 10, note: '지속 8→10초' },
+      { buffPow: 0.28, note: '강화 +20→28%' },
+      { veilBlast: 70, mult: 1.2, note: '두를 때 반경 70 열풍 피해' },
+      { buffPow: 0.4, dur: 12, cd: 20, mp: 26, note: '각성: 12초간 +40%, 재사용 20초' },
+    ] },
+  // 냉기 B: CC
+  ice_prison: { name: '얼음 감옥', type: 'instant', src: 'tree', icon: 'icon_ice_prison', color: '#bfefff', pal: ['#bfefff', '#ffffff'], desc: '주변 적을 얼려 잠시 묶는다.',
+    levels: [
+      { mp: 18, cd: 10, mult: 1.0, radius: 70, status: 'stun', fx: 'frostNova', note: '반경 70 피해 + 기절' },
+      { radius: 84, note: '반경 70→84' },
+      { mult: 1.5, cd: 8.5, note: '위력 1.0→1.5, 재사용 8.5초' },
+      { slow: 3, linger: 3, note: '풀린 뒤 3초 둔화 + 서리 장판' },
+      { radius: 110, mult: 2.2, waves: 2, mp: 22, note: '각성: 반경 110 이중 빙결' },
+    ] },
+  // 냉기 A: 딜
+  ice_lance: { name: '빙창', type: 'auto', src: 'tree', icon: 'icon_ice_lance', color: '#7fd6ff', pal: ['#7fd6ff', '#e8f8ff'], desc: '거대한 얼음 창이 일직선을 꿰뚫는다.',
+    levels: [
+      { mp: 20, cd: 3.5, mult: 5.0, range: 260, shots: 1, speed: 340, radius: 0, pierce: true, slow: 2, note: '관통 빙창, 위력 5.0' },
+      { shots: 2, note: '빙창 2개' },
+      { mult: 6.2, note: '위력 5.0→6.2' },
+      { shards: 4, note: '적중 시 얼음 파편 4개' },
+      { shots: 3, mult: 7.4, mp: 24, note: '각성: 빙창 3개·위력 7.4' },
+    ] },
+  // 냉기 B(5단계): 서포트
+  frost_armor: { name: '서리 갑옷', type: 'instant', src: 'tree', icon: 'icon_frost_armor', color: '#a8e6ff', pal: ['#a8e6ff', '#ffffff'], desc: '얼음 갑옷이 피해를 흡수하고 때린 적을 얼린다.',
+    levels: [
+      { mp: 26, cd: 22, mult: 0, buff: 'shield', dur: 10, absorb: 120, note: '10초간 피해 120 흡수' },
+      { reflect: 0.25, note: '흡수 피해 25% 되돌림' },
+      { absorb: 180, note: '흡수 120→180' },
+      { radius: 90, mult: 1.8, note: '갑옷이 깨질 때 반경 90 빙결 폭발' },
+      { absorb: 260, dur: 14, mp: 30, note: '각성: 흡수 260·14초' },
+    ] },
+  // 전격 A: 딜
+  spark: { name: '전격 탄', type: 'auto', src: 'tree', icon: 'icon_spark', color: '#ffe066', pal: ['#ffe066', '#ffffff'], desc: '튀는 전격 구슬이 여러 적을 감전시킨다.',
+    levels: [
+      { mp: 9, cd: 0.9, mult: 2.2, range: 220, shots: 2, speed: 260, radius: 18, note: '전격 구슬 2발, 반경 18' },
+      { shots: 3, note: '구슬 3발' },
+      { mult: 2.8, note: '위력 2.2→2.8' },
+      { shards: 3, note: '적중 시 전격 파편 3개' },
+      { shots: 4, mult: 3.4, radius: 28, mp: 11, note: '각성: 4발·반경 28 방전' },
+    ] },
+  // 전격 B: CC
+  chain_stun: { name: '연쇄 뇌정', type: 'mine', src: 'tree', icon: 'icon_chain_stun', color: '#f7dc6f', pal: ['#f7dc6f', '#bfe4ff'], desc: '밟히면 번개가 연쇄로 튀며 기절시킨다.',
+    levels: [
+      { mp: 16, cd: 3, mult: 3.2, radius: 60, trigger: 16, max: 2, status: 'stun', chain: 3, note: '최대 2개, 3연쇄 기절' },
+      { chain: 5, note: '연쇄 3→5' },
+      { mult: 4.0, note: '위력 3.2→4.0' },
+      { max: 3, radius: 72, note: '최대 3개·반경 72' },
+      { chain: 8, mult: 4.8, mp: 19, note: '각성: 8연쇄 뇌정' },
+    ] },
+  // 전격 A(5단계): 딜
+  thunder: { name: '낙뢰', type: 'auto', src: 'tree', icon: 'icon_thunder', color: '#fff3a0', pal: ['#fff3a0', '#9ad0ff'], desc: '하늘에서 벼락이 내리꽂힌다.',
+    levels: [
+      { mp: 34, cd: 8, mult: 7.5, range: 260, strike: 0.45, radius: 56, status: 'stun', note: '0.45초 뒤 반경 56 벼락 + 기절' },
+      { shots: 2, note: '벼락 2줄기' },
+      { mult: 9.0, note: '위력 7.5→9.0' },
+      { linger: 2, note: '낙뢰 지점에 2초 전기 장판' },
+      { shots: 3, mult: 10.5, radius: 72, mp: 40, note: '각성: 벼락 3줄기·반경 72' },
+    ] },
+  // 대지 B: CC
+  thorn_snare: { name: '가시 덩굴', type: 'mine', src: 'tree', icon: 'icon_thorn_snare', color: '#7bd389', pal: ['#7bd389', '#d6ffb0'], desc: '밟은 적을 가시로 휘감아 묶는다.',
+    levels: [
+      { mp: 10, cd: 2, mult: 2.0, radius: 56, trigger: 16, max: 3, slow: 3, note: '최대 3개, 반경 56 속박(둔화 3초)' },
+      { max: 4, note: '최대 4개' },
+      { mult: 2.6, slow: 4, note: '위력 2.0→2.6, 속박 4초' },
+      { linger: 3, note: '3초 가시 장판' },
+      { radius: 76, mult: 3.2, status: 'stun', mp: 13, note: '각성: 반경 76·기절 속박' },
+    ] },
+  // 대지 A: 회복
+  life_grove: { name: '생명의 숲', type: 'install', src: 'tree', icon: 'icon_life_grove', color: '#58d68d', pal: ['#58d68d', '#eafaf1'], desc: '치유의 나무를 심어 주변을 회복시킨다.',
+    levels: [
+      { mp: 26, cd: 16, mult: 0.4, range: 0, radius: 70, dur: 6, mode: 'pulse', interval: 1, heal: 0.04, note: '6초간 1초마다 체력 4% 회복' },
+      { dur: 8, note: '지속 6→8초' },
+      { heal: 0.055, note: '회복 4→5.5%' },
+      { radius: 90, mult: 0.8, note: '반경 90·주변 적 피해' },
+      { heal: 0.075, dur: 10, mp: 30, note: '각성: 10초간 7.5%씩 회복' },
+    ] },
+  // 대지 B(4단계): 딜
+  poison_bloom: { name: '독꽃 군락', type: 'install', src: 'tree', icon: 'icon_poison_bloom', color: '#c39bd3', pal: ['#c39bd3', '#58d68d'], desc: '독꽃이 피어 주변 적을 계속 중독시킨다.',
+    levels: [
+      { mp: 22, cd: 7, mult: 1.6, range: 200, radius: 50, dur: 5, mode: 'pulse', interval: 0.5, status: 'poison', fx: 'sporeBurst', note: '5초간 독 분출' },
+      { shots: 2, note: '꽃 2송이' },
+      { mult: 2.1, dur: 6, note: '위력 1.6→2.1, 6초' },
+      { shards: 3, note: '분출마다 독 파편 3개' },
+      { radius: 66, mult: 2.7, dur: 7, mp: 26, note: '각성: 반경 66·7초 역병 정원' },
+    ] },
+  // 대지 A(5단계): 회복·서포트
+  earth_ward: { name: '대지의 가호', type: 'instant', src: 'tree', icon: 'icon_earth_ward', color: '#a0785a', pal: ['#a0785a', '#7bd389'], desc: '대지가 상처를 메우고 단단한 껍질을 씌운다.',
+    levels: [
+      { mp: 34, cd: 30, mult: 0, heal: 0.35, regen: 5, absorb: 80, note: '체력 35% 회복 + 5초 재생 + 방패 80' },
+      { absorb: 120, note: '방패 80→120' },
+      { heal: 0.45, cd: 26, note: '회복 35→45%, 재사용 26초' },
+      { regen: 8, note: '재생 5→8초' },
+      { heal: 0.6, absorb: 200, mp: 40, note: '각성: 60% 회복 + 방패 200' },
+    ] },
+  // 그림자: 흡혈 딜
+  soul_drain: { name: '영혼 흡수', type: 'auto', src: 'tree', icon: 'icon_soul_drain', color: '#9b59b6', pal: ['#9b59b6', '#f5b7f9'], desc: '적의 생명을 빨아 내 체력으로 바꾼다.',
+    levels: [
+      { mp: 18, cd: 2, mult: 3.0, range: 200, shots: 1, speed: 220, radius: 0, drain: 0.15, note: '피해의 15%를 체력으로' },
+      { shots: 2, note: '2발' },
+      { mult: 3.8, drain: 0.2, note: '위력 3.0→3.8, 흡수 20%' },
+      { pierce: true, note: '적을 꿰뚫음' },
+      { shots: 3, mult: 4.6, drain: 0.28, mp: 22, note: '각성: 3발·흡수 28%' },
+    ] },
+  // 연금: 광역 딜 + 골드
+  alch_bomb: { name: '연금 폭탄', type: 'mine', src: 'tree', icon: 'icon_alch_bomb', color: '#f1c40f', pal: ['#f1c40f', '#ff8c42'], desc: '연금 폭약. 터지면 적이 금화를 흘린다.',
+    levels: [
+      { mp: 20, cd: 4, mult: 4.0, radius: 70, trigger: 18, max: 2, status: 'gold', note: '최대 2개, 반경 70 폭발 + 금화' },
+      { max: 3, note: '최대 3개' },
+      { mult: 5.0, note: '위력 4.0→5.0' },
+      { linger: 3, note: '3초 불붙은 잔해' },
+      { radius: 96, mult: 6.0, mp: 24, note: '각성: 반경 96 대연성 폭발' },
+    ] },
+  // 시간: 회복
+  rewind: { name: '되감기', type: 'instant', src: 'tree', icon: 'icon_rewind', color: '#d2b4de', pal: ['#d2b4de', '#ffffff'], desc: '몇 초 전의 몸으로 되돌아간다.',
+    levels: [
+      { mp: 30, cd: 40, mult: 0, heal: 0.4, regen: 3, note: '체력 40% + 3초 재생' },
+      { cd: 34, note: '재사용 40→34초' },
+      { heal: 0.5, note: '회복 40→50%' },
+      { absorb: 100, note: '되돌린 뒤 방패 100' },
+      { heal: 0.7, regen: 6, cd: 28, mp: 34, note: '각성: 70% 회복·6초 재생' },
+    ] },
   // ── 전용 키 (레벨 없음)
   recall: { name: '마을 귀환', type: 'instant', src: 'system', icon: 'icon_recall', color: '#5dade2', desc: 'B키. 1.2초 집중 후 에버브루 마을로 귀환. 보스전·이동 중에는 취소.',
     levels: [{ mp: 0, cd: 20, mult: 0, channel: 1.2, note: '1.2초 집중 후 귀환' }] },
 };
 
-export const START_SKILLS = ['ember', 'frost', 'wind_blade', 'brazier'];
+export const START_SKILLS = ['ember', 'frost', 'wind_blade', 'heal_mist']; // 원소 4계열 root (스킬 트리)
 // 필드 보스 보상 → 장비(아이템 정의는 Task 3)
 export const MINI_REWARD = { alpha_wolf: 'boots_wind', king_slime: 'boots_flame', knight: 'boots_shadow', mimic: 'charm_gold' };
 // 구 스킬 id → 새 id(null = 제거, 해금이 무료였으므로 잃는 포인트 없음). 마이그레이션 전용

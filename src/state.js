@@ -15,7 +15,7 @@ export function newState() {
     equip: { staff: null, robe: null, charm: null, boots: null },
     equipLv: {},               // 대장간 강화 단계 {아이템id: 0..5} (src/sim/upgrade.js)
     skills: [...START_SKILLS],
-    slots: ['ember', 'frost', 'brazier', null, null, null],
+    slots: ['ember', 'frost', 'wind_blade', null, null, null],
     skillLv: {},               // 보유 스킬 투자 레벨(없으면 Lv1). 마법 포인트는 파생값(src/sim/skillLevels.js)
     quick: 'hp_potion',
     recipes: { hp_potion: 2 }, // 공개된 재료 수(0=???, n=해금). 체력 물약은 시작부터 해금(재료 2개)
@@ -25,13 +25,14 @@ export function newState() {
     talk: 0,
     buffs: {},
     playTime: 0,
-    ver: 2,
+    ver: 3,
     kills: 0,
     quests: { active: {}, done: [], rebuilt: false }, // id → { step, n } (복원은 rebuildQuests)
     clues: [],
     story: { stage: 0, memories: [], ending: null },
     brewed: {},                       // 실제 제작해 본 레시피
     seenHints: {},
+    treePaid: {},              // 스킬 트리: 포인트로 해금한 원소 노드 {id: true} (src/sim/skillTree.js)
   };
 }
 
@@ -49,7 +50,7 @@ export function stats(s) {
     for (const [k, v] of Object.entries(ITEMS[id].stats || {})) out[k] += upStat(s, id, v);
   }
   if (s.buffs.rage > 0) out.atk = Math.round(out.atk * 1.5);
-  if (s.buffs.bless > 0) { out.atk = Math.round(out.atk * 1.3); out.def = Math.round(out.def * 1.3); }
+  if (s.buffs.bless > 0) { const k = 1 + (s.buffPow?.bless ?? 0.3); out.atk = Math.round(out.atk * k); out.def = Math.round(out.def * k); } // 열기 장막 등: 세기 = 스킬 레벨
   if (s.buffs.sprint > 0) out.spd = Math.round(out.spd * 1.6);
   return out;
 }
@@ -160,7 +161,15 @@ export function migrate(raw) {
   // Phase 4: 스킬 체계 개편(구 id 변환·제거, 슬롯 재배치)
   for (const n of [1, 2, 3]) if (s.flags?.['boss' + n]) s.flags['lt' + n] = true; // Phase 5: 던전 2층화 이전 세이브
   migrateSkills(s);
-  s.ver = 2;
+  // v3 스킬 트리: 기존 투자·레벨 해금 스킬을 모두 돌려주고 root부터 다시 고른다(조건 스킬은 게임이 자동 해금)
+  if (!(isObj(raw) && raw.ver >= 3)) {
+    s.skillLv = {}; s.treePaid = {};
+    s.skills = s.skills.filter((id) => ['ember', 'frost', 'wind_blade', 'heal_mist'].includes(id));
+    for (const id of ['ember', 'frost', 'wind_blade', 'heal_mist']) if (!s.skills.includes(id)) s.skills.push(id);
+    s.slots = s.slots.map((id) => (s.skills.includes(id) ? id : null));
+    if (isObj(raw) && raw.ver) s.flags.treeReset = true; // 불러온 뒤 안내 토스트
+  }
+  s.ver = 3;
   return s;
 }
 export function load(slot = currentSlot()) {

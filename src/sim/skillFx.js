@@ -30,6 +30,17 @@ export const FX_R = { smallBoom: 18, bigBoom: 30, sporeBurst: 28, frostNova: 40,
 /** pixelfx 이펙트 원점(바닥)에서 폭발 중심까지 높이(px, 아래로 +). 대상 중심에 맞추려면 y + FX_HEART */
 export const FX_HEART = { darkBoom: 54, bigBoom: 9, smallBoom: 6, sporeBurst: 14 };
 
+/** 스킬 이펙트 가림 상한: 폭발 그림 최대 배율, Lv4+ 투명도 */
+export const FX_CAP = { scale: 1.8, alphaHigh: 0.68 };
+
+/** 각성 이펙트: 계열 → pixelfx 이름 */
+export const AWAKEN_FX = { spiritFlame: 'spiritFlame', snowflake: 'snowflake', zap: 'zapHit', bloom: 'bloom', hex: 'hex', rune: 'rune', halo: 'halo' };
+/** 노드 단계(1~5) → 각성 이펙트 크기·진하기·재생 속도. 가림 최소화: 크기 ≤ 0.85, 진하기 ≤ 0.62, 1초 안팎으로 끝 */
+export function awakenLook(tier) {
+  const t = Math.max(1, Math.min(5, tier));
+  return { scale: +(0.45 + 0.1 * t).toFixed(2), alpha: +(0.42 + 0.05 * t).toFixed(2), speed: 1.4 };
+}
+
 /** 투사체 n발의 부채꼴 각도 오프셋(라디안). 1발이면 [0] */
 export function fanOffsets(n, step = 0.35) {
   return Array.from({ length: n }, (_, k) => (k - (n - 1) / 2) * step);

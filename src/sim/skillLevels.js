@@ -40,7 +40,8 @@ export function pointsEarned(s) {
     + MAIN_QUESTS.concat(BONUS_QUESTS).filter((q) => done.includes(q)).length
     + BONUS_FLAGS.filter((f) => s.flags?.[f]).length;
 }
-export const pointsSpent = (s) => (s.skills || []).reduce((n, id) => n + Math.max(0, skillLv(s, id) - 1), 0);
+// 쓴 포인트 = 투자(Lv-1) 합 + 트리 노드 해금(treePaid) 수
+export const pointsSpent = (s) => (s.skills || []).reduce((n, id) => n + Math.max(0, skillLv(s, id) - 1), 0) + Object.keys(s.treePaid || {}).length;
 export const pointsAvailable = (s) => pointsEarned(s) - pointsSpent(s);
 
 export const canInvest = (s, id) => skillLv(s, id) >= 1 && skillLv(s, id) < maxOf(id) && pointsAvailable(s) > 0;
@@ -56,6 +57,13 @@ export function invest(s, id) {
 /** 전체 환급: 모든 스킬 Lv1로 (포인트는 파생값이라 자동 복구) */
 export function refundAll(s) {
   s.skillLv = {};
+  // 포인트로 해금한 노드도 되돌린다(다시 해금 가능)
+  const paid = Object.keys(s.treePaid || {});
+  if (paid.length) {
+    s.skills = (s.skills || []).filter((id) => !paid.includes(id));
+    if (Array.isArray(s.slots)) s.slots = s.slots.map((id) => (paid.includes(id) ? null : id));
+  }
+  s.treePaid = {};
 }
 
 /** 구 세이브 스킬 정리: 이름 변경·제거·슬롯 재배치. 멱등, 어떤 입력에도 던지지 않음 */

@@ -9,6 +9,9 @@ import { isKnown, hintText } from './sim/recipeHints.js';
 import { sfx } from './audio.js';
 import { cost as upCost, canUpgrade, upLv, upStat, upName, MAX_UP } from './sim/upgrade.js';
 import { createToastQueue } from './ui/popupRules.js';
+import { BRANCHES, ROLES, TIER_LV } from './data/skillTree.js';
+import { nodeState } from './sim/skillTree.js';
+import { powerOf, gainPct } from './sim/skillPower.js';
 import { typedCount, normLine } from './ui/typewriter.js';
 
 const $ = (sel) => document.querySelector(sel);
@@ -424,7 +427,7 @@ export class UI {
     }
     // 다시 그려도 보던 위치 유지: 같은 화면(모드·탭·하위 탭)이면 슬라이드 페이지·세로 스크롤을 복원
     // (스킬 2페이지에서 투자 → 1페이지로 돌아가던 문제)
-    const view = [this.mode, this.tab, this.cTab, this.qTab, this.shopTab].join('|');
+    const view = [this.mode, this.tab, this.cTab, this.qTab, this.shopTab, this.sTab].join('|');
     const keep = view === this.lastView ? { tracks: [...document.querySelectorAll('#win .track')].map((t) => t.scrollLeft), top: document.querySelector('#win .body')?.scrollTop || 0 } : null;
     this.lastView = view;
     $('#win').innerHTML = `<div class="panel"><header>${head}<button class="x" data-close>✕</button></header><div class="body">${body}</div><footer>골드 <b>${s.gold} G</b></footer></div>`;
@@ -488,37 +491,49 @@ export class UI {
           <b class="k">${KEYS[i]}</b>${locked ? `<small>Lv${SLOT_LEVELS[i]} 해금</small>` : id ? `${skillIcon(id, 'sm')}<span>${esc(SKILLS[id]?.name || '')}</span>` : '<small>비어 있음</small>'}</div>`;
       })
       .join('');
-    const legend = Object.entries(SKILL_TYPES).map(([k, t]) => `<span>${typeBadge(k)} ${esc(t.desc)}</span>`).join('');
-    const all = Object.entries(SKILLS)
-      .map(([id, base]) => {
-        const sk = resolveSkill(id, skillLv(s, id) || 1);
-        const has = s.skills.includes(id);
-        if (id === 'recall') return '';
-        if (!has) {
-          const how = sk.src === 'level' ? `Lv.${sk.lv} 달성 시 해금` : sk.src === 'boss' ? `${BOSSES[sk.from].name} 정화 시 획득` : sk.src === 'quest' ? '서브 퀘스트 「포자 걷어 내기」 보상' : '기본 마법';
-          return `<div class="scard locked"><div class="sicon">${skillIcon(id)}</div><div class="sbody"><div class="shead"><b>${esc(sk.name)}</b>${typeBadge(sk.type)}<em class="ssrc">${SKILL_SOURCES[sk.src]}</em></div><p>🔒 ${how}</p></div></div>`;
-        }
-        const stat = [
-          ['마력', sk.mp], ['재사용', sk.cd + '초'], ['위력', '×' + sk.mult],
-          sk.range ? ['사거리', sk.range] : null, sk.radius ? ['범위', '반경 ' + sk.radius] : null, sk.dur ? ['지속', sk.dur + '초'] : null, sk.max ? ['최대 매설', sk.max] : null,
-        ].filter(Boolean).map(([k, v]) => `<span><small>${k}</small>${v}</span>`).join('');
-        const L = sk.slv, M = sk.maxLv;
-        const pips = '●'.repeat(L) + '○'.repeat(M - L);
-        let nextHtml = '';
-        if (L < M) {
-          const nx = resolveSkill(id, L + 1);
-          const diff = [['mp', '마력'], ['cd', '재사용'], ['mult', '위력'], ['radius', '범위'], ['dur', '지속'], ['max', '매설'], ['range', '사거리']]
-            .filter(([k]) => nx[k] !== sk[k]).map(([k, n]) => `${n} ${sk[k] ?? 0}→${nx[k] ?? 0}`).join(' · ');
-          nextHtml = `<p class="snext"><small>다음 Lv.${L + 1}</small> ${esc(nx.note || '')}${diff ? ` <span>${esc(diff)}</span>` : ''}</p>`;
-        }
-        const inv = `<button class="mini invest" data-invest="${id}" ${canInvest(s, id) ? '' : 'disabled'}>${L >= M ? '최대' : '투자 (1P)'}</button>`;
-        return `<div class="scard ${this.pickSkill === id ? 'picked' : ''} ${L >= M ? 'gold' : ''}" draggable="true" data-skill="${id}">
-          <div class="sicon">${skillIcon(id)}</div>
-          <div class="sbody"><div class="shead"><b>${esc(sk.name)}</b><span class="pips">${pips}</span>${typeBadge(sk.type)}<em class="ssrc">${SKILL_SOURCES[sk.src]}</em></div><p>${esc(sk.desc)}${sk.note ? ` <em>${esc(sk.note)}</em>` : ''}</p><div class="sstat">${stat}</div>${nextHtml}${inv}</div></div>`;
-      })
-      .filter(Boolean);
-    const owned = s.skills.filter((x) => x !== 'recall').length, total = Object.keys(SKILLS).length - 1;
-    return `<p class="dim">보유 마법 ${owned} / ${total} (+ 마을 귀환 B) · 카드를 클릭(또는 끌어서)한 뒤 위 슬롯을 클릭해 지정하세요.</p><p class="mpoints">남은 마법 포인트 <b>${pointsAvailable(s)}</b></p><div class="aslots">${slots}</div><div class="legend">${legend}</div>${this.slider(all, 2)}`;
+    const roleLeg = Object.entries(ROLES).map(([k, r]) => `<span class="role" style="--c:${r.color}">${r.name}</span>`).join('');
+    const t = this.sTab || 'fire', B = BRANCHES[t];
+    const nav = Object.entries(BRANCHES).map(([k, b]) => {
+      const own = b.nodes.filter((n) => s.skills.includes(n.id)).length;
+      return `<button class="${k === t ? 'on' : ''} ${b.kind}" data-stab="${k}" style="--c:${b.color}">${b.name}<small>${own}/${b.nodes.length}</small></button>`;
+    }).join('');
+    const node = (n) => this.skillNode(n, B);
+    let body;
+    if (B.kind === 'element') {
+      // 5단계 × [A | root | B] 격자. 같은 갈래는 세로 연결선
+      const rows = [1, 2, 3, 4, 5].map((tier) => {
+        const at = (path) => B.nodes.find((n) => n.tier === tier && n.path === path);
+        const cell = (path) => (at(path) ? node(at(path)) : '<div class="tnode empty"></div>');
+        return `<div class="trow"><div class="tlv">${tier}단계<small>Lv.${TIER_LV[tier - 1]}</small></div>${cell('A')}${cell('root')}${cell('B')}</div>`;
+      }).join('');
+      body = `<div class="tpaths"><span></span><b>A · ${esc(B.paths.A)}</b><b>기초</b><b>B · ${esc(B.paths.B)}</b></div><div class="ttree">${rows}</div>`;
+    } else {
+      body = `<p class="dim">✦ ${esc(B.hint)} — 조건을 채우면 자동으로 열린다(포인트 불필요)</p><div class="tspecial">${B.nodes.map(node).join('')}</div>`;
+    }
+    return `<p class="mpoints">남은 마법 포인트 <b>${pointsAvailable(s)}</b> <small class="dim">· 노드 해금 1P · 투자 1P(최대 Lv5 = 각성) · 카드를 누르고 위 슬롯을 눌러 지정</small></p><div class="aslots">${slots}</div>
+      <nav class="ctabs stabs">${nav}</nav><div class="legend">${roleLeg}</div>${body}`;
+  }
+
+  /** 트리 노드 카드: 보유(투자·위력 지수·다음 단계 상승률) / 해금 가능 / 잠김(사유) */
+  skillNode(n, B) {
+    const s = this.state, id = n.id, st = nodeState(s, id), base = SKILLS[id];
+    const role = ROLES[n.role];
+    const head = (sk) => `<div class="shead"><b>${esc(sk.name)}</b><span class="role" style="--c:${role.color}">${role.name}</span>${typeBadge(sk.type)}</div>`;
+    if (st.state !== 'owned') {
+      const open = st.state === 'open';
+      return `<div class="tnode ${open ? 'open' : 'locked'}" style="--bc:${B.color}" title="${esc(base.desc)}"><div class="sicon">${skillIcon(id)}</div><div class="sbody">${head(base)}
+        ${open ? `<button class="mini unlock" data-unlock="${id}" ${pointsAvailable(s) >= 1 ? '' : 'disabled'}>해금 (1P)</button>` : `<p class="why">🔒 ${esc(st.why.replace(/^선행: (\w+)/, (m, p) => '선행: ' + (SKILLS[p]?.name || p)))}</p>`}</div></div>`;
+    }
+    const sk = resolveSkill(id, skillLv(s, id) || 1), L = sk.slv, M = sk.maxLv;
+    const pw = powerOf(id, L), nextG = L < M ? gainPct(id, L) : null;
+    const pips = [...Array(M)].map((_, i) => `<i class="${i < L ? 'on' : ''} ${i === 4 ? 'aw' : ''}"></i>`).join('');
+    const stat = [['마력', sk.mp], ['재사용', sk.cd + '초'], sk.mult ? ['위력', '×' + sk.mult] : null, sk.radius ? ['범위', sk.radius] : null, sk.dur ? ['지속', sk.dur + '초'] : null]
+      .filter(Boolean).map(([k, v]) => `<span><small>${k}</small>${v}</span>`).join('');
+    const next = L < M ? `<p class="snext"><small>다음 Lv.${L + 1}${L + 1 === M ? ' 각성' : ''}</small> ${esc(resolveSkill(id, L + 1).note || '')} <b class="gain">위력 +${nextG}%</b></p>` : '<p class="snext awake"><small>각성 완료</small> 계열 각성 효과가 시전 때 함께 나타난다</p>';
+    return `<div class="tnode owned ${L >= M ? 'gold' : ''} ${this.pickSkill === id ? 'picked' : ''}" style="--bc:${B.color}" draggable="true" data-skill="${id}" title="${esc(sk.desc)}">
+      <div class="sicon">${skillIcon(id)}</div><div class="sbody">${head(sk)}<div class="pips2">${pips}<em>위력 지수 ${pw.total.toFixed(1)}</em></div>
+      ${this.pickSkill === id ? `<p>${esc(sk.note || sk.desc)}</p><div class="sstat">${stat}</div>` : ''}${next}
+      ${sk.type === 'passive' ? '<small class="dim">패시브 — 슬롯 없이 항상 켜짐</small> ' : ''}<button class="mini invest" data-invest="${id}" ${canInvest(s, id) ? '' : 'disabled'}>${L >= M ? '최대' : '투자 (1P)'}</button></div></div>`;
   }
 
   /** 도감 라이브러리: 하위 탭(조합·재료·몬스터·보스·단서)마다 카드 슬라이드 뷰어 */
@@ -793,6 +808,8 @@ export class UI {
     if (d.slide) return this.slide(+d.slide, t);
     if (d.qtab) this.qTab = d.qtab;
     else if (d.ctab) this.cTab = d.ctab;
+    else if (d.stab) { this.sTab = d.stab; this.pickSkill = null; }
+    else if (d.unlock) this.g.unlockNode(d.unlock);
     else if (d.tab) { this.tab = d.tab; this.pickSkill = null; }
     else if (d.shoptab) this.shopTab = d.shoptab;
     else if (d.use) this.g.useItem(d.use);

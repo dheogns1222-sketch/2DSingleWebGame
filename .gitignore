@@ -2,3 +2,10 @@ node_modules/
 .claude/settings.local.json
 assets/varco_raw/cine/
 .superpowers/
+
+# 로컬 산출물·Codex 복사본
+AGENTS.md
+.agents/
+docs/presentation/v2/build/script.html
+docs/presentation/v2/qa/sheet.png
+tools/video/_raw/

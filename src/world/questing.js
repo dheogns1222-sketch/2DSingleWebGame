@@ -11,7 +11,7 @@ import { giveHint as revealHint } from '../sim/recipeHints.js';
 import { cluesFor, offersFor, planStory, nextChunk, memoryNo, pendingEnding, needsFinale, endingScene, onceKey } from '../sim/storyFlow.js';
 import { QUESTS, COMBOS } from '../story/quests.js';
 import { CLUES } from '../story/clues.js';
-import { SCENES, ENDING_CHOICE } from '../story/scenes.js';
+import { SCENES, ENDING_CHOICE, sceneFor } from '../story/scenes.js';
 
 export const STORY = { QUESTS, COMBOS, CLUES };
 const IDLE_HINT = 30;   // 초: 진행·맵 이동 없이 이만큼 지나면 뭉치 귀띔
@@ -107,7 +107,7 @@ export const questingMethods = {
   },
   playScene(id, onDone) {
     if (!SCENES[id]) return onDone && onDone();
-    this.ui.cinematic(this.sceneShots(SCENES[id]), onDone);
+    this.ui.cinematic(this.sceneShots(sceneFor(id, SCENES[id], this.state && this.state.flags)), onDone);
   },
   /** 엔딩 분기: 선택 → story.ending 저장 → 엔딩 컷 → 엔딩 화면 → 마을(stage 3)에서 계속 */
   startEnding() {

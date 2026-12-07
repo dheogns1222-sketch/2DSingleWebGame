@@ -98,6 +98,22 @@ export const ENDING_PURIFY = [
     sprites: [{ key: 'pl_down0', x: 44, y: 62, s: 5 }, { key: 'cauldron', x: 58, y: 62, s: 6, anim: 'float' }] },
 ];
 
+// 마을 복구 투자 분기: 성당 종을 이미 고쳤으면(flags.invest_3) 엔딩의 종 줄을 바꾼다. [컷 번호, 줄 번호, 대체 줄]
+export const SCENE_VARIANTS = {
+  invest_3: { ENDING_RESEAL: [1, 1, __RESEAL_BELL__], ENDING_PURIFY: [2, 0, __PURIFY_BELL__] },
+};
+/** 플래그에 맞춘 컷 목록(원본은 그대로 두고 복사본을 돌려준다) */
+export function sceneFor(id, shots, flags = {}) {
+  let out = shots;
+  for (const [flag, map] of Object.entries(SCENE_VARIANTS)) {
+    const v = flags[flag] && map[id];
+    if (!v) continue;
+    const [si, li, line] = v;
+    out = out.map((sh, i) => (i === si ? { ...sh, lines: sh.lines.map((l, j) => (j === li ? line : l)) } : sh));
+  }
+  return out;
+}
+
 // 엔딩 화면 문구 (ui.ending). last = 엔딩 컷의 마지막 줄 (단일 출처)
 const lastLine = (shots) => shots.at(-1).lines.at(-1);
 export const ENDINGS = {

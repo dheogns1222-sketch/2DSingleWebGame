@@ -8,14 +8,15 @@
 import { writeFileSync, readFileSync, mkdirSync, existsSync } from 'node:fs';
 import { execSync } from 'node:child_process';
 import { applyLevelDesign } from '../src/sim/tuning.js';
-import { mapTable, regionTable, bossTable, totalHours } from '../src/sim/balance.js';
+import { mapTable, regionTable, bossTable, totalHours, cpAt } from '../src/sim/balance.js';
+import { BOSSES, ENEMIES } from '../src/data.js';
 
 const FILE = 'docs/balance/snapshot.json';
 
 export function snapshot() {
   applyLevelDesign();
   const keyed = (rows, k) => Object.fromEntries(rows.map((r) => [r[k], r]));
-  return { maps: keyed(mapTable(), 'map'), regions: keyed(regionTable(), 'region'), bosses: keyed(bossTable(), 'id'), totalHours: totalHours() };
+  return { maps: keyed(mapTable(), 'map'), regions: keyed(regionTable(), 'region'), bosses: keyed(bossTable().map((b) => ({ ...b, hp: (BOSSES[b.id] || ENEMIES[b.id]).hp, cp: cpAt(b.lv) })), 'id'), totalHours: totalHours() };
 }
 
 /** 두 스냅샷의 숫자 필드 차이 목록 */

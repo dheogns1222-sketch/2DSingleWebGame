@@ -21,12 +21,15 @@ export const BOSS_KIND = Object.fromEntries(BOSS_IDS.map((id) => [id, bossKind(i
 export const BOSS_LV = Object.fromEntries(BOSS_IDS.map((id) => [id, bossLv(id)]));
 
 // 레벨별 장비(구매·제작 경로 가정): [최소 레벨, 장비, 강화]
+// 강화(+)는 대장간 개방(군주2 처치, story.stage≥2) 뒤부터. 유령 반지는 용암 부적보다 늦게 나와 경로에서 뺌
 const GEAR = [
-  [GEAR_LV[0],  { staff: 'ember_staff', robe: 'moss_robe', charm: 'wing_charm' }, 1],
-  [GEAR_LV[1], { staff: 'spore_staff', robe: 'shell_robe', charm: 'ghost_ring' }, 2],
-  [GEAR_LV[2], { staff: 'spore_staff', robe: 'shell_robe', charm: 'lava_charm', boots: 'boots_flame' }, 3],
-  [GEAR_LV[3], { staff: 'spore_staff', robe: 'shell_robe', charm: 'lava_charm', boots: 'boots_flame' }, 4],
-  [GEAR_LV[4], { staff: 'spore_staff', robe: 'shell_robe', charm: 'lava_charm', boots: 'boots_flame' }, 5],
+  [GEAR_LV[0], { staff: 'ember_staff', robe: 'moss_robe', charm: 'wing_charm' }, 0],
+  [GEAR_LV[1], { staff: 'ember_staff', robe: 'moss_robe', charm: 'wing_charm', boots: 'boots_flame' }, 0],
+  [GEAR_LV[2], { staff: 'ember_staff', robe: 'shell_robe', charm: 'wing_charm', boots: 'boots_flame' }, 0],
+  [GEAR_LV[3], { staff: 'spore_staff', robe: 'shell_robe', charm: 'wing_charm', boots: 'boots_flame' }, 0],
+  [GEAR_LV[4], { staff: 'spore_staff', robe: 'shell_robe', charm: 'lava_charm', boots: 'boots_flame' }, 2],
+  [GEAR_LV[5], { staff: 'spore_staff', robe: 'shell_robe', charm: 'lava_charm', boots: 'boots_flame' }, 4],
+  [GEAR_LV[6], { staff: 'spore_staff', robe: 'shell_robe', charm: 'lava_charm', boots: 'boots_flame' }, 5],
 ];
 
 /** 레벨 lv 플레이어(장비·스킬 투자 포함) 상태 */

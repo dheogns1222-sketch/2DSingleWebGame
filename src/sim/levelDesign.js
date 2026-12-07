@@ -98,4 +98,6 @@ export function cpOf(st, skillLvs = {}) {
 }
 
 /** 장비 단계: 지역에 맞춘 최소 레벨 (balance.playerAt 이 사용) */
-export const GEAR_LV = [8, 20, 30, 45, 60];
+// 장비 단계 레벨 = 실제 획득 가능 시점(docs/balance/economy-report.md §3·§4, 2026-12-07 보정)
+// 8 상점 기본 · 12 불꽃 장화(킹 슬라임 Lv9) · 20 껍질 로브(상점) · 26 포자 지팡이(군주1 포자 핵) · 46 용암 부적(군주2) + 대장간 개방 · 50 강화 · 60 +5(성당 재료)
+export const GEAR_LV = [8, 12, 20, 26, 46, 50, 60];

@@ -204,7 +204,7 @@ export function upgradeTable() {
   return gearSteps().map((g) => {
     let gold = 0; const mats = {};
     for (const id of g.equip) for (let k = g.prevUp[id] && !g.newItems.includes(id) ? g.prevUp[id] : 0; k < (g.up[id] || 0); k++) { const c = upCost(k); gold += c.gold; for (const [m, n] of Object.entries(c.mat)) add(mats, m, n); }
-    return { lv: g.lv, region: g.region, up: Math.max(0, ...Object.values(g.up)), items: g.equip.length, gold, mats, assumedMin: g.minute, smithyOpenMin: open, blocked: g.minute < open };
+    return { lv: g.lv, region: g.region, up: Math.max(0, ...Object.values(g.up)), items: g.equip.length, gold, mats, assumedMin: g.minute, smithyOpenMin: open, blocked: g.minute < open && Math.max(0, ...Object.values(g.up)) > 0 };
   });
 }
 

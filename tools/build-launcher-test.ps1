@@ -15,5 +15,12 @@ $exe = "$desk\솥의 견습생 v$ver (테스트).exe"
 Get-ChildItem $desk -Filter "솥의 견습생 v* (테스트).exe" | Where-Object { $_.FullName -ne $exe } | Remove-Item -Force
 & "C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /target:winexe /codepage:65001 "/win32icon:$root\launcher\icon.ico" /r:System.Windows.Forms.dll "/out:$exe" $tmp
 if ($LASTEXITCODE -ne 0) { throw "csc 실패" }
+# 바탕화면 안내 메모(개발 명령 사용법·히스토리): docs/dev/TEST_BUILD_GUIDE.md → 같은 경로에 덮어쓰기
+$memo = "$desk\솥의 견습생 테스트 빌드 안내.txt"
+$guide = Get-Content "$root\docs\dev\TEST_BUILD_GUIDE.md" -Raw -Encoding UTF8
+$head = "현재 테스트 빌드: v$ver  (갱신 $(Get-Date -Format 'yyyy-MM-dd HH:mm'))`r`n실행 파일: $exe`r`n`r`n"
+$text = ($head + $guide) -replace "`r?`n", "`r`n"
+[IO.File]::WriteAllText($memo, $text, [Text.UTF8Encoding]::new($true))
 "테스트 빌드 v$ver → $exe"
+"안내 메모 → $memo"
 if ($Run) { Start-Process $exe }

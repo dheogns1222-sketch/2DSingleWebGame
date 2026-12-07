@@ -100,7 +100,7 @@ export const ENDING_PURIFY = [
 
 // 마을 복구 투자 분기: 성당 종을 이미 고쳤으면(flags.invest_3) 엔딩의 종 줄을 바꾼다. [컷 번호, 줄 번호, 대체 줄]
 export const SCENE_VARIANTS = {
-  invest_3: { ENDING_RESEAL: [1, 1, __RESEAL_BELL__], ENDING_PURIFY: [2, 0, __PURIFY_BELL__] },
+  invest_3: { ENDING_RESEAL: [1, 1, '성당 종이 날마다 정오를 친다.'], ENDING_PURIFY: [2, 0, '종소리에 고개 드는 사람은 이제 없다.'] },
 };
 /** 플래그에 맞춘 컷 목록(원본은 그대로 두고 복사본을 돌려준다) */
 export function sceneFor(id, shots, flags = {}) {

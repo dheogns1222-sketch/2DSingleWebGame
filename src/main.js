@@ -21,11 +21,22 @@ fontsReady.then(() => {
     roundPixels: true,
     backgroundColor: '#0b0a12',
     physics: { default: 'arcade', arcade: { debug: false } },
-    scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
+    // 도트 정수 배율: 창에 들어가는 최대 정수배로 확대, 남는 부분은 레터박스 (비정수 배율이면 도트가 2px·3px로 섞임)
+    scale: { mode: Phaser.Scale.NONE, zoom: intZoom(), autoCenter: Phaser.Scale.CENTER_BOTH },
     scene: [World],
   });
 });
+// 창이 기준 해상도보다 작을 때만 1배 미만 허용(잘림 방지)
+function intZoom() {
+  const r = Math.min(window.innerWidth / VIEW_W, window.innerHeight / VIEW_H);
+  return r >= 1 ? Math.floor(r) : r;
+}
 // 창 크기가 바뀌면 다시 맞춤 (전체화면·창 이동 대응)
-const refit = () => window.GAME && window.GAME.scale.refresh();
+const refit = () => {
+  if (!window.GAME) return;
+  const z = intZoom();
+  if (window.GAME.scale.zoom !== z) window.GAME.scale.setZoom(z);
+  window.GAME.scale.refresh();
+};
 window.addEventListener('resize', refit);
 window.addEventListener('load', () => setTimeout(refit, 50));

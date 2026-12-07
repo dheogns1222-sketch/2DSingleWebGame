@@ -3,6 +3,8 @@ import Phaser from 'phaser';
 import { TILE } from '../data.js';
 import { stats } from '../state.js';
 import { hashStr } from './tilepick.js';
+import { makeLabel, placeLabel, removeLabel } from './worldlabels.js';
+const escHtml = (s) => String(s).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);
 
 // 건물 문 앞 안내·상호작용. talk = 이 NPC의 대사를 연다(npc 문자 / 'merchant')
 const DOORS = {
@@ -203,10 +205,10 @@ export function installDecor(World) {
     for (const o of this.objects.getChildren()) {
       const name = o.kind === 'npc' ? o.label : o.kind === 'merchant' ? MERCHANT_NAME : null;
       if (!name) continue;
-      const t = this.add.text(o.x, o.y - 14, name, {
-        fontFamily: 'Galmuri11, "Malgun Gothic", sans-serif', fontSize: '8px', color: '#ffffff', stroke: '#0c0a16', strokeThickness: 3, resolution: 3,
-      }).setOrigin(0.5, 1).setDepth(955).setAlpha(0);
-      this.nameLabels.push({ o, t });
+      // DOM 이름표(화면 해상도 그대로 선명) — src/world/worldlabels.js
+      const t = makeLabel('wl-name', escHtml(name));
+      t.style.opacity = '0';
+      this.nameLabels.push({ o, t, a: 0 });
     }
   };
 
@@ -244,7 +246,7 @@ export function installDecor(World) {
 
   P.clearDecor = function () {
     this.investDrawn = null; if (this.investSmoke) { this.investSmoke.remove(); this.investSmoke = null; }
-    for (const l of this.nameLabels || []) l.t.destroy();
+    for (const l of this.nameLabels || []) removeLabel(l.t);
     this.nameLabels = [];
     if (this.cauldronSteam) { this.cauldronSteam.destroy(); this.cauldronSteam = null; }
     this.cauldronBig = null;
@@ -269,11 +271,13 @@ export function installDecor(World) {
     }
     const p = this.player;
     if (!p) return;
-    for (const { o, t } of this.nameLabels || []) {
-      if (!o.active) { t.setAlpha(0); continue; }
+    for (const l of this.nameLabels || []) {
+      const { o, t } = l;
+      if (!o.active) { t.style.opacity = '0'; continue; }
       const near = (o.x - p.x) ** 2 + (o.y - p.y) ** 2 < 48 * 48;
-      t.setPosition(o.x, o.y - 14);
-      t.setAlpha(Phaser.Math.Linear(t.alpha, near ? 1 : 0, 0.2));
+      l.a = Phaser.Math.Linear(l.a, near ? 1 : 0, 0.2);
+      t.style.opacity = l.a.toFixed(2);
+      if (l.a > 0.01) placeLabel(this, t, o.x, o.y - o.displayHeight * o.originY - 2, 0.5, 1); // 머리 위
     }
   };
 

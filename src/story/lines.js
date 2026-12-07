@@ -33,6 +33,22 @@ export const NPC_LINES = {
   ],
 };
 
+// 순서 퍼즐(꽃·버섯·종·증류기) 피드백. 맵 id별, 없으면 default. right(n, total) / nudge(왼쪽부터 pos번째)
+const puzzleText = (noun, bloom) => ({
+  bloom,
+  already: `이 ${noun}은(는) 이미 깨어 있다.`,
+  right: (n, total) => `${noun} ${n}/${total}. 맞는 것 같다.`,
+  wrong: `${noun}이(가) 시들었다. 이게 아닌 것 같다.`,
+  nudge: (pos) => ['잠깐, 잠깐.', `왼쪽에서 ${pos}번째부터 해 봐. 냄새가 제일 진해.`],
+});
+export const PUZZLE_TEXT = {
+  default: puzzleText('꽃', ['#1e8449', '#f7dc6f', '#fdfefe']),
+  d1: puzzleText('꽃', ['#1e8449', '#f7dc6f', '#fdfefe']),
+  d1b: puzzleText('버섯', ['#6c3483', '#bb8fce', '#fdfefe']),
+  d3b: puzzleText('종', ['#5d6d7e', '#d6eaf8', '#ffffff']),
+  distillery: puzzleText('증류기', ['#4a235a', '#a569bd', '#ffffff']),
+};
+
 // 마을 복구 투자 — 장로 오르반 (scenario-writer 검수 대상). 키 = VILLAGE_INVEST id
 export const INVEST_LINES = {
   greenhouse: { ask: ['레아가 숲에서 약초를 이고 왔다.', '둘 데가 없어 처마 밑에 쌓아 두더군.'], done: ['아침에 보니 온실 유리가 뿌옇다.', '레아가 콧노래까지 부르고. 허.'] },

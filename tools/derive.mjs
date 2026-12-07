@@ -3,6 +3,7 @@ import sharp from 'sharp';
 import { copyFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { keyOut } from './chromakey.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const DIR = join(ROOT, 'assets/sprites');
@@ -17,7 +18,7 @@ console.log('icon_brazier');
   const names = ['idle0', 'idle1', 'idle2', 'idle3', 'move0', 'move1', 'move2', 'move3', 'windup0', 'windup1', 'attack0', 'attack1', 'hurt0', 'enraged0', 'defeat0', 'defeat1'];
   const { data, info } = await sharp(raw).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
   const W = info.width, H = info.height;
-  for (let i = 0; i < data.length; i += 4) { const r = data[i], g = data[i + 1], b = data[i + 2]; if (r > 170 && b > 170 && r - g > 80 && b - g > 80) data[i + 3] = 0; }
+  keyOut(data, W, H, { test: (r, g, b) => r > 170 && b > 170 && r - g > 80 && b - g > 80 }); // 배경 마젠타 중 바깥·큰 배경 덩어리와 이어진 것만(그림 속 자주색 보존, tools/chromakey.mjs)
   const cw = W / 4, ch = H / 4, m = Math.round(cw * 0.03), boxes = [];
   for (let n = 0; n < 16; n++) {
     const x0 = Math.floor((n % 4) * cw) + m, x1 = Math.floor((n % 4 + 1) * cw) - m, y0 = Math.floor(Math.floor(n / 4) * ch) + m, y1 = Math.floor((Math.floor(n / 4) + 1) * ch) - m;

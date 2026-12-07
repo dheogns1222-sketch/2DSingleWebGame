@@ -13,6 +13,11 @@ import { pointsAvailable } from '../sim/skillLevels.js';
 export const skillsMethods = {
 
   /** 정수 흡수(패시브): 기본 공격 명중·처치 시 마력 */
+  /** 맵이 그대로일 때만 실행되는 지연 호출(맵 이동 뒤 잔여 이펙트·피해 방지) */
+  later(ms, fn) {
+    const ep = this.mapEpoch;
+    return this.time.delayedCall(ms, () => { if (this.mapEpoch === ep) fn(); });
+  },
   essenceGain(kill) {
     const s = this.state, lv = skillLv(s, 'essence');
     if (!lv) return;
@@ -69,7 +74,7 @@ export const skillsMethods = {
         }
       } else {
         // waves: 같은 연사를 n번(0.18초 간격). 두 번째부터는 그때 가장 가까운 적을 다시 노림
-        for (let w = 0; w < waves; w++) this.time.delayedCall(w * 180, () => {
+        for (let w = 0; w < waves; w++) this.later(w * 180, () => {
           const tt = t.active && !t.sealed ? t : this.nearestEnemy(p.x, p.y, sk.range);
           if (tt) this.skillVolley(sk, tt, st.atk);
         });
@@ -117,7 +122,7 @@ export const skillsMethods = {
         for (const e of this.enemies.getChildren()) if (e.active && !e.sealed && Phaser.Math.Distance.Between(e.x, e.y, p.x, p.y) < sk.radius + 8) { e.stun = sk.freeze; e.setTint(0xa569bd); hit.push(e); }
         for (const b of this.ebullets.getChildren()) if (Phaser.Math.Distance.Between(b.x, b.y, p.x, p.y) < sk.radius) { b.setVelocity(0, 0); b.frozen = sk.freeze; b.reflect = !!sk.reflect; }
         // Lv4+ 파쇄: 정지가 풀리는 순간 멈췄던 적에게 피해
-        if (sk.shatter) this.time.delayedCall(sk.freeze * 1000, () => {
+        if (sk.shatter) this.later(sk.freeze * 1000, () => {
           for (const e of hit) if (e.active) { this.skFx(sk, 'hitSpark', e.x, e.y); this.damageEnemy(e, dmg); }
           if (hit.length) { this.skillImpact(sk, p.x, p.y, null); sfx('boom'); }
         });
@@ -125,7 +130,7 @@ export const skillsMethods = {
         sfx('boom');
       } else {
         // 주변 폭발형(서리 고리·화염 고리): waves만큼 0.22초 간격으로 다시 터지고, linger면 장판을 남긴다
-        for (let w = 0; w < waves; w++) this.time.delayedCall(w * 220, () => {
+        for (let w = 0; w < waves; w++) this.later(w * 220, () => {
           if (sk.fx) this.skFx(sk, sk.fx, p.x, p.y + 6);
           this.skBlast(sk, p.x, p.y, sk.radius, dmg, null, (e) => this.applyStatus(e, sk));
         });
@@ -218,7 +223,7 @@ export const skillsMethods = {
     if (v.hitstop && hitstopGate(this.hsGate || (this.hsGate = {}), this.time.now)) {
       this.hitstopUntil = this.time.now + v.hitstop;
       this.skFx(sk, 'critHit', x, y);
-      if (e && e.active) { e.setTintFill(0xffffff); this.time.delayedCall(70, () => e.active && e.clearTint()); }
+      if (e && e.active) { e.setTintFill(0xffffff); this.later(70, () => e.active && e.clearTint()); }
     }
   },
 
@@ -255,11 +260,11 @@ export const skillsMethods = {
 
   /** 유성 1개: 경고 원 → strike초 뒤 폭발(+linger 용암 웅덩이) */
   meteorAt(x, y, sk, dmg, delay) {
-    this.time.delayedCall(delay, () => {
+    this.later(delay, () => {
       const warn = this.add.graphics().setDepth(5).setPosition(x, y);
       warn.lineStyle(2, 0xe74c3c, 0.85).strokeCircle(0, 0, sk.radius).fillStyle(0xe74c3c, 0.15).fillCircle(0, 0, sk.radius);
       this.tweens.add({ targets: warn, alpha: 0.3, yoyo: true, repeat: 3, duration: 90 });
-      this.time.delayedCall(sk.strike * 1000, () => {
+      this.later(sk.strike * 1000, () => {
         warn.destroy();
         this.skBlast(sk, x, y, sk.radius, dmg, sk.id === 'thunder' ? 'zapHit' : 'bigBoom', sk.status ? (e) => this.applyStatus(e, sk) : null);
         if (sk.id === 'thunder') this.cameras.main.flash(90, 255, 250, 200);
@@ -336,7 +341,7 @@ export const skillsMethods = {
     let px = from.x, py = from.y;
     list.forEach((e, k) => {
       g.lineBetween(px, py, e.x, e.y); px = e.x; py = e.y;
-      this.time.delayedCall(k * 70, () => {
+      this.later(k * 70, () => {
         if (!e.active) return;
         this.skFx(sk, sk.id === 'chain' ? 'darkBoom' : 'hitSpark', e.x, e.y);
         this.damageEnemy(e, dmg);

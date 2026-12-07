@@ -43,6 +43,8 @@ export class FxLayer {
     // 확대 이펙트: 공용 보조 프레임 하나에 차례로 그려 drawImage로 키워 붙인다
     this.bufs = {};
   }
+  /** 맵 이동 시 남은 이펙트를 모두 지운다(다음 update에서 화면도 비움) */
+  clear() { if (this.list.length) this.dirty = true; this.list = []; }
   // opts.follow: 따라갈 대상(x, y 보유). 이펙트 전체를 대상이 움직인 만큼 옮겨 그린다.
   // opts.scale: 1보다 크면 보조 프레임에 그려 확대 합성(스킬 레벨 외형)
   spawn(name, x, y, opts = {}) {

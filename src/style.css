@@ -460,3 +460,11 @@ body:has(#bossbar.show) #tip { top: 26%; } /* 보스 체력바 아래로 비켜 
 .mpoints b { color: #f1c40f; }
 #menu-btns button.dot { position: relative; }
 #menu-btns button.dot::after { content: ''; position: absolute; top: 2px; right: 2px; width: 8px; height: 8px; border-radius: 50%; background: #e74c3c; }
+
+/* 월드 라벨(NPC 이름·상호작용 안내): DOM으로 화면 해상도 그대로 — src/world/worldlabels.js */
+#wlabels { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
+body.on-title #wlabels { display: none; }
+#wlabels .wl { position: absolute; left: 0; top: 0; white-space: nowrap; font-family: var(--font-ui); will-change: transform; }
+#wlabels .wl-name { font-size: 13px; font-weight: 700; color: #fff; background: rgba(12, 10, 22, 0.78); border: 1px solid rgba(255, 255, 255, 0.18); padding: 1px 7px 2px; border-radius: 3px; letter-spacing: 0.02em; }
+#wlabels .wl-pop { font-size: 13px; color: #fff; background: var(--panel); border: 1px solid var(--line); padding: 3px 9px 4px; border-radius: var(--r); }
+#wlabels .wl-pop b { color: #111; background: var(--accent); padding: 0 5px; border-radius: 2px; margin-right: 6px; font-weight: 700; }

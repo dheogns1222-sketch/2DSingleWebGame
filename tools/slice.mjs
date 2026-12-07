@@ -4,6 +4,7 @@ import sharp from 'sharp';
 import { mkdirSync, copyFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { keyOut, fringe, isFringe } from './chromakey.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = join(ROOT, 'assets/sprites');
@@ -106,24 +107,18 @@ if (!file || !layout) throw new Error('사용: node tools/slice.mjs <시트.png>
 
 const { data, info } = await sharp(file).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
 const W = info.width, H = info.height;
-// 마젠타/분홍 배경 → 투명
-for (let i = 0; i < data.length; i += 4) {
-  const r = data[i], g = data[i + 1], b = data[i + 2];
-  if (r > 170 && b > 170 && r - g > 80 && b - g > 80) data[i + 3] = 0;
-  // 시트에 따라 배경이 진보라로 나오는 경우
-  else if (which === 'skillsB' && r > 100 && b > 110 && g < 70 && Math.abs(r - b) < 70) data[i + 3] = 0;
-}
+// 마젠타/분홍 배경 → 투명: 배경색(테두리 최빈색, skillsB 처럼 진보라 배경도 자동)에 가깝고 바깥·큰 배경 덩어리와 이어진 점만
+// (예전 "분홍/자주면 어디든 투명" 규칙은 보라 지붕 용마루·지붕 반점·자주 물약을 지워 안쪽 구멍을 냈다 → tools/chromakey.mjs)
+keyOut(data, W, H, { test: which === 'skillsB'
+  ? (r, g, b) => (r > 170 && b > 170 && r - g > 80 && b - g > 80) || (r > 100 && b > 110 && g < 70 && Math.abs(r - b) < 70) // 진보라 배경 시트
+  : (r, g, b) => r > 170 && b > 170 && r - g > 80 && b - g > 80 });
 const img = sharp(data, { raw: { width: W, height: H, channels: 4 } });
 
 async function emit(key, x0, y0, x1, y1, tw, th, fixed) {
   if (fixed) { // 칸 전체를 그대로 tw×th로 축소 (프레임 정렬 유지)
     const crop = await img.clone().extract({ left: x0, top: y0, width: x1 - x0, height: y1 - y0 }).resize(tw, th, { kernel: 'nearest' }).raw().toBuffer();
-    for (let i = 0; i < crop.length; i += 4) {
-      const r = crop[i], g = crop[i + 1], b = crop[i + 2];
-      if (r > 140 && b > 110 && r - g > 60 && b - g > 40) crop[i + 3] = 0;
-      // 축소 시 배경과 섞인 어두운 자주색 테두리(대형 솥 1.6배에서 분홍 테두리로 보임)
-      else if (Math.min(r, b) > 80 && Math.abs(r - b) < 45 && g < Math.min(r, b) * 0.55) crop[i + 3] = 0;
-    }
+    // 축소 시 배경과 섞인 분홍·어두운 자주색 테두리(대형 솥 1.6배에서 분홍 테두리로 보임): 바깥과 맞닿은 1겹만
+    fringe(crop, tw, th, isFringe);
     await sharp(crop, { raw: { width: tw, height: th, channels: 4 } }).png().toFile(join(OUT, key + '.png'));
     return console.log(key, `cell → ${tw}x${th}`);
   }
@@ -139,11 +134,8 @@ async function emit(key, x0, y0, x1, y1, tw, th, fixed) {
   const k = fixed ? Math.min(tw / (x1 - x0), th / (y1 - y0)) : Math.min(tw / bw, th / bh);
   const rw = Math.max(1, Math.round(bw * k)), rh = Math.max(1, Math.round(bh * k));
   const raw = await sharp(crop).resize(rw, rh, { kernel: 'nearest' }).raw().toBuffer();
-  // 분홍 테두리(배경 번짐) 제거
-  for (let i = 0; i < raw.length; i += 4) {
-    const r = raw[i], g = raw[i + 1], b = raw[i + 2];
-    if (r > 140 && b > 110 && r - g > 60 && b - g > 40) raw[i + 3] = 0;
-  }
+  // 분홍 테두리(배경 번짐) 제거: 바깥과 맞닿은 1겹만(그림 속 자주색 보존)
+  fringe(raw, rw, rh);
   const small = await sharp(raw, { raw: { width: rw, height: rh, channels: 4 } }).png().toBuffer();
   const out = join(OUT, key + '.png');
   await sharp({ create: { width: tw, height: th, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } })

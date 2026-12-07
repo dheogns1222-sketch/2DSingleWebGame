@@ -4,6 +4,9 @@ import { TILE, MAPS, ITEMS, ENEMIES, MERCHANT_LINES, MERCHANT_HINTS, SIGN_HINTS,
 import { stats, addItem, removeItem } from '../state.js';
 import { sfx } from '../audio.js';
 import { rand } from '../sim/rng.js';
+import { PUZZLE_TEXT } from '../story/lines.js';
+import { makeLabel, placeLabel, removeLabel } from './worldlabels.js';
+const escHtml = (s) => String(s).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);
 
 export const interactMethods = {
 
@@ -46,15 +49,12 @@ export const interactMethods = {
   /** 가까운 오브젝트 주위 흰 테두리(1px 4방향 실루엣) + 오른쪽 팝업. 거리(22px)를 벗어나면 nearby()가 해제한다. */
   showHighlight(o, label) {
     const h = this.hl;
-    const alive = h && h.parts.every((p) => p.active) && h.pop.active;
+    const alive = h && h.parts.every((p) => p.active) && h.pop.isConnected;
     if (!alive || h.target !== o || h.texKey !== o.texture.key) {
       this.hideHighlight();
       const parts = [[-1, 0], [1, 0], [0, -1], [0, 1]].map(([dx, dy]) =>
         this.add.image(0, 0, o.texture.key, o.frame.name).setTintFill(0xffffff).setData('d', [dx, dy]));
-      const pop = this.add.text(0, 0, '', {
-        fontFamily: 'Galmuri11, "Malgun Gothic", sans-serif', fontSize: '9px', fontStyle: 'bold', color: '#ffffff',
-        backgroundColor: 'rgba(12,10,22,0.88)', padding: { x: 4, y: 2 }, resolution: 6,
-      }).setOrigin(0, 0.5).setDepth(960);
+      const pop = makeLabel('wl-pop'); // DOM 안내(화면 해상도) — 다른 UI와 같은 글꼴·크기
       this.hl = { target: o, texKey: o.texture.key, parts, pop };
     }
     const { parts, pop } = this.hl;
@@ -63,20 +63,19 @@ export const interactMethods = {
       p.setPosition(o.x + dx, o.y + dy).setOrigin(o.originX, o.originY).setScale(o.scaleX, o.scaleY)
         .setFlipX(o.flipX).setDepth(o.depth - 0.01).setAlpha(o.alpha);
     }
-    const text = `[Space] ${label || '상호작용'}`;
-    if (pop.text !== text) pop.setText(text);
+    const html = `<b>Space</b>${escHtml(label || '상호작용')}`;
+    if (pop.dataset.html !== html) { pop.innerHTML = html; pop.dataset.html = html; }
     const right = o.x + o.displayWidth * (1 - o.originX) + 4;
     const cy = o.y - o.displayHeight * (o.originY - 0.5);
     // 화면 오른쪽을 넘으면 왼쪽에 띄운다
-    const cam = this.cameras.main;
-    if (right + pop.width > cam.worldView.right) pop.setOrigin(1, 0.5).setPosition(o.x - o.displayWidth * o.originX - 4, cy);
-    else pop.setOrigin(0, 0.5).setPosition(right, cy);
+    const r = placeLabel(this, pop, right, cy, 0, 0.5);
+    if (r.right > r.rect.right - 4) placeLabel(this, pop, o.x - o.displayWidth * o.originX - 4, cy, 1, 0.5);
   },
 
   hideHighlight() {
     if (!this.hl) return;
     for (const p of this.hl.parts) p.destroy();
-    this.hl.pop.destroy();
+    removeLabel(this.hl.pop);
     this.hl = null;
   },
 
@@ -182,16 +181,34 @@ export const interactMethods = {
     if (pz.type === 'flowers') {
       this.flowerSeq = this.flowerSeq || [];
       const step = this.flowerSeq.length;
+      const P = PUZZLE_TEXT[this.mapId] || PUZZLE_TEXT.default;
+      if (this.flowerSeq.includes(o.idx)) return this.ui.toast(P.already, '#aaa');
       if (pz.order[step] === o.idx) {
+        // 맞음: 부드럽게 피어나는 연출(폭발 대신) + 몇 번째인지 알려 준다
         this.flowerSeq.push(o.idx);
-        o.setTint(0xffffaa);
-        this.fx.spawn('smallBoom', o.x, o.y, { palette: ['#7b241c', '#e67e22', '#fff3a0'] });
-        if (this.flowerSeq.length === pz.order.length) this.solvePuzzle();
+        o.setTint(0xfff3b0);
+        this.tweens.add({ targets: o, scaleX: 1.15, scaleY: 1.15, yoyo: true, duration: 160 });
+        this.fx.spawn('bloom', o.x, o.y - 2, { palette: P.bloom });
+        sfx('pick');
+        const n = this.flowerSeq.length, total = pz.order.length;
+        if (n === total) { this.puzzleFails = 0; this.solvePuzzle(); }
+        else this.ui.toast(P.right(n, total), '#d5f5e3');
       } else {
+        // 틀림: 밝힌 것들이 시들고 처음부터. 실패가 쌓이면 힌트를 점점 자세히
         this.flowerSeq = [];
-        for (const f of this.puzzleParts) f.clearTint();
-        this.fx.spawn('poof', o.x, o.y);
-        this.ui.toast('불이 꺼졌다... 순서가 틀렸나 보다.', '#f5b7b1');
+        this.puzzleFails = (this.puzzleFails || 0) + 1;
+        for (const f of this.puzzleParts) { f.setTint(0x6e6e6e); this.time.delayedCall(700, () => f.active && f.clearTint()); }
+        this.fx.spawn('poof', o.x, o.y, { palette: ['#2c2c2c', '#7f8c8d', '#bdc3c7'] });
+        sfx('fail');
+        const k = this.puzzleFails;
+        if (k === 1) this.ui.toast(P.wrong, '#f5b7b1');
+        else if (k === 2) this.ui.toast(pz.hint || P.wrong, '#f9e79f');
+        else {
+          // 왼쪽부터 몇 번째가 다음 차례인지(첫 번째) 알려 준다
+          const byX = [...this.puzzleParts].sort((a, b) => a.x - b.x);
+          const pos = byX.findIndex((f) => f.idx === pz.order[0]) + 1;
+          this.ui.dialog('뭉치', P.nudge(pos));
+        }
       }
     } else if (pz.type === 'crystals') {
       if (!pz.noLight && !(s.buffs.light > 0)) return this.ui.toast('너무 어두워서 결정의 홈이 보이지 않는다. (빛의 물약)', '#fff3a0');

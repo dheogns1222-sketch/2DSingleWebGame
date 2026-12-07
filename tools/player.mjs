@@ -4,6 +4,7 @@
 import sharp from 'sharp';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { keyOut, fringe } from './chromakey.mjs';
 import { readdirSync, unlinkSync } from 'node:fs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -25,10 +26,7 @@ const PICK = {
 async function load(n) {
   const { data, info } = await sharp(join(RAW, n === 1 ? 'player_anim_raw.png' : 'player_anim2_raw.png'))
     .ensureAlpha().raw().toBuffer({ resolveWithObject: true });
-  for (let i = 0; i < data.length; i += 4) {
-    const r = data[i], g = data[i + 1], b = data[i + 2];
-    if (r > 150 && b > 150 && r - g > 60 && b - g > 60) data[i + 3] = 0;
-  }
+  keyOut(data, info.width, info.height, { test: (r, g, b) => r > 150 && b > 150 && r - g > 60 && b - g > 60 }); // 배경 마젠타 중 바깥과 이어진 것만(모자·망토 보라 보존, tools/chromakey.mjs)
   return { data, W: info.width, H: info.height };
 }
 const sheets = { 1: await load(1), 2: await load(2) };
@@ -64,11 +62,8 @@ for (const [anim, list] of Object.entries(PICK)) {
       .extract({ left: b.bx0, top: b.by0, width: bw, height: bh }).png().toBuffer();
     const rw = Math.max(1, Math.round(bw * k)), rh = Math.max(1, Math.round(bh * k));
     const raw = await sharp(crop).resize(rw, rh, { kernel: 'mitchell' }).png({ palette: true, colors: 20, dither: 0 }).toBuffer().then((x) => sharp(x).ensureAlpha().raw().toBuffer());
-    for (let j = 0; j < raw.length; j += 4) {
-      const r = raw[j], g = raw[j + 1], bb = raw[j + 2];
-      if (r > 140 && bb > 110 && r - g > 60 && bb - g > 40) raw[j + 3] = 0;
-      raw[j + 3] = raw[j + 3] < 128 ? 0 : 255;
-    }
+    for (let j = 0; j < raw.length; j += 4) raw[j + 3] = raw[j + 3] < 128 ? 0 : 255;
+    fringe(raw, rw, rh); // 분홍 번짐은 바깥 투명과 이어진 것만
     // 가로 위치: 칸 중심 기준(지팡이를 뻗어도 몸이 제자리)
     const cellMid = (b.x0 + b.x1) / 2;
     let left = Math.round(FW / 2 + (b.bx0 - cellMid) * k);

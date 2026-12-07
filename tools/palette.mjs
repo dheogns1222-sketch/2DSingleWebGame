@@ -25,6 +25,10 @@ const only = args.filter((a, i) => !a.startsWith('--') && !(si >= 0 && i === si 
 const SKIP = /^(tiles|cine_|amb_|por_)/;
 // 외곽선을 새로 칠하지 않는 것: 아이콘(UI 칸 안), 빛 덩어리(유령·도깨비불·불꽃)
 const NO_OUTLINE = /^(icon_|wisp|ghost|pc_flame|portal|crack)/;
+// 안쪽 구멍 메우기(테두리와 이어지지 않은 투명 영역): 건물·캐릭터(b_·pl_·npc_)는 크기와 상관없이 전부, 나머지는 HOLE_MAX 칸 이하만.
+// 일부러 뚫린 것(고리·창살·사슬·울타리·레일·덩굴·포탈·이펙트·고리형/소용돌이 아이콘, 우물·가판대 기둥 사이·수레바퀴 살)은 그대로 둔다.
+const HOLE_ALL = /^(b_|pl_|npc_)/, HOLE_MAX = 4;
+const HOLE_KEEP = /^(b_well|b_stall|b_cart|well|cage|vine|portal|gate|crack|wisp|ghost|pc_flame|pc_bell|pc_fence|pv_rail|pf_ring|skeleton|pc_bones|pc_deadtree|amb_)|ring|chain|fence|rail|^icon_(rune_circle|time_stop|rewind|soul_drain|mana_shield|frost_armor|mana_cycle|recall|earth_ward|heal_mist|life_grove|spore_core|blessing)/;
 
 // ---------- 색 공간 (sRGB ↔ OKLab) ----------
 const lin = (c) => { c /= 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; };
@@ -42,8 +46,9 @@ function rgb([L, a, b]) {
   return [f(4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s), f(-1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s), f(-0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s)];
 }
 const d2 = (p, q) => (p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2 + (p[2] - q[2]) ** 2;
-// 크로마키 배경(마젠타) 잔여 판정: 빨강·파랑이 초록보다 확 높은 분홍/자주
-const isKey = (r, g, b) => r > 110 && b > 90 && r - g > 60 && b - g > 45;
+// 크로마키 배경(마젠타) 잔여 판정: 거의 순수한 마젠타(#ff00ff 근처)만. 보라 망토·모자·지붕·자주 물약 같은
+// 그림 색(#814092·#843996·#b90089 등)은 절대 키가 아님 — 예전 넓은 규칙(r>110·b>90·r-g>60)이 이것들을 지워 구멍을 냈다.
+const isKey = (r, g, b) => r >= 200 && b >= 200 && g <= 60 && Math.abs(r - b) <= 50;
 const hex = (c) => '#' + c.map((v) => v.toString(16).padStart(2, '0')).join('');
 const unhex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
 
@@ -113,16 +118,23 @@ function process1(f, data, W, H, PAL, PLAB, palSet) {
   const N = W * H, A = new Uint8Array(N), LAB = new Array(N);
   for (let i = 0; i < N; i++) { A[i] = data[i * 4 + 3] >= 128 ? 1 : 0; if (A[i]) LAB[i] = oklab(data[i * 4], data[i * 4 + 1], data[i * 4 + 2]); }
   const at = (x, y) => (x < 0 || y < 0 || x >= W || y >= H ? -1 : y * W + x);
-  // 0) 크로마키 잔여 제거: 바깥(투명)과 이어진 마젠타 점은 투명으로 (가장자리부터 안쪽으로 반복)
-  for (let pass = 0; pass < 3; pass++) for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-    const i = y * W + x; if (!A[i] || !isKey(data[i * 4], data[i * 4 + 1], data[i * 4 + 2])) continue;
-    if ([at(x - 1, y), at(x + 1, y), at(x, y - 1), at(x, y + 1)].some((j) => j < 0 || !A[j])) A[i] = 0;
+  // 0) 크로마키 잔여 제거: 바깥 투명 영역(그림 테두리에서 이어진 투명)에 맞닿은 마젠타 키 점에서 시작해
+  //    이어진 키 점만 투명으로. 그림 속(바깥과 안 닿는) 마젠타나 키가 아닌 색은 건드리지 않음
+  { const out = new Uint8Array(N), q = [];
+    for (let x = 0; x < W; x++) for (const y of [0, H - 1]) { const i = y * W + x; if (!A[i] && !out[i]) { out[i] = 1; q.push(i); } }
+    for (let y = 0; y < H; y++) for (const x of [0, W - 1]) { const i = y * W + x; if (!A[i] && !out[i]) { out[i] = 1; q.push(i); } }
+    for (let k = 0; k < q.length; k++) { const p = q[k], x = p % W, y = (p / W) | 0; for (const j of [at(x - 1, y), at(x + 1, y), at(x, y - 1), at(x, y + 1)]) if (j >= 0 && !A[j] && !out[j]) { out[j] = 1; q.push(j); } }
+    const key = (i) => isKey(data[i * 4], data[i * 4 + 1], data[i * 4 + 2]), kq = [];
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = y * W + x; if (A[i] && key(i) && [at(x - 1, y), at(x + 1, y), at(x, y - 1), at(x, y + 1)].some((j) => j < 0 || out[j])) { A[i] = 0; kq.push(i); } }
+    for (let k = 0; k < kq.length; k++) { const p = kq[k], x = p % W, y = (p / W) | 0; for (const j of [at(x - 1, y), at(x + 1, y), at(x, y - 1), at(x, y + 1)]) if (j >= 0 && A[j] && key(j)) { A[j] = 0; kq.push(j); } }
   }
-  // 몸통에서 떨어진 1~2px 티끌(배경 번짐) 제거
+  // 몸통에서 떨어진 1~2px 티끌(배경 번짐) 제거: 마젠타 번짐색(키와 섞인 분홍·자주, 아래 isBleed)인 조각만.
+  //   불꽃 튐·얼음 조각·반짝임 같은 일부러 그린 점은 유지(예전엔 색 구분 없이 지워 그림 점이 사라졌다)
+  const isBleed = (i) => { const r = data[i * 4], g = data[i * 4 + 1], b = data[i * 4 + 2]; return r >= 170 && b >= 170 && g <= 90; };
   { const seen = new Uint8Array(N);
     for (let i = 0; i < N; i++) { if (!A[i] || seen[i]) continue; const list = [i]; seen[i] = 1;
       for (let q = 0; q < list.length; q++) { const p = list[q], x = p % W, y = (p / W) | 0; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const j = at(x + dx, y + dy); if (j >= 0 && A[j] && !seen[j]) { seen[j] = 1; list.push(j); } } }
-      if (list.length <= 2 && N > 64) for (const p of list) A[p] = 0; } }
+      if (list.length <= 2 && N > 64 && list.every(isBleed)) for (const p of list) A[p] = 0; } }
   // 1) 시그마 필터: 3x3 안에서 색 차가 작은 이웃만 평균 → 축소 노이즈는 눌리고 외곽선·눈 같은 고대비는 유지
   const T2 = 0.07 ** 2, SM = new Array(N);
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
@@ -135,6 +147,35 @@ function process1(f, data, W, H, PAL, PLAB, palSet) {
   const near = (c) => { let bi = 0, bd = 1e9; for (let k = 0; k < PLAB.length; k++) { const P = PLAB[k], d = (c[0] - P[0]) ** 2 + 2 * ((c[1] - P[1]) ** 2 + (c[2] - P[2]) ** 2); if (d < bd) { bd = d; bi = k; } } return bi; };
   const IX = new Int16Array(N).fill(-1);
   for (let i = 0; i < N; i++) if (A[i]) IX[i] = near(SM[i]);
+  // 2-1) 안쪽 구멍 메우기: 테두리와 4연결로 이어지지 않은 투명 영역을 바깥 고리부터 한 겹씩, 8이웃 불투명 색의 최빈값(팔레트 번호)으로 채움
+  //      (외곽선을 그린 뒤 새로 갇힌 칸도 있어 4) 다음에 한 번 더)
+  const fillHoles = () => {
+    if (HOLE_KEEP.test(f)) return;
+    const out = new Uint8Array(N), q = [];
+    for (let i = 0; i < N; i++) { const x = i % W, y = (i / W) | 0; if (IX[i] < 0 && (x === 0 || y === 0 || x === W - 1 || y === H - 1)) { out[i] = 1; q.push(i); } }
+    for (let k = 0; k < q.length; k++) { const p = q[k], x = p % W, y = (p / W) | 0; for (const j of [at(x - 1, y), at(x + 1, y), at(x, y - 1), at(x, y + 1)]) if (j >= 0 && IX[j] < 0 && !out[j]) { out[j] = 1; q.push(j); } }
+    const seen = new Uint8Array(N);
+    for (let s0 = 0; s0 < N; s0++) {
+      if (IX[s0] >= 0 || out[s0] || seen[s0]) continue;
+      const reg = [s0]; seen[s0] = 1;
+      for (let k = 0; k < reg.length; k++) { const p = reg[k], x = p % W, y = (p / W) | 0; for (const j of [at(x - 1, y), at(x + 1, y), at(x, y - 1), at(x, y + 1)]) if (j >= 0 && IX[j] < 0 && !seen[j]) { seen[j] = 1; reg.push(j); } }
+      if (!HOLE_ALL.test(f) && reg.length > HOLE_MAX) continue;
+      let left = reg;
+      while (left.length) {
+        const fill = [];
+        for (const p of left) {
+          const x = p % W, y = (p / W) | 0, cnt = new Map();
+          for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const j = at(x + dx, y + dy); if (j >= 0 && IX[j] >= 0) cnt.set(IX[j], (cnt.get(IX[j]) || 0) + (dx && dy ? 1 : 2)); }
+          let bi = -1, bn = 0; for (const [k, n] of cnt) if (n > bn || (n === bn && k < bi)) { bn = n; bi = k; }
+          if (bi >= 0) fill.push([p, bi]);
+        }
+        if (!fill.length) break;
+        for (const [p, k] of fill) { IX[p] = k; A[p] = 1; }
+        left = left.filter((p) => IX[p] < 0);
+      }
+    }
+  };
+  fillHoles();
   // 3) 작은 저대비 조각 병합: 4연결 같은 색 조각이 작으면(≤maxR) 가장 길게 맞닿은 이웃 색으로. 대비 큰 점(눈·하이라이트)은 보존
   const maxR = Math.max(W, H) >= 40 ? 3 : 2, MERGE2 = 0.13 ** 2;
   for (let pass = 0; pass < 8; pass++) {
@@ -186,6 +227,7 @@ function process1(f, data, W, H, PAL, PLAB, palSet) {
       }
     }
   }
+  fillHoles();
   const out = Buffer.alloc(N * 4);
   for (let i = 0; i < N; i++) if (IX[i] >= 0) { const p = PAL[IX[i]]; out[i * 4] = p[0]; out[i * 4 + 1] = p[1]; out[i * 4 + 2] = p[2]; out[i * 4 + 3] = 255; }
   return out;

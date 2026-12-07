@@ -31,6 +31,8 @@ export const maploaderMethods = {
 
 
   clearMap() {
+    this.mapEpoch = (this.mapEpoch || 0) + 1; // 이전 맵에서 예약된 스킬 후속타·이펙트 무효화
+    if (this.fx) this.fx.clear();
     this.env?.stop(true); // 맵이 바뀌면 보스 환경 연출 즉시 해제
     if (this.colliders) { this.colliders.forEach((c) => c.destroy()); this.colliders = null; }
     if (this.layer) { this.layer.destroy(); this.map.destroy(); this.layer = null; }
@@ -177,6 +179,7 @@ export const maploaderMethods = {
       A.overlap(this.player, this.drops, (p, d) => this.pickup(d)),
     ];
     this.flowerSeq = [];
+    this.puzzleFails = 0;
 
     if (M.dark) {
       this.dark = this.add.image(sx, sy, 'dark_small').setDepth(800);

@@ -151,6 +151,32 @@ export function installDecor(World) {
       this.placeProp(34 * TILE + 8, 16 * TILE + 8, 'b_well', { bw: 18, bh: 10 });
     }
     this.makeNameLabels();
+    this.applyInvestVisuals();
+  };
+
+  /** 마을 복구 투자 연출(마을에서만): 온실 화분 · 공방 굴뚝 연기 · 광장 종. 여러 번 불려도 한 번만 그린다 */
+  P.applyInvestVisuals = function () {
+    if (this.mapId !== 'town' || !this.state) return;
+    const f = this.state.flags, done = (this.investDrawn ||= {});
+    const T = (x) => x * TILE + 8;
+    if (f.invest_1 && !done.g) { // 약초 가게(37,8) 앞 화분·꽃
+      done.g = true;
+      [[35, 10, 'pv_flower'], [36, 10, 'pf_berry'], [39, 10, 'pv_flower'], [40, 10, 'pf_violet']].forEach(([x, y, k]) => this.placeProp(T(x), T(y), k, { solid: false }));
+    }
+    if (f.invest_2 && !done.w) { // 연구실(9,23) 굴뚝 연기
+      done.w = true;
+      const key = 'b_lab', h = this.textures.exists(key) ? this.textures.get(key).getSourceImage().height : 64;
+      const sx = T(9) + 14, sy = 24 * TILE - h + 10;
+      this.investSmoke = this.time.addEvent({ delay: 700, loop: true, callback: () => {
+        if (this.mapId !== 'town') return;
+        const p = this.add.rectangle(sx, sy, 3, 3, 0xd5d8dc, 0.8).setDepth(9000);
+        this.tweens.add({ targets: p, y: sy - 18, x: sx + 4, alpha: 0, duration: 2200, onComplete: () => p.destroy() });
+      } });
+    }
+    if (f.invest_3 && !done.b) { // 광장 북쪽 종
+      done.b = true;
+      this.placeProp(T(25), T(12), 'pc_bell', { bw: 10, bh: 6 });
+    }
   };
 
   /** 문 앞 상호작용 */
@@ -217,6 +243,7 @@ export function installDecor(World) {
   };
 
   P.clearDecor = function () {
+    this.investDrawn = null; if (this.investSmoke) { this.investSmoke.remove(); this.investSmoke = null; }
     for (const l of this.nameLabels || []) l.t.destroy();
     this.nameLabels = [];
     if (this.cauldronSteam) { this.cauldronSteam.destroy(); this.cauldronSteam = null; }

@@ -38,9 +38,11 @@ export const ITEMS = {
 
   hp_potion:   { name: '체력 물약', kind: 'potion', price: 20, color: '#e74c3c', heal: 40, desc: '체력 40 회복.' },
   mp_potion:   { name: '마력 물약', kind: 'potion', price: 22, color: '#3498db', mana: 30, desc: '마력 30 회복.' },
-  hp_potion2:  { name: '고급 체력 물약', kind: 'potion', price: 55, color: '#ff2d55', heal: 110, desc: '체력 110 회복.' },
+  hp_potion2:  { name: '고급 체력 물약', kind: 'potion', price: 55, color: '#ff2d55', heal: 110, healPct: 0.25, desc: '피오나 말대로 진하게 우렸다. 체력 110과 최대 체력 1/4 중 큰 쪽만큼 회복.' },
   // C-3 마나 회복: 고급(즉시 90) · 푸른 김(지속 재생) · 마력 영약(전부 회복 + 소모 감소)
-  mp_potion2:  { name: '고급 마력 물약', kind: 'potion', price: 60, color: '#1f6feb', mana: 90, desc: '마력 90 회복.' },
+  mp_potion2:  { name: '고급 마력 물약', kind: 'potion', price: 60, color: '#1f6feb', mana: 90, manaPct: 0.25, desc: '불씨 가루 덕에 빛깔이 짙다. 마력 90과 최대 마력 1/4 중 큰 쪽만큼 회복.' },
+  hp_elixir:   { name: '체력 영약', kind: 'potion', price: 140, color: '#ff6f91', healPct: 0.45, guardPct: 0.15, guardDur: 3, desc: '삼키면 피부에 얇은 막이 앉는다. 최대 체력 45% 회복 + 3초간 보호막(최대 체력 15%).' },
+  catalyst:    { name: '솥 촉매', kind: 'mat', price: 120, color: '#7fffd4', desc: '물약 재료와 함께 넣으면 같은 물약이 두 병 나온다. 뭉치는 간지럽다고 한다.' },
   mana_mist:   { name: '푸른 김 물약', kind: 'potion', price: 70, color: '#5ee6d0', buff: 'manaflow', dur: 20, desc: '20초간 마력 재생 +6/초.' },
   mana_elixir: { name: '마력 영약', kind: 'potion', price: 260, color: '#9b6bff', manaFull: true, buff: 'focus', dur: 10, desc: '마력 전부 회복 + 10초간 마력 소모 30% 감소.' },
   // C-2 장로 스킬 초기화 재료(대륙별 1개 = 최대 3회). 지역 보물상자·낚시에서 일정 확률
@@ -89,6 +91,7 @@ export const RECIPES = [
   { id: 'mana_mist',    in: ['ghost_ess', 'water'] },
   { id: 'mana_elixir',  in: ['fish_gold', 'ghost_ess'] },
   { id: 'mana_charm',   in: ['ghost_ess', 'bat_wing', 'glowshroom'] },
+  { id: 'hp_elixir',    in: ['hp_potion2', 'ghost_ess', 'ember_dust'] },
 ];
 export const recipeKey = (arr) => [...arr].sort().join('+');
 export const RECIPE_BY_KEY = Object.fromEntries(RECIPES.map((r) => [recipeKey(r.in), r]));
@@ -220,6 +223,22 @@ export { MAPS, THEMES } from './maps.js';
 
 // 상인
 export const SHOP = ['herb', 'water', 'glowshroom', 'hp_potion', 'mp_potion'];
+// 마을 복구 투자 (docs/superpowers/specs/2026-12-07-gold-sink-design.md). 장로 오르반에게 의뢰, 모두 선택 사항
+// stage = 열리는 마을 단계(story.stage), flag = state.flags 키
+export const VILLAGE_INVEST = [
+  { id: 'greenhouse', flag: 'invest_1', stage: 1, gold: 600, mats: { glowshroom: 10 }, name: '약초상 온실', effect: '피오나 가게에 슬라임 젤·박쥐 날개·솥 촉매가 들어온다' },
+  { id: 'workshop', flag: 'invest_2', stage: 2, gold: 1500, mats: { hard_shell: 15 }, name: '공방 지붕 수리', effect: '솥에 재료 칸이 하나 늘고(촉매 자리), 물약을 끓이면 가끔 한 병이 더 나온다' },
+  { id: 'bell', flag: 'invest_3', stage: 3, gold: 2500, mats: { ghost_ess: 20 }, name: '성당 종 수리', effect: '솥을 찾을 때마다 체력·마력이 가득 차고, 보스방에 들어서면 15초간 보호막이 생긴다' },
+];
+export const INVEST = Object.fromEntries(VILLAGE_INVEST.map((v) => [v.id, v]));
+export const INVEST_SHOP = ['slime_gel', 'bat_wing', 'catalyst']; // 온실 이후 피오나 가게 추가 품목
+export const WORKSHOP_BONUS_P = 0.2;   // 공방: 물약 제작 시 한 병 더 나올 확률
+export const BELL_SHIELD = { dur: 15, pct: 0.2 }; // 종: 보스방 입장 보호막(초, 최대 체력 비율)
+/** 피오나 가게 품목(온실 투자 반영) */
+export const shopList = (s) => (s && s.flags && s.flags.invest_1 ? [...SHOP, ...INVEST_SHOP] : SHOP);
+/** 회복량: 고정값과 최대치 비율 중 큰 쪽 */
+export const healAmount = (it, maxHp) => Math.max(it.heal || 0, Math.round((it.healPct || 0) * maxHp));
+export const manaAmount = (it, maxMp) => Math.max(it.mana || 0, Math.round((it.manaPct || 0) * maxMp));
 export const SMITH_SHOP = ['moss_robe', 'wing_charm', 'ember_staff', 'shell_robe', 'mana_charm'];
 export const MERCHANT_LINES = [
   ['피오나', '어머, 그 솥. 너 그 할아버지 견습생이지?', '빛버섯을 물에 담가 봐. 머리가 맑아져.'],
@@ -233,7 +252,7 @@ export const MERCHANT_HINTS = ['mp_potion', 'hp_potion2', 'wing_charm', 'rage_po
 // 표지판 힌트: [맵, 표지판 번호] → 레시피
 export const SIGN_HINTS = { 'forest:2': 'frost_potion', 'cathedral:0': 'light_potion', 'd2:0': 'frost_potion', 'd3:0': 'light_potion' };
 // 보스 마법서가 알려주는 레시피
-export const BOSS_HINTS = { boss1: ['moss_robe', 'spore_staff', 'mp_potion'], boss2: ['ember_staff', 'shell_robe', 'lava_charm', 'mana_mist'], boss3: ['ghost_ring', 'hp_potion2', 'mana_elixir', 'mana_charm'] };
+export const BOSS_HINTS = { boss1: ['moss_robe', 'spore_staff', 'mp_potion'], boss2: ['ember_staff', 'shell_robe', 'lava_charm', 'mana_mist', 'hp_elixir'], boss3: ['ghost_ring', 'hp_potion2', 'mana_elixir', 'mana_charm'] };
 
 // ---------- C-3 마나 회복 규칙 ----------
 // 기본 재생 = BASE + 최대 마력×RATE (+장비 mpRegen, +푸른 김 버프). 전투 이탈(IDLE초간 피격·시전 없음)이면 ×IDLE_MUL

@@ -1,6 +1,6 @@
 // World 씬 믹스인: interact
 import Phaser from 'phaser';
-import { TILE, MAPS, ITEMS, ENEMIES, MERCHANT_LINES, MERCHANT_HINTS, SIGN_HINTS, PUZZLE_HINTS, FORGET, MANA } from '../data.js';
+import { TILE, MAPS, ITEMS, ENEMIES, MERCHANT_LINES, MERCHANT_HINTS, SIGN_HINTS, PUZZLE_HINTS, FORGET, MANA, shopList } from '../data.js';
 import { stats, addItem, removeItem } from '../state.js';
 import { sfx } from '../audio.js';
 import { rand } from '../sim/rng.js';
@@ -126,6 +126,7 @@ export const interactMethods = {
     if (o.kind === 'crack') return this.ui.toast('금이 간 벽이다. 강한 폭발이라면...', '#f7dc6f');
     if (o.kind === 'cauldron') {
       // 솥(뭉치)과 대화: 퀘스트 대사가 있으면 먼저 듣고 솥을 연다
+      if (s.flags.invest_3) { const st = stats(s); if (s.hp < st.hp || s.mp < st.mp) { s.hp = st.hp; s.mp = st.mp; this.fx.spawn('heal', this.player.x, this.player.y + 8); this.ui.toast('종소리가 남아 있다. 체력·마력 가득', '#fff3a0'); } }
       if (this.questEvent({ type: 'talk', target: 'cauldron' })) this.story([{ fn: () => this.ui.openCauldron() }]);
       else this.ui.openCauldron();
     }
@@ -136,7 +137,7 @@ export const interactMethods = {
       s.talk++;
       this.story([{ say: [who, ...lines] }]);
       this.questEvent({ type: 'talk', target: 'merchant' });
-      this.story([{ fn: () => { if (h) this.giveHint(h, '피오나의 귀띔'); this.ui.openShop(); } }]);
+      this.story([{ fn: () => { if (h) this.giveHint(h, '피오나의 귀띔'); this.ui.openShop(shopList(s)); } }]);
     } else if (o.kind === 'bed') {
       const st = stats(s);
       s.hp = st.hp; s.mp = st.mp;

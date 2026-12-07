@@ -3,7 +3,7 @@
 //
 // 시간축 = balance.js 사냥 시간 모형: 지역마다 이동·제작 오버헤드 → 맵(뎁스 밴드) 사냥(mapTable 분) → 그 맵 보스(TTK × 재도전 배수).
 // 처치 수 = 지역 시간당 처치(progression.REGIONS.killsPerHour) × 밴드 사냥 시간.
-import { ITEMS, ENEMIES, BOSSES, RECIPES, SHOP, SMITH_SHOP, MINI_REWARD, MAPS, FORGET, SLOT_LEVELS, BOSS_HINTS } from '../data.js';
+import { ITEMS, ENEMIES, BOSSES, RECIPES, SHOP, SMITH_SHOP, MINI_REWARD, MAPS, FORGET, SLOT_LEVELS, BOSS_HINTS, VILLAGE_INVEST } from '../data.js';
 import { newState, stats, goldMul } from '../state.js';
 import { QUESTS } from '../story/quests.js';
 import { REGIONS } from './progression.js';
@@ -43,7 +43,9 @@ export const A = {
   CHESTS_OPENED: 1,           // 가정: 맵 보물상자 전부 개봉(비율)
   KILL_WEIGHT: 'spawnCap',    // 가정: 몹 종류별 처치 비율 = 스폰 지점 cap / 지점 종류 수 합(E 지점은 맵 enemies 균등, cap 3)
   ELITE: 'REGIONS.elite',     // 가정: 엘리트 비율 = balance.js와 같은 progression.REGIONS[].elite (스포너 쿨다운 미반영)
-  PUZZLE_AT_BOSS: true,       // 가정: 던전 퍼즐은 그 층 보스 처치 직전에 푼다(해금 시점 계산용)
+  PUZZLE_AT_BOSS: true,
+  INVEST: true,               // 가정: 마을 복구 투자는 열린 지역(군주 처치 다음 지역)에서 바로 한다
+  CATALYST_PER_BOSS: 1,       // 가정: 온실 투자 뒤 보스 도전 1회당 솥 촉매 구매 수 × RT.bossRetry       // 가정: 던전 퍼즐은 그 층 보스 처치 직전에 푼다(해금 시점 계산용)
 };
 export const MC = { seed: 20261207, samples: 10000 };
 
@@ -226,7 +228,8 @@ export function economyTable() {
   let cum = 0;
   const rows = [], mats = [];
   for (const r of regions) {
-    const g = { start: 0, mob: 0, chest: 0, mini: 0, boss: 0, quest: 0, oldGear: 0, sell: 0 }, sink = { gear: 0, upgrade: 0, potion: 0, matBuy: 0 };
+    const g = { start: 0, mob: 0, chest: 0, mini: 0, boss: 0, quest: 0, oldGear: 0, sell: 0 }, sink = { gear: 0, upgrade: 0, potion: 0, matBuy: 0, invest: 0, catalyst: 0 };
+    const ri = ['forest', 'volcano', 'cathedral', 'distillery'].indexOf(r);
     const mIn = {}, mOut = {};
     if (r === regions[0]) g.start = newState().gold;
     let kills = 0, minutes = 0;
@@ -251,6 +254,7 @@ export function economyTable() {
         if (ENEMIES[s.id]?.mini) { g.mini += mean2(d.gold) * gm; add(mIn, d.drop[0], 1 + RT.miniExtraDrops); add(mIn, 'hp_potion2', 0.5); add(mIn, 'rage_potion', 0.5); }
         else { g.boss += (d.gold ?? RT.bossGoldBase + RT.bossGoldStep * Number(s.id.slice(-1))) * gm; add(mIn, d.drop, 1); }
         for (const [p, n] of Object.entries(A.POTIONS_PER_BOSS)) sink.potion += n * RT.bossRetry * ITEMS[p].price;
+        if (A.INVEST && ri >= 1) sink.catalyst += A.CATALYST_PER_BOSS * RT.bossRetry * ITEMS.catalyst.price;
       }
     }
     // 퀘스트 보상(완료 가능 분이 이 지역) · 퀘스트 연성 요구
@@ -265,6 +269,7 @@ export function economyTable() {
     for (const x of gear.filter((y) => regionAtMinute(y.assumedMin) === r)) { sink.gear += x.gold; for (const [m, n] of Object.entries(x.mats)) { if (RECIPES.some((rr) => rr.id === m)) expandRecipe(m, n, mOut); else add(mOut, m, n); } }
     if (A.SELL_OLD_GEAR) for (const gs of gearSteps().filter((y) => y.region === r)) for (const id of gs.dropped) g.oldGear += sellPrice(id);
     for (const u of ups.filter((y) => y.region === r)) { sink.upgrade += u.gold; for (const [m, n] of Object.entries(u.mats)) add(mOut, m, n); }
+    if (A.INVEST) for (const v of VILLAGE_INVEST.filter((x) => x.stage === ri)) { sink.invest += v.gold; for (const [m, n] of Object.entries(v.mats)) add(mOut, m, n); }
     // 재료 수지 → 부족분 구매(가게 재료) · 잉여 판매
     const keys = [...new Set([...Object.keys(mIn), ...Object.keys(mOut), ...Object.keys(inv)])];
     let sellAll = 0;

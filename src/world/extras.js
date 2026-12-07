@@ -3,7 +3,8 @@ import Phaser from 'phaser';
 import { TILE, ITEMS, ENEMIES, MAPS, SMITH_SHOP, FORGET, REGION_OF_MAP } from '../data.js';
 import { addItem, removeItem } from '../state.js';
 import { refundAll, pointsSpent } from '../sim/skillLevels.js';
-import { NPC_LINES, RESCUED_LINES } from '../story/lines.js';
+import { NPC_LINES, RESCUED_LINES, INVEST_LINES, INVEST_SHORT } from '../story/lines.js';
+import { nextInvest, shortfall, payInvest, costText } from '../sim/invest.js';
 import { sfx } from '../audio.js';
 import { rand } from '../sim/rng.js';
 import { devLog } from '../devhook.js';
@@ -127,11 +128,32 @@ export function installExtras(World) {
     if (q) return;
     const lines = NPC_LINES[n]?.[st] || RESCUED_LINES[n];
     if (lines) this.story([{ say: [o.label, ...lines] }]);
-    if (n === 'e') this.story([{ fn: () => this.elderReset(o) }]);
+    if (n === 'e') this.story([{ fn: () => this.villageInvest(o, () => this.elderReset(o)) }]);
   };
 
   // ---------- C-2 장로 스킬 초기화 ----------
   /** 대륙 재료(망각초·망각석·망각 종) 1개 = 초기화 1회, 최대 FORGET.max회. 재료가 없으면 어디서 나는지 귀띔 */
+  /** 마을 복구 투자 의뢰(장로). 할 수 있는 단계가 없으면 바로 then() */
+  P.villageInvest = function (o, then) {
+    const s = this.state, v = nextInvest(s);
+    if (!v) return then && then();
+    const L = INVEST_LINES[v.id];
+    this.ui.dialog(o.label, [...L.ask, { text: `${v.name} · ${costText(v)}\n${v.effect}.`, choices: [{ label: '맡긴다', value: 1 }, { label: '다음에', value: 0 }] }], (val) => {
+      if (!val) return then && then();
+      const miss = shortfall(s, v);
+      if (miss.length) {
+        const txt = miss.map((m) => (m.id === 'gold' ? `골드 ${m.need - m.have}` : `${ITEMS[m.id].name} ${m.need - m.have}`)).join(', ');
+        return this.ui.dialog(o.label, [...INVEST_SHORT, `(모자람: ${txt})`]);
+      }
+      payInvest(s, v);
+      sfx('level');
+      this.ui.banner(v.name, '에버브루가 조금 더 시끄러워졌다', 'unlock');
+      this.applyInvestVisuals && this.applyInvestVisuals();
+      this.saveNow(true);
+      this.ui.dialog(o.label, L.done);
+    });
+  };
+
   P.elderReset = function (o) {
     const s = this.state, used = s.flags.resetUsed || 0;
     const have = Object.values(FORGET.items).filter((id) => s.inv[id] > 0);

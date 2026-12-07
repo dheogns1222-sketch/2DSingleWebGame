@@ -1,7 +1,7 @@
 // World 씬 믹스인: boss
 import Phaser from 'phaser';
-import { TILE, ITEMS, SKILLS, BOSSES, BOSS_HINTS } from '../data.js';
-import { addItem, maxSlots, goldMul } from '../state.js';
+import { TILE, ITEMS, SKILLS, BOSSES, BOSS_HINTS, BELL_SHIELD } from '../data.js';
+import { addItem, maxSlots, goldMul, stats } from '../state.js';
 import { sfx, bossMusic } from '../audio.js';
 import { createPatternRunner } from '../sim/bossPattern.js';
 import { FX_HEART } from '../sim/skillFx.js';
@@ -130,6 +130,7 @@ export const bossMethods = {
     sfx('boss_roar');
     this.warnPower(b.def);
     this.env.start(b.bossId); // 보스 타입별 환경 픽셀 연출
+    if (s.flags.invest_3) { const st = stats(s); s.shieldHp = Math.max(s.shieldHp || 0, Math.round(st.hp * BELL_SHIELD.pct)); s.buffs.shield = Math.max(s.buffs.shield || 0, BELL_SHIELD.dur); this.shieldSk = null; this.ui.toast('멀리서 종소리. 보호막이 생겼다', '#fff3a0'); }
     if (s.flags[key]) { this.ui.toast(`${b.def.name} 등장!`, '#ff6b6b', 'combat'); this.shake(300, 0.01); return; }
     s.flags[key] = true;
     this.cutscene = true;

@@ -28,6 +28,8 @@ L.push(table(['이름', '값', '의미'], [
   ['GEAR_SOURCE', A.GEAR_SOURCE.join(' > '), '장비 획득 경로 우선순위'],
   ['POTIONS_PER_BOSS', kv(A.POTIONS_PER_BOSS), `보스 도전 1회당 구매 물약 × 재도전 ${RT.bossRetry}`],
   ['POTIONS_PER_HUNT_HOUR', kv(A.POTIONS_PER_HUNT_HOUR), '사냥 중 물약(미측정)'],
+  ['INVEST', A.INVEST, '마을 복구 투자를 열린 지역에서 바로 함'],
+  ['CATALYST_PER_BOSS', A.CATALYST_PER_BOSS, `온실 뒤 보스 도전 1회당 솥 촉매 구매 × 재도전 ${RT.bossRetry}`],
   ['GATHER_VISITS', A.GATHER_VISITS, '채집 지점 맵당 채집 횟수'],
   ['CHESTS_OPENED', A.CHESTS_OPENED, '보물상자 개봉 비율'],
   ['KILL_WEIGHT', A.KILL_WEIGHT, '몹 종류 비율 = 스폰 지점 cap ÷ 종류 수'],
@@ -38,9 +40,9 @@ L.push(table(['이름', '값', '의미'], [
 L.push(`런타임 사본(Phaser 모듈 인라인 → 테스트가 원본 소스와 대조): 판매가 ÷${RT.sellDiv}, 상자 골드 ${RT.chestGold.join('~')}×맵 배수, 상자 아이템 ${RT.chestItems.join('~')}개, 보스 골드 기본 ${RT.bossGoldBase}+${RT.bossGoldStep}×번호, 사망 손실 ${RT.deathLoss * 100}%, 대장간 강화 = story.stage ≥ ${RT.smithyStage}.`, '');
 
 L.push('## 1. 지역별 골드 흐름', '');
-L.push(table(['지역', '분', '처치', '시작', '몹', '상자', '필드보스', '보스', '퀘스트', '구장비 판매', `재료 판매(${A.SELL_SHARE * 100}%)`, '유입 계', '장비 구매', '강화', '물약', '재료 구매', '소비 계', '순', '누적', '순(판매0%~100%)', '골드/분', '1회 사망 손실', '체력물약 회복/최대HP'],
+L.push(table(['지역', '분', '처치', '시작', '몹', '상자', '필드보스', '보스', '퀘스트', '구장비 판매', `재료 판매(${A.SELL_SHARE * 100}%)`, '유입 계', '장비 구매', '강화', '물약', '재료 구매', '마을 투자', '촉매', '소비 계', '순', '누적', '순(판매0%~100%)', '골드/분', '1회 사망 손실', '체력물약 회복/최대HP'],
   eco.rows.map((r) => [r.region, f1(r.minutes), r.kills, r.goldIn.start, r.goldIn.mob, r.goldIn.chest, r.goldIn.mini, r.goldIn.boss, r.goldIn.quest, r.goldIn.oldGear, r.goldIn.sell, r.goldInTotal,
-    r.sinks.gear, r.sinks.upgrade, r.sinks.potion, r.sinks.matBuy, r.sinkTotal, r.net, r.cum, `${r.netNoSell} ~ ${r.netSellAll}`, r.goldPerMin, r.deathLoss, `${(r.hpPotionPct * 100).toFixed(1)}% (Lv${r.refLv})`])), '');
+    r.sinks.gear, r.sinks.upgrade, r.sinks.potion, r.sinks.matBuy, r.sinks.invest, r.sinks.catalyst, r.sinkTotal, r.net, r.cum, `${r.netNoSell} ~ ${r.netSellAll}`, r.goldPerMin, r.deathLoss, `${(r.hpPotionPct * 100).toFixed(1)}% (Lv${r.refLv})`])), '');
 
 L.push('## 2. 재료 수지 (기대값, 누적 재고는 판매 후)', '');
 L.push(table(['지역', '재료', '유입', '소비', '누적 재고', '부족'], eco.mats.map((m) => [m.region, m.item, m.in, m.out, m.stock, m.short ? '**부족**' : ''])), '');

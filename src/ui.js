@@ -402,6 +402,8 @@ export class UI {
     $('#win').classList.add('show');
     this.render();
   }
+  /** 솥 칸 수: 기본 3, 공방 지붕 수리(invest_2) 뒤 4 */
+  potCap() { return this.state && this.state.flags && this.state.flags.invest_2 ? 4 : 3; }
   openCauldron() { if (!this.guardOpen()) return; this.mode = 'cauldron'; this.pot = []; $('#win').classList.add('show'); this.render(); }
   openShop(list = SHOP, title = '피오나의 물약 가게', forge = false) { if (!this.guardOpen()) return; this.mode = 'shop'; this.shopTab = 'buy'; this.forge = forge && (this.state.story?.stage || 0) >= 2; // 강화 탭은 대장간 + stage≥2(보스2 처치 후)
     this.shopList = list; this.shopTitle = title; $('#win').classList.add('show'); this.render(); }
@@ -756,14 +758,14 @@ export class UI {
         return `<button class="card pick ${left ? '' : 'dim'}" data-pot="${id}" ${left ? '' : 'disabled'}>${icon(id)}<div><b>${esc(ITEMS[id].name)}</b> <i>×${left}</i></div></button>`;
       })
       .join('');
-    const pot = [0, 1, 2]
+    const pot = Array.from({ length: this.potCap() }, (_, i) => i)
       .map((i) => (this.pot[i] ? `<button class="potslot full" data-unpot="${i}">${icon(this.pot[i])}<small>${esc(ITEMS[this.pot[i]].name)}</small></button>` : '<div class="potslot"><small>비어 있음</small></div>'))
       .join('<span class="plus">+</span>');
     const hints = RECIPES.filter((r) => isKnown(s, r) || (s.recipes[r.id] || 0) >= 1)
       .map((r) => `<button class="mini" data-fill="${r.id}" title="재료 자동 채우기">${esc(ITEMS[r.id].name)}${isKnown(s, r) ? '' : ` <small>${esc(hintText(r, s.recipes[r.id]))}</small>`}</button>`)
       .join('');
     return `<div class="cauldron"><div class="pot-row">${pot}<button class="brew" data-brew ${this.pot.length >= 2 ? '' : 'disabled'}>연성!</button></div>
-      <p class="dim">재료를 2~3개 골라 솥에 넣으세요. 모르는 조합도 실험할 수 있어요. 실패하면 찌꺼기가 나옵니다.</p>
+      <p class="dim">재료를 2~${this.potCap()}개 골라 솥에 넣으세요. 물약 조합에 솥 촉매를 하나 더 넣으면 두 병이 나옵니다. 모르는 조합도 실험할 수 있어요. 실패하면 찌꺼기가 나옵니다.</p>
       ${hints ? `<div class="known"><small>아는 조합</small> ${hints}</div>` : ''}
       <div class="grid">${list || '<p class="empty">넣을 재료가 없다.</p>'}</div></div>`;
   }
@@ -821,7 +823,7 @@ export class UI {
     else if (d.assign !== undefined && d.assign !== '') {
       if (this.pickSkill) { this.g.assignSlot(+d.assign, this.pickSkill); this.pickSkill = null; }
       else this.g.assignSlot(+d.assign, null);
-    } else if (d.pot) { if (this.pot.length < 3) this.pot.push(d.pot); }
+    } else if (d.pot) { if (this.pot.length < this.potCap()) this.pot.push(d.pot); }
     else if (d.unpot !== undefined) this.pot.splice(+d.unpot, 1);
     else if (d.fill) this.fillRecipe(d.fill);
     else if ('brew' in d) { this.g.brew(this.pot); this.pot = []; }

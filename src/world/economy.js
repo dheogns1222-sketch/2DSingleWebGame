@@ -1,5 +1,6 @@
 // World 씬 믹스인: economy
-import { ITEMS, RECIPE_BY_KEY, recipeKey } from '../data.js';
+import { ITEMS, RECIPE_BY_KEY, recipeKey, healAmount, manaAmount, WORKSHOP_BONUS_P } from '../data.js';
+import { rand } from '../sim/rng.js';
 import { stats, addItem, removeItem } from '../state.js';
 import { sfx } from '../audio.js';
 import { SKILLS } from '../data/skills.js';
@@ -17,8 +18,9 @@ export const economyMethods = {
     if (it.forget) return this.confirmForget(id);
     const st = stats(s);
     removeItem(s, id);
-    if (it.heal) s.hp = Math.min(st.hp, s.hp + it.heal);
-    if (it.mana) s.mp = Math.min(st.mp, s.mp + it.mana);
+    if (it.heal || it.healPct) s.hp = Math.min(st.hp, s.hp + healAmount(it, st.hp));
+    if (it.mana || it.manaPct) s.mp = Math.min(st.mp, s.mp + manaAmount(it, st.mp));
+    if (it.guardPct) { s.shieldHp = Math.max(s.shieldHp || 0, Math.round(st.hp * it.guardPct)); s.buffs.shield = Math.max(s.buffs.shield || 0, it.guardDur || 3); this.shieldSk = null; }
     if (it.manaFull) s.mp = st.mp;
     if (it.buff) s.buffs[it.buff] = it.dur;
     if (it.exp) this.giveExp(it.exp);
@@ -66,7 +68,11 @@ export const economyMethods = {
     for (const m of pot) need[m] = (need[m] || 0) + 1;
     for (const [m, n] of Object.entries(need)) if ((s.inv[m] || 0) < n) return;
     for (const [m, n] of Object.entries(need)) removeItem(s, m, n);
-    const r = RECIPE_BY_KEY[recipeKey(pot)];
+    // 솥 촉매: 나머지 재료가 물약 조합이면 두 병. 촉매만 빼고 레시피를 찾는다
+    const cat = pot.includes('catalyst');
+    const base = cat ? pot.filter((m, i) => i !== pot.indexOf('catalyst')) : pot;
+    const r0 = base.length >= 2 ? RECIPE_BY_KEY[recipeKey(base)] : null;
+    const r = r0 && (!cat || ITEMS[r0.id].kind === 'potion') ? r0 : null;
     if (!r) {
       addItem(s, 'sludge');
       sfx('fail');
@@ -78,10 +84,12 @@ export const economyMethods = {
     const first = !s.brewed[r.id];
     s.brewed[r.id] = true;
     s.recipes[r.id] = r.in.length;
-    addItem(s, r.id);
+    const potion = ITEMS[r.id].kind === 'potion';
+    const extra = (cat ? 1 : 0) + (potion && s.flags.invest_2 && rand() < WORKSHOP_BONUS_P ? 1 : 0);
+    addItem(s, r.id, 1 + extra);
     sfx('brew');
     if (this.player) this.fx.spawn('collect', this.player.x, this.player.y - 4, { palette: ['#0e6655', '#2ad4c0', '#ffffff'] });
-    this.ui.toast(`${ITEMS[r.id].name} 연성 성공!${first ? ' (새 조합)' : ''}`, ITEMS[r.id].color, 'loot');
+    this.ui.toast(`${ITEMS[r.id].name}${extra ? ' ×' + (1 + extra) : ''} 연성 성공!${first ? ' (새 조합)' : ''}`, ITEMS[r.id].color, 'loot');
     if (first) this.giveExp(8);
     s.flags.firstBrew = true;
     // 퀘스트 대사가 생기면 솥 창을 닫아 바로 들려준다

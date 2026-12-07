@@ -1,0 +1,94 @@
+// 데미지 숫자: 화면 해상도 DOM(선명) · 원소 색 · 같은 원소 연속타는 한 숫자로 누적.
+// 다른 원소로 때리면 이전 누적은 떠오르며 사라지고, 새 원소 색으로 새 누적을 시작한다.
+import { BRANCHES } from '../data/skillTree.js';
+import { worldToScreen } from './worldlabels.js';
+
+const HOLD = 1.1;      // 같은 원소 연속타를 합치는 시간(초)
+const CAP = 18;        // 화면에 동시에 떠 있는 숫자 상한(시야 방해 방지)
+const ELEM_OF = {};    // 스킬 id → 원소 키
+for (const [k, B] of Object.entries(BRANCHES)) for (const n of B.nodes) ELEM_OF[n.id] = k;
+export const ELEM_COLOR = Object.fromEntries(Object.entries(BRANCHES).map(([k, B]) => [k, B.color]));
+ELEM_COLOR.basic = '#f4f6f7';
+ELEM_COLOR.poison = '#c39bd3';
+
+/** 피해 원소: 스킬이 있으면 그 계열, 없으면 색 힌트(중독) 또는 기본 공격 */
+export function elemOf(sk, colorHint) {
+  if (sk && ELEM_OF[sk.id]) return ELEM_OF[sk.id];
+  if (colorHint === '#c39bd3') return 'poison';
+  return 'basic';
+}
+
+function root() {
+  let r = document.getElementById('dmgnums');
+  if (!r) {
+    r = document.createElement('div'); r.id = 'dmgnums';
+    const hud = document.getElementById('hud') || document.body;
+    hud.insertBefore(r, hud.firstChild);
+  }
+  return r;
+}
+
+/** scene에 붙는 상태: live = [{target, elem, sum, el, t, x, y, gone}] */
+export function dmgShow(scene, target, amt, elem) {
+  const D = (scene._dmg ||= { live: [] });
+  const now = scene.time.now / 1000;
+  let cur = target._dmgAcc;
+  if (cur && !cur.gone && cur.elem === elem && now - cur.t < HOLD) {
+    cur.sum += amt; cur.t = now; cur.hits++;
+    cur.el.textContent = Math.round(cur.sum);
+    cur.el.classList.remove('pop'); void cur.el.offsetWidth; cur.el.classList.add('pop'); // 누적될 때마다 살짝 튐
+    return;
+  }
+  if (cur && !cur.gone) release(cur); // 원소가 바뀌거나 시간이 지나면 이전 숫자는 떠나보낸다
+  if (D.live.filter((x) => !x.gone).length >= CAP) { const old = D.live.find((x) => !x.gone); if (old) release(old); }
+  const el = document.createElement('div');
+  el.className = 'dmg pop' + (elem === 'basic' ? ' basic' : '');
+  el.style.setProperty('--c', ELEM_COLOR[elem] || '#fff');
+  el.textContent = Math.round(amt);
+  root().appendChild(el);
+  cur = { target, elem, sum: amt, el, t: now, hits: 1, x: target.x, y: target.y - (target.isBoss ? 22 : 10), side: (D.side = -(D.side || 1)) };
+  target._dmgAcc = cur;
+  D.live.push(cur);
+}
+
+function release(c) {
+  c.gone = true;
+  c.el.classList.add('out');
+  setTimeout(() => c.el.remove(), 500);
+}
+
+/** 매 프레임: 대상 머리 위를 따라가고, 일정 시간 맞지 않으면 떠나보낸다 */
+export function dmgTick(scene) {
+  const D = scene._dmg;
+  if (!D || !D.live.length) return;
+  const now = scene.time.now / 1000;
+  for (const c of D.live) {
+    if (c.gone) continue;
+    if (c.target.active) { c.x = c.target.x; c.y = c.target.y - (c.target.isBoss ? 22 : 10); }
+    const p = worldToScreen(scene, c.x + c.side * 6, c.y);
+    c.el.style.transform = `translate(${Math.round(p.x)}px, ${Math.round(p.y)}px) translate(-50%, -100%)`;
+    if (now - c.t > HOLD || !c.target.active && now - c.t > 0.35) release(c);
+  }
+  D.live = D.live.filter((c) => !c.gone || c.el.isConnected);
+}
+
+/** 맵 이동 시 모두 정리 */
+export function dmgClear(scene) {
+  const D = scene._dmg;
+  if (!D) return;
+  for (const c of D.live) c.el.remove();
+  D.live = [];
+}
+
+/** 한 번 떠오르고 사라지는 글자(플레이어 피격·회복·방어 등) — 같은 DOM 스타일 */
+export function floatOnce(scene, x, y, text, color = '#ffffff') {
+  const el = document.createElement('div');
+  el.className = 'dmg pop small';
+  el.style.setProperty('--c', color);
+  el.textContent = text;
+  root().appendChild(el);
+  const p = worldToScreen(scene, x, y);
+  el.style.transform = `translate(${Math.round(p.x)}px, ${Math.round(p.y)}px) translate(-50%, -100%)`;
+  setTimeout(() => el.classList.add('out'), 450);
+  setTimeout(() => el.remove(), 950);
+}

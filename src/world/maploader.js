@@ -1,5 +1,6 @@
 // World 씬 믹스인: maploader
 import { resolveStart } from './startpos.js';
+import { dmgClear } from './dmgtext.js';
 import Phaser from 'phaser';
 import { TILE, MAPS, THEMES, BOSSES } from '../data.js';
 import { sfx, setRegion } from '../audio.js';
@@ -33,6 +34,7 @@ export const maploaderMethods = {
   clearMap() {
     this.mapEpoch = (this.mapEpoch || 0) + 1; // 이전 맵에서 예약된 스킬 후속타·이펙트 무효화
     if (this.fx) this.fx.clear();
+    dmgClear(this);
     this.env?.stop(true); // 맵이 바뀌면 보스 환경 연출 즉시 해제
     if (this.colliders) { this.colliders.forEach((c) => c.destroy()); this.colliders = null; }
     if (this.layer) { this.layer.destroy(); this.map.destroy(); this.layer = null; }
@@ -288,6 +290,10 @@ export const maploaderMethods = {
     p.dir = new Phaser.Math.Vector2(0, 1);
     p.inv = 0; p.dash = 0; p.atkCd = 0; p.anim = 0; p.castT = 0; p.hurtT = 0;
     this.player = p;
+    // 도착 직후 포탈 재진입 방지: 도착 지점 근처(4칸) 포탈 칸들에서 2칸 넘게 떨어졌다가 다시 들어와야 작동
+    { const cells = [], ax = Math.floor(p.x / TILE), ay = Math.floor(p.y / TILE), L = this.M.links || {};
+      for (let dy = -4; dy <= 4; dy++) for (let dx = -4; dx <= 4; dx++) if (L[this.grid[ay + dy]?.[ax + dx]]) cells.push([(ax + dx) * TILE + 8, (ay + dy) * TILE + 8]);
+      this.portalGuard = cells.length ? cells : null; }
     this.cameras.main.startFollow(p, true, 0.15, 0.15);
   },
 
@@ -296,8 +302,10 @@ export const maploaderMethods = {
     const p = this.player;
     if (!p || this.travelling) return;
     const tx = Math.floor(p.x / TILE), ty = Math.floor((p.y + 6) / TILE);
+    if (this.portalGuard && this.portalGuard.every(([gx, gy]) => Math.hypot(p.x - gx, p.y - gy) > TILE * 2)) this.portalGuard = null;
     const link = this.M.links?.[this.grid[ty]?.[tx]];
     if (!link) { this.lastSafe = { x: p.x, y: p.y }; return; }
+    if (this.portalGuard) return; // 방금 도착: 포탈 범위를 벗어났다가 다시 들어와야 이동
     if (link.need && !this.state.flags[link.need]) {
       const now = this.time.now;
       if (!this.lockToast || now - this.lockToast > 2500) {

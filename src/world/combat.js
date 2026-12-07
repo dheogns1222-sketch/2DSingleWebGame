@@ -1,5 +1,6 @@
 // World 씬 믹스인: combat
 import Phaser from 'phaser';
+import { floatOnce } from './dmgtext.js';
 import { stats } from '../state.js';
 import { sfx } from '../audio.js';
 import { DASH, dashInfo, tryDash, clampDashSpeed } from '../sim/dash.js';
@@ -157,7 +158,7 @@ export const combatMethods = {
     if (!b.active || !e.active) return;
     if (e.sealed) { this.sealedHit(e, b.x, b.y); b.destroy(); return; }
     if (b.hitSet && b.hitSet.has(e)) return;
-    this.damageEnemy(e, b.dmg);
+    this.damageEnemy(e, b.dmg, null, b.sk);
     if (b.basic) this.essenceGain(!e.active || e.hp <= 0);
     if (b.sk?.drain) { const st = stats(this.state); this.state.hp = Math.min(st.hp, this.state.hp + b.dmg * b.sk.drain); }
     if (b.slowOnHit && e.active) e.slow = b.slowOnHit;
@@ -193,14 +194,14 @@ export const combatMethods = {
     sfx('boom');
   },
 
-  aoe(x, y, r, dmg, onHit) {
+  aoe(x, y, r, dmg, onHit, sk) {
     for (const e of [...this.enemies.getChildren()]) {
       if (!e.active) continue;
       // 범위 원과 몸통 원이 겹치면 명중
       const hr = e.isBoss ? 20 : 6;
       if ((e.x - x) ** 2 + (e.y - y) ** 2 > (r + hr) ** 2) continue;
       if (e.sealed) { this.sealedHit(e, e.x, e.y); continue; }
-      this.damageEnemy(e, dmg);
+      this.damageEnemy(e, dmg, null, sk);
       onHit && e.active && onHit(e);
     }
   },
@@ -217,10 +218,6 @@ export const combatMethods = {
 
   floatText(x, y, text, color = '#ffffff') {
     if (!this.settings.dmgNumbers) return;
-    // 같은 자리에 겹치지 않게 좌우로 흩뿌리고, 떠오르며 바깥쪽으로 조금 더 벌어짐
-    this._ftSide = (this._ftSide || 1) * -1;
-    const dx = this._ftSide * Phaser.Math.Between(2, 7);
-    const t = this.add.text(x + dx, y - 8, text, { fontFamily: 'Galmuri11, monospace', fontSize: '8px', color, stroke: '#000', strokeThickness: 2, resolution: 3, letterSpacing: 1 }).setOrigin(0.5).setDepth(950);
-    this.tweens.add({ targets: t, x: x + dx * 1.3, y: y - 22, alpha: 0, duration: 600, onComplete: () => t.destroy() });
+    floatOnce(this, x, y - 8, text, color); // DOM 글자(src/world/dmgtext.js)
   },
 };

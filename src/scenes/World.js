@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { dmgTick } from '../world/dmgtext.js';
 /* global __DEV__ */
 import { TILE, VIEW_W, VIEW_H, MAPS, MANA, manaRegen } from '../data.js';
 import { newState, stats, save, load, hasSave, loadSettings, saveSettings, SLOTS, slotInfo, currentSlot, setCurrentSlot } from '../state.js';
@@ -250,6 +251,7 @@ export class World extends Phaser.Scene {
     this.updateDrops();
     this.updateAmbient(dt);
     this.updateDecor(dt);
+    dmgTick(this);
     this.spawnLoop(dt);
     this.nearby();
     this.updateNav(dt);

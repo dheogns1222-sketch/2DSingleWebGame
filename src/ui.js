@@ -186,10 +186,12 @@ export class UI {
       const pct = sk ? Math.min(1, c / sk.cd) : 0;
       const lowmp = sk && s.mp < sk.mp;
       const slv = sk ? sk.slv : 0;
-      html += `<div class="slot ${locked ? 'locked' : ''} ${lowmp ? 'lowmp' : ''} ${sk && slv >= sk.maxLv ? 'gold' : ''}" data-slot="${i}" title="${sk ? esc(sk.name + ' — ' + sk.desc) : ''}">
+      // 강화 단계는 숫자 대신 아이콘 테두리·발광으로(lv1~5), 5단계 = 금테. 단축키가 가장 먼저 읽히게
+      const elc = sk ? (sk.color || SKILL_TYPES[sk.type].color) : '';
+      html += `<div class="slot ${locked ? 'locked' : ''} ${lowmp ? 'lowmp' : ''} ${sk ? 'lv' + Math.min(5, slv) : ''} ${sk && slv >= sk.maxLv ? 'gold' : ''}" style="${sk ? '--el:' + elc : ''}" data-slot="${i}" title="${sk ? esc(sk.name + ' — ' + sk.desc + ' (강화 ' + slv + '/' + sk.maxLv + ')') : ''}">
         ${sk ? skillIcon(id) : locked ? `<span class="lock">Lv${SLOT_LEVELS[i]}</span>` : ''}${sk ? `<i class="tdot" style="--c:${SKILL_TYPES[sk.type].color}"></i>` : ''}
         ${pct > 0 ? `<span class="cd" style="--p:${pct}"></span>` : ''}
-        ${slv > 1 ? `<i class="slv">${slv}</i>` : ''}<b class="key">${KEYS[i]}</b></div>`;
+        <b class="key">${KEYS[i]}</b></div>`;
     }
     // 미사용 마법 포인트가 있으면 스킬(K) 버튼에 점
     document.querySelector('[data-open="skills"]')?.classList.toggle('dot', pointsAvailable(s) > 0);

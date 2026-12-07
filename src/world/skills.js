@@ -123,7 +123,7 @@ export const skillsMethods = {
         for (const b of this.ebullets.getChildren()) if (Phaser.Math.Distance.Between(b.x, b.y, p.x, p.y) < sk.radius) { b.setVelocity(0, 0); b.frozen = sk.freeze; b.reflect = !!sk.reflect; }
         // Lv4+ 파쇄: 정지가 풀리는 순간 멈췄던 적에게 피해
         if (sk.shatter) this.later(sk.freeze * 1000, () => {
-          for (const e of hit) if (e.active) { this.skFx(sk, 'hitSpark', e.x, e.y); this.damageEnemy(e, dmg); }
+          for (const e of hit) if (e.active) { this.skFx(sk, 'hitSpark', e.x, e.y); this.damageEnemy(e, dmg, null, sk); }
           if (hit.length) { this.skillImpact(sk, p.x, p.y, null); sfx('boom'); }
         });
         this.cameras.main.flash(200, 120, 80, 160);
@@ -233,7 +233,7 @@ export const skillsMethods = {
     if (sk.vis.palette) this.ring(x, y, r * 0.6, this.skCol(sk, 1), 260, 0.1);
     // 픽셀 이펙트를 판정 반경에 맞춰 키운다(이펙트 기본 반경 FX_R 기준) — 그려진 폭발 = 실제 피격 범위
     if (fxName) this.skFx(sk, fxName, x, y + 4, { scale: Math.max(sk.vis.scale || 1, r / (FX_R[fxName] || r)) });
-    this.aoe(x, y, r, dmg, onHit);
+    this.aoe(x, y, r, dmg, onHit, sk);
     this.breakCracks(x, y, r);
     if (impact) this.skillHit(sk, x, y, null, dmg, 0, true);
     sfx('boom');
@@ -344,7 +344,7 @@ export const skillsMethods = {
       this.later(k * 70, () => {
         if (!e.active) return;
         this.skFx(sk, sk.id === 'chain' ? 'darkBoom' : 'hitSpark', e.x, e.y);
-        this.damageEnemy(e, dmg);
+        this.damageEnemy(e, dmg, null, sk);
         if (!e.active) return;
         if (sk.status) this.applyStatus(e, sk); else e.slow = 1;   // 사슬 Lv4: 기절
         this.skillImpact(sk, e.x, e.y, e);
@@ -437,7 +437,7 @@ export const skillsMethods = {
         if (m.life <= 0) { m.area.destroy(); m.destroy(); }
       } else if (m.kind === 'zone') {
         m.tick -= dt;
-        if (m.tick <= 0) { m.tick = 0.5; this.aoe(m.x, m.y, m.r, m.dmg, (e) => this.applyStatus(e, sk)); }
+        if (m.tick <= 0) { m.tick = 0.5; this.aoe(m.x, m.y, m.r, m.dmg, (e) => this.applyStatus(e, sk), sk); }
         m.setAlpha(Math.min(0.85, m.life * 1.7));
         if (m.life <= 0) m.destroy();
       }
@@ -481,7 +481,8 @@ export const skillsMethods = {
     if (free >= 0) s.slots[free] = id;
     if (why) {
       this.ui.toast(`✦ 새 마법 습득: ${SKILLS[id].name} (${why}) — K에서 슬롯 지정`, SKILLS[id].color);
-      if (this.player) this.fx.spawn('levelUp', this.player.x, this.player.y + 8, { follow: this.player, palette: ['#1b2631', SKILLS[id].color, '#ffffff'] });
+      // 새 마법 습득은 레벨업과 다른 연출(레벨업 이펙트는 실제 레벨이 오를 때만)
+      if (this.player) this.fx.spawn('rune', this.player.x, this.player.y + 4, { follow: this.player, palette: ['#1b2631', SKILLS[id].color, '#ffffff'] });
     }
   },
   assignSlot(i, skill) {

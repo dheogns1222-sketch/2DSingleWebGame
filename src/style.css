@@ -468,3 +468,25 @@ body.on-title #wlabels { display: none; }
 #wlabels .wl-name { font-size: 13px; font-weight: 700; color: #fff; background: rgba(12, 10, 22, 0.78); border: 1px solid rgba(255, 255, 255, 0.18); padding: 1px 7px 2px; border-radius: 3px; letter-spacing: 0.02em; }
 #wlabels .wl-pop { font-size: 13px; color: #fff; background: var(--panel); border: 1px solid var(--line); padding: 3px 9px 4px; border-radius: var(--r); }
 #wlabels .wl-pop b { color: #111; background: var(--accent); padding: 0 5px; border-radius: 2px; margin-right: 6px; font-weight: 700; }
+
+/* 데미지 숫자(src/world/dmgtext.js): 원소 색 · 두꺼운 어두운 외곽선 · 누적 시 튐 */
+#dmgnums { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
+body.on-title #dmgnums { display: none; }
+#dmgnums .dmg { position: absolute; left: 0; top: 0; font-family: "Galmuri11", var(--font-ui); font-weight: 700; font-size: 17px; line-height: 1; color: var(--c);
+  text-shadow: -2px 0 #0b0a12, 2px 0 #0b0a12, 0 -2px #0b0a12, 0 2px #0b0a12, -1px -1px #0b0a12, 1px 1px #0b0a12, -1px 1px #0b0a12, 1px -1px #0b0a12;
+  transition: opacity 0.45s, margin-top 0.45s; will-change: transform; white-space: nowrap; }
+#dmgnums .dmg.basic { font-size: 14px; }
+#dmgnums .dmg.small { font-size: 13px; }
+#dmgnums .dmg.pop { animation: dmgpop 0.16s steps(2); }
+#dmgnums .dmg.out { opacity: 0; margin-top: -18px; }
+@keyframes dmgpop { 0% { font-size: 21px; } 100% { } }
+
+/* 스킬 슬롯 v3.3.3: 단축키 우선 · 강화 단계는 아이콘 변화로(숫자 제거) · 5단계 금테 유지 */
+#slots .slot .key { left: 2px; top: 2px; font-size: 11px; font-weight: 700; color: #fff; background: rgba(8, 7, 14, 0.85); padding: 0 3px; border-radius: 2px; line-height: 13px; z-index: 2; }
+#slots .slot.lv2 { border-color: color-mix(in srgb, var(--el) 55%, transparent); }
+#slots .slot.lv3 { border-color: var(--el); box-shadow: 0 0 0 1px color-mix(in srgb, var(--el) 35%, transparent) inset; }
+#slots .slot.lv4 { border-color: var(--el); box-shadow: 0 0 5px color-mix(in srgb, var(--el) 70%, transparent), 0 0 0 1px var(--el) inset; }
+#slots .slot.lv4 .sk-img, #slots .slot.lv4 img { filter: brightness(1.12) saturate(1.15); }
+#slots .slot.lv3::after, #slots .slot.lv4::after { content: ''; position: absolute; right: 3px; top: 3px; width: 4px; height: 4px; background: var(--el); box-shadow: 0 0 3px var(--el); }
+#slots .slot.lv4::before { content: ''; position: absolute; left: 3px; bottom: 3px; width: 3px; height: 3px; background: var(--el); }
+#slots .slot.gold::after { background: #f7dc6f; box-shadow: 0 0 4px #f1c40f; }

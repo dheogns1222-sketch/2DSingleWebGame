@@ -236,7 +236,20 @@ export function installDecor(World) {
     o.body.updateCenter();
     o.stage = -1;
     this.cauldronBig = o;
-    this.pillar = this.add.rectangle(cx, by - 40, 14, 40, 0x9ff5ea).setOrigin(0.5, 1).setBlendMode(Phaser.BlendModes.ADD).setDepth(by + 1).setAlpha(0);
+    // 빛기둥: 단색 사각형(ADD)은 흰 상자처럼 보였다 → 가로·세로로 옅어지는 도트 단계 그라데이션 텍스처
+    if (!this.textures.exists('pillar_glow')) {
+      const W = 16, H = 64, c = this.textures.createCanvas('pillar_glow', W, H), g = c.getContext();
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+        const hx = 1 - Math.abs(x + 0.5 - W / 2) / (W / 2);   // 가운데 1 → 가장자리 0
+        const vy = (y + 0.5) / H;                               // 위 0 → 아래 1
+        const a = Math.round(Math.pow(hx, 1.6) * Math.pow(vy, 0.8) * 4) / 4; // 4단계(도트 느낌)
+        if (a <= 0) continue;
+        g.fillStyle = `rgba(${hx > 0.7 ? '235,255,250' : '159,245,234'},${(a * 0.9).toFixed(2)})`;
+        g.fillRect(x, y, 1, 1);
+      }
+      c.refresh();
+    }
+    this.pillar = this.add.image(cx, by - 40, 'pillar_glow').setOrigin(0.5, 1).setBlendMode(Phaser.BlendModes.ADD).setDepth(by + 1).setAlpha(0);
     this.cauldronSteam = this.textures.exists('amb_firefly') ? this.add.particles(cx, by - 60, 'amb_firefly', {
       lifespan: 1600, frequency: 340, quantity: 1, speedY: { min: -26, max: -14 }, speedX: { min: -6, max: 6 },
       scale: { start: 1, end: 2 }, alpha: { start: 0.55, end: 0 }, tint: 0xd8f5f0,
@@ -265,7 +278,7 @@ export function installDecor(World) {
       const pl = this.pillar;
       if (pl) {
         const A = [0, 0.35, 0.6, 0.9][st], H = [0, 60, 90, 130][st];
-        pl.setSize(14 + st * 3, H).setDisplaySize(14 + st * 3, H || 1).setAlpha(A * (0.8 + 0.2 * Math.sin(this.time.now / 400)) * 0.5);
+        pl.setDisplaySize(14 + st * 3, H || 1).setAlpha(A * (0.8 + 0.2 * Math.sin(this.time.now / 400)) * 0.5);
         pl.y = c.y - 30;
       }
     }

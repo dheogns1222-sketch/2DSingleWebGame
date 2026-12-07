@@ -9,6 +9,7 @@ import { AI_DEFAULTS, newAI, nextMobState, wanderStep, newStuck, trackStuck, agg
 import { createSpawner, normalizePoints, MIN_PLAYER_DIST } from '../sim/spawner.js';
 import { separationVectors } from '../sim/separation.js';
 import { rand } from '../sim/rng.js';
+import { dmgShow, elemOf } from './dmgtext.js';
 import { devLog } from '../devhook.js';
 
 // 적 몸통 상한(px). 타일 16px 안에 들어와야 1칸 통로·문을 지날 수 있다
@@ -201,8 +202,13 @@ export const enemiesMethods = {
         continue;
       }
       if (e.home && Phaser.Math.Distance.Between(e.x, e.y, e.home.x, e.home.y) > 150) { this.physics.moveTo(e, e.home.x, e.home.y, e.def.spd); continue; }
-      if (e.def.mini && d < 160) { this.ui.bossBar(e.def.name, e.hp / e.maxHp); this.env.start(e.type); this.envOwner = e; if (!e.warned) { e.warned = true; this.warnPower(e.def); } }
-      else if (e.def.mini && d > 280 && this.envOwner === e) { this.env.stop(); this.envOwner = null; } // 그 필드 보스에게서 멀어지면 걷힘
+      if (e.def.mini) {
+        // 유효 전투 영역: 160px 안 + 벽에 가리지 않음, 또는 교전 중(최근 피격). 벽 너머 던전 입구 등에서는 뜨지 않는다
+        if (!e.engaged && ((d < 160 && this.lineClear(e.x, e.y, p.x, p.y)) || e.hitByPlayer)) e.engaged = true;
+        if (e.engaged && d > 280) { e.engaged = false; e.hitByPlayer = false; }
+        if (e.engaged) { this.ui.bossBar(e.def.name, e.hp / e.maxHp); if (this.envOwner !== e) { this.env.start(e.type); this.envOwner = e; } if (!e.warned) { e.warned = true; this.warnPower(e.def); } }
+        else if (this.envOwner === e) { this.env.stop(); this.envOwner = null; this.ui.bossBar(null); } // 그 필드 보스에게서 멀어지면 걷힘
+      }
       if (d > 260) { e.setVelocity(0, 0); continue; }
       if (e.def.ranged) {
         const want = d < 70 ? -1 : d > 110 ? 1 : 0;
@@ -228,16 +234,17 @@ export const enemiesMethods = {
     this.time.delayedCall(4000, () => b.active && b.destroy());
   },
 
-  damageEnemy(e, dmg, color) {
+  damageEnemy(e, dmg, color, sk) {
     if (!e.active) return;
     const amt = Math.max(1, Math.round(dmg));
     e.hp -= amt;
     e.hitT = 0.12;
     if (e.ai) e.ai = aggroOnHit(e.ai); // 피격 어그로
+    e.hitByPlayer = true;
     e.setTintFill(0xffffff);
     this.time.delayedCall(60, () => { if (!e.active) return; if (e.eliteTint) e.setTint(e.eliteTint); else if (e.sealed) e.setTint(0x6a5a8a); else e.clearTint(); });
     if (!e.isBoss) this.morph(e, 1.25, 0.75, 60);
-    this.floatText(e.x, e.y - (e.isBoss ? 20 : 4), amt, color || (e.isBoss ? '#ffd166' : '#ffffff'));
+    if (this.settings.dmgNumbers) dmgShow(this, e, amt, elemOf(sk || this._dmgSk, color)); // 원소 색·같은 원소 누적(src/world/dmgtext.js)
     sfx('hit');
     if (e.isBoss) this.ui.bossBar(e.def.name, e.hp / e.maxHp);
     if (e.hp <= 0) this.killEnemy(e);
@@ -248,6 +255,7 @@ export const enemiesMethods = {
     if (e.isBoss) return this.killBoss(e);
     const def = e.def;
     this.fx.spawn('poof', e.x, e.y + 4);
+    if (e.fromBoss) { e.destroy(); return; } // 보스 소환몹: 보상 없음(경험치·드랍·골드·처치 집계 모두 제외)
     const [item, chance] = def.drop;
     { const r = rand(), hit = e.elite || r < chance; devLog('drop', { mob: e.type, item, p: chance, r, hit }); if (hit) this.dropItem(e.x, e.y, item); }
     if (e.elite || rand() < MANA.CRYSTAL_P) this.dropItem(e.x + 6, e.y - 2, 'mana', MANA.CRYSTAL); // 마나 결정
@@ -278,6 +286,14 @@ export const enemiesMethods = {
     this.giveExp(Math.max(1, Math.round(def.exp * (e.elite ? 4 : 1) * expMul(this.state.lv, def.lv || this.state.lv))));
     s.kills = (s.kills || 0) + 1;
     this.questEvent({ type: 'kill', target: e.type });
+  },
+
+  /** 두 점 사이에 충돌 타일(벽)이 없는지 — 8px 간격 표본 */
+  lineClear(x1, y1, x2, y2) {
+    if (!this.layer) return true;
+    const n = Math.ceil(Math.hypot(x2 - x1, y2 - y1) / 8);
+    for (let i = 1; i < n; i++) { const t = this.layer.getTileAtWorldXY(x1 + (x2 - x1) * i / n, y1 + (y2 - y1) * i / n); if (t && t.collides) return false; }
+    return true;
   },
 
   giveExp(n) {

@@ -13,7 +13,7 @@
 - 릴리스 순서: CHANGELOG → package.json 버전 → 빌드 → 커밋 → 태그 vX.Y.Z → push → gh release → Render Manual Deploy → `npm run build:launcher` → GitHub Desktop 클론 `D:\개인 프로젝트\ghost\2DSingleWebGame`에서 `git pull --ff-only`.
 - 버전 `a.b.c`: a = Render 배포 때 +1(b·c 0) · b = 대규모 기능 추가 +1(c 0) · c = 커밋된 기능 코드 반영 +1. 다음 배포 = 1.0.0.
 - 배포: 2DSingleWebGame → Render Static Site (Build 비움, Publish `.`).
-- **테스트 빌드(필수, 요청 없이)**: 이슈 수정·기능 개선·추가가 끝나 dev에 커밋하면 곧바로 `powershell -ExecutionPolicy Bypass -File toolsuild-launcher-test.ps1` 실행 → 바탕화면 `솥의 견습생 vX.Y.Z (테스트).exe` 갱신(이전 테스트 exe 삭제) + 바탕화면 `솥의 견습생 테스트 빌드 안내.txt`(개발 명령 사용법·히스토리, 원본 docs/dev/TEST_BUILD_GUIDE.md) 같은 경로에 덮어쓰기. 개발 명령을 바꾸면 그 원본의 표·히스토리부터 고친다. 작업 기록은 docs/HISTORY_v2.md·CHANGELOG에 이슈/개선/버전 구분.
+- **테스트 빌드(필수, 요청 없이)**: 이슈 수정·기능 개선·추가가 끝나 dev에 커밋하면 곧바로 `powershell -ExecutionPolicy Bypass -File tools\build-launcher-test.ps1` 실행 → 바탕화면 `솥의 견습생 vX.Y.Z (테스트).exe` 갱신(이전 테스트 exe 삭제) + 바탕화면 `솥의 견습생 테스트 빌드 안내.txt`(개발 명령 사용법·히스토리, 원본 docs/dev/TEST_BUILD_GUIDE.md) 같은 경로에 덮어쓰기. 개발 명령을 바꾸면 그 원본의 표·히스토리부터 고친다. 작업 기록은 docs/HISTORY_v2.md·CHANGELOG에 이슈/개선/버전 구분.
 
 ## 스킬·하위 에이전트 (2026-12-07 HQ 스킬도서관 기준)
 - 스킬 `.claude/skills`: 도트 `hq-pixel-pipeline`·`hq-art-style-presets`·`sprite-stacking`, 게임 `hq-game-studio`·`hq-game-design-kit`·`hq-web-game-kit`·`hq-game-toolchain`, 소리 `hq-audio-production`, 글 `cauldron-dialogue-style`(대사 원장, 시나리오 작가 관리), 공통 `hq-coding-discipline`·`hq-korean-writing`·`hq-ui-slop-audit`·`hq-interview-grill`·`hq-terse-mode`·`hq-design-reference`·`hq-mascot-ip`·`output-quality-rubrics`·`ui-ux-pro-max`.

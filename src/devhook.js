@@ -6,6 +6,6 @@ const LOG = [];
 export function devLog(kind, data) {
   if (!DEV) return;
   LOG.push({ t: Date.now(), kind, ...data });
-  if (LOG.length > 200) LOG.shift();
+  if (LOG.length > 5000) LOG.shift(); // 플레이 로그(보스전·피격·사망·레벨업·드롭) — 개발 빌드 log 명령으로 내보냄
 }
 export const devLogs = () => LOG;

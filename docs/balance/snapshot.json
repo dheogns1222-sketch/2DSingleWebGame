@@ -1,0 +1,230 @@
+{
+ "maps": {
+  "forest": {
+   "map": "forest",
+   "region": "forest",
+   "depth": "field",
+   "band": "1~11",
+   "mobLv": 6,
+   "expPerKill": 6,
+   "minutes": 25.3,
+   "minPerLv": 2.5
+  },
+  "d1": {
+   "map": "d1",
+   "region": "forest",
+   "depth": 1,
+   "band": "11~19",
+   "mobLv": 15,
+   "expPerKill": 20,
+   "minutes": 20.1,
+   "minPerLv": 2.5
+  },
+  "d1b": {
+   "map": "d1b",
+   "region": "forest",
+   "depth": 2,
+   "band": "19~25",
+   "mobLv": 22,
+   "expPerKill": 26,
+   "minutes": 20,
+   "minPerLv": 3.3
+  },
+  "volcano": {
+   "map": "volcano",
+   "region": "volcano",
+   "depth": "field",
+   "band": "25~33",
+   "mobLv": 29,
+   "expPerKill": 40,
+   "minutes": 25.1,
+   "minPerLv": 3.1
+  },
+  "d2": {
+   "map": "d2",
+   "region": "volcano",
+   "depth": 1,
+   "band": "33~40",
+   "mobLv": 37,
+   "expPerKill": 59,
+   "minutes": 20.1,
+   "minPerLv": 2.9
+  },
+  "d2b": {
+   "map": "d2b",
+   "region": "volcano",
+   "depth": 2,
+   "band": "40~45",
+   "mobLv": 43,
+   "expPerKill": 52,
+   "minutes": 20.1,
+   "minPerLv": 4
+  },
+  "cathedral": {
+   "map": "cathedral",
+   "region": "cathedral",
+   "depth": "field",
+   "band": "45~53",
+   "mobLv": 49,
+   "expPerKill": 89,
+   "minutes": 25,
+   "minPerLv": 3.1
+  },
+  "d3": {
+   "map": "d3",
+   "region": "cathedral",
+   "depth": 1,
+   "band": "53~60",
+   "mobLv": 57,
+   "expPerKill": 117,
+   "minutes": 20,
+   "minPerLv": 2.9
+  },
+  "d3b": {
+   "map": "d3b",
+   "region": "cathedral",
+   "depth": 2,
+   "band": "60~65",
+   "mobLv": 63,
+   "expPerKill": 95,
+   "minutes": 20,
+   "minPerLv": 4
+  },
+  "distillery": {
+   "map": "distillery",
+   "region": "distillery",
+   "depth": "all",
+   "band": "65~80",
+   "mobLv": 73,
+   "expPerKill": 236,
+   "minutes": 35,
+   "minPerLv": 2.3
+  }
+ },
+ "regions": {
+  "forest": {
+   "region": "forest",
+   "lv": 13,
+   "hitsNormal": 4.05,
+   "hitsMin": 2.72,
+   "hitsMax": 5.25,
+   "hitsElite": 14.2,
+   "maxHitPct": 0.111,
+   "need": 12260,
+   "hours": 1.09
+  },
+  "volcano": {
+   "region": "volcano",
+   "lv": 35,
+   "hitsNormal": 4.29,
+   "hitsMin": 3.03,
+   "hitsMax": 5.81,
+   "hitsElite": 15,
+   "maxHitPct": 0.147,
+   "need": 36127,
+   "hours": 1.09
+  },
+  "cathedral": {
+   "region": "cathedral",
+   "lv": 55,
+   "hitsNormal": 3.52,
+   "hitsMin": 2.89,
+   "hitsMax": 4.29,
+   "hitsElite": 12.3,
+   "maxHitPct": 0.104,
+   "need": 65248,
+   "hours": 1.08
+  },
+  "distillery": {
+   "region": "distillery",
+   "lv": 73,
+   "hitsNormal": 3.56,
+   "hitsMin": 2.9,
+   "hitsMax": 4.75,
+   "hitsElite": 12.5,
+   "maxHitPct": 0.11,
+   "need": 70179,
+   "hours": 0.58
+  }
+ },
+ "bosses": {
+  "king_slime": {
+   "id": "king_slime",
+   "kind": "mini",
+   "lv": 9,
+   "ttk": 121,
+   "maxHitPct": 0.154
+  },
+  "alpha_wolf": {
+   "id": "alpha_wolf",
+   "kind": "mini",
+   "lv": 11,
+   "ttk": 121,
+   "maxHitPct": 0.151
+  },
+  "mimic": {
+   "id": "mimic",
+   "kind": "mini",
+   "lv": 33,
+   "ttk": 121,
+   "maxHitPct": 0.165
+  },
+  "knight": {
+   "id": "knight",
+   "kind": "mini",
+   "lv": 53,
+   "ttk": 121,
+   "maxHitPct": 0.153
+  },
+  "lt1": {
+   "id": "lt1",
+   "kind": "lt",
+   "lv": 19,
+   "ttk": 180,
+   "maxHitPct": 0.183
+  },
+  "lt2": {
+   "id": "lt2",
+   "kind": "lt",
+   "lv": 40,
+   "ttk": 180,
+   "maxHitPct": 0.18
+  },
+  "lt3": {
+   "id": "lt3",
+   "kind": "lt",
+   "lv": 60,
+   "ttk": 180,
+   "maxHitPct": 0.18
+  },
+  "boss1": {
+   "id": "boss1",
+   "kind": "lord",
+   "lv": 25,
+   "ttk": 240,
+   "maxHitPct": 0.22
+  },
+  "boss2": {
+   "id": "boss2",
+   "kind": "lord",
+   "lv": 45,
+   "ttk": 240,
+   "maxHitPct": 0.22
+  },
+  "boss3": {
+   "id": "boss3",
+   "kind": "lord",
+   "lv": 65,
+   "ttk": 240,
+   "maxHitPct": 0.22
+  },
+  "boss4": {
+   "id": "boss4",
+   "kind": "final",
+   "lv": 80,
+   "ttk": 300,
+   "maxHitPct": 0.25
+  }
+ },
+ "totalHours": 5.29
+}

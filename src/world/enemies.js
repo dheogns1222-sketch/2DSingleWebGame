@@ -283,6 +283,7 @@ export const enemiesMethods = {
   giveExp(n) {
     const ups = gainExp(this.state, n);
     if (ups) {
+      devLog('lvup', { lv: this.state.lv, map: this.mapId });
       sfx('level');
       this.ui.setFace('happy', 1500);
       this.fx.spawn('levelUp', this.player.x, this.player.y + 8, { follow: this.player });
@@ -344,13 +345,14 @@ export const enemiesMethods = {
       if (amt <= 0) { p.inv = 0.3; return; }
     }
     s.hp -= amt;
+    devLog('hit', { src: src ? (src.bossId || src.type || (src.isBoss ? 'boss' : 'bullet')) : 'zone', amt, hpPct: +(amt / st.hp).toFixed(3), map: this.mapId, lv: s.lv });
     p.inv = 0.7;
     p.hurtT = 0.22;
     this.floatText(p.x, p.y - 6, amt, '#ff6b6b');
     this.shake(90, 0.006);
     sfx('hurt');
     if (src) { const a = Math.atan2(p.y - src.y, p.x - src.x); p.setVelocity(Math.cos(a) * 160, Math.sin(a) * 160); }
-    if (s.hp <= 0) this.die();
+    if (s.hp <= 0) { devLog('death', { map: this.mapId, lv: s.lv, x: Math.round(p.x / 16), y: Math.round(p.y / 16), by: src ? (src.bossId || src.type || 'bullet') : 'zone' }); this.die(); }
   },
 
   die() {

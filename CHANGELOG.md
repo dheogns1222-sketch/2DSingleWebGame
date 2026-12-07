@@ -7,6 +7,14 @@
 - 0.6.0까지는 이전 규칙(SemVer)으로 매김. 다음 배포가 1.0.0.
 - 각 버전은 git 태그 `vX.Y.Z`와 GitHub Release로 남긴다. 게임 안 타이틀 화면에도 버전이 표시된다.
 
+## [3.2.1] — 2026-12-07 · dev (미배포) · 측정 도구 (검토 보고서 P2·P5·P6·P11·P12)
+### 추가 (U-16)
+- 골드·재료 흐름·해금 간격 모형(src/sim/economy.js, node tools/econ-report.mjs --write → docs/balance/economy-report.md)
+- 밸런스 스냅샷·변경 전후 비교(node tools/balance-snapshot.mjs [--diff <커밋>]), 스냅샷이 계산과 다르면 테스트 실패
+- 개발 빌드 플레이 로그(보스전 시간·피격 원인·사망·레벨업) + `log` 명령으로 내보내기, 보정 리포트(node tools/calibrate.mjs <로그>) — 보정값은 제안만
+- 인카운터 관찰 체크리스트(docs/balance/encounter-qa-checklist.md)
+- 테스트 137개(+10, 도구 무결성만 — 밸런스 목표 아님). 게임 수치·로직 변경 없음
+
 ## [3.2.0] — 2026-12-07 · dev (미배포) · 개발 도구 B안 1단계
 ### 추가 (U-15, 시스템 레퍼런스 키트 검토 P7·P8·P9)
 - 게임플레이 난수를 시드 난수 한 곳으로(src/sim/rng.js): 드롭·상자·낚시·망각 재료·스폰·배회·보스 패턴. 평소 플레이는 매번 다른 시드라 체감 변화 없음

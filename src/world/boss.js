@@ -6,6 +6,7 @@ import { sfx, bossMusic } from '../audio.js';
 import { createPatternRunner } from '../sim/bossPattern.js';
 import { FX_HEART } from '../sim/skillFx.js';
 import { rand } from '../sim/rng.js';
+import { devLog } from '../devhook.js';
 import { pixelSquash } from './enemies.js';
 
 // 패턴 소환 동시 상한 (보스 제외 잡몹)
@@ -167,7 +168,7 @@ export const bossMethods = {
     if (b.sealed) { b.setVelocity(0, 0); return; }
     const playerIn = this.inArena(p.x, p.y);
     if (!b.awake) {
-      if (playerIn) { b.awake = true; b.setDepth(b.y + 10); this.bossIntro(b); }
+      if (playerIn) { b.awake = true; b.setDepth(b.y + 10); this.bossIntro(b); b.devT0 = this.time.now; devLog('boss_start', { boss: b.bossId, lv: this.state.lv }); }
       b.setVelocity(0, 0);
       return;
     }
@@ -319,6 +320,7 @@ export const bossMethods = {
   killBoss(b) {
     const s = this.state;
     const id = b.bossId, def = b.def;
+    devLog('boss_end', { boss: id, lv: s.lv, sec: b.devT0 ? (this.time.now - b.devT0) / 1000 : null });
     this.bossFx('bigBoom', b);
     this.shake(500, 0.015);
     sfx('boom');

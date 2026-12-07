@@ -1,3 +1,4 @@
+/* global __VERSION__ */
 // 개발 빌드 전용 도구(npm run build:dev · 테스트 exe · npm run dev). 출시 빌드에는 포함되지 않는다.
 // ` (백틱) 키: 명령 창 열기/닫기 · F2: 상태 오버레이 켜기/끄기
 import { MAPS, ITEMS, ENEMIES, MAX_LV } from '../data.js';
@@ -15,7 +16,7 @@ const CSS = `
 #devov{position:fixed;right:8px;bottom:64px;z-index:9998;font:11px/1.35 Galmuri11,monospace;background:#0b0a12cc;border:1px solid #3a2f5c;color:#d8d2ff;padding:6px 8px;white-space:pre;pointer-events:none;max-width:44vw}
 #devtag{position:fixed;left:8px;bottom:4px;z-index:9998;font:10px Galmuri11,monospace;color:#ff7ab6;pointer-events:none}`;
 
-const HELP = `명령: help · seed [n] · go <맵> [표식] · boss · lv <n> · give <아이템> [개수] · gold <n> · heal · god · ov · new(새 게임, 개발용 저장 공간)
+const HELP = `명령: help · seed [n] · go <맵> [표식] · boss · lv <n> · give <아이템> [개수] · gold <n> · heal · god · ov · log(플레이 로그 내보내기) · logclear · new(새 게임, 개발용 저장 공간)
 맵: ${Object.keys(MAPS).join(' ')}`;
 
 const SEED_MAP = { forest: 'd1b', d1: 'd1b', d1b: 'd1b', volcano: 'd2b', d2: 'd2b', d2b: 'd2b', cathedral: 'd3b', d3: 'd3b', d3b: 'd3b', distillery: 'distillery', town: 'd1b' };
@@ -34,6 +35,7 @@ function run(line) {
   if (!cmd || cmd === 'help') return HELP;
   if (cmd === 'seed') return a[0] ? `시드 ${setSeed(+a[0])} (같은 조작 = 같은 드롭)` : `시드 ${getSeed()} · 사용 ${rngCalls()}회`;
   if (cmd === 'ov') { dev.overlay = !dev.overlay; return '오버레이 ' + (dev.overlay ? '켬' : '끔'); }
+  if (cmd === 'new' && S) { const t = document.getElementById('title'); if (t) t.classList.remove('show'); if (S.ui) S.ui.mode = null; S.startGame(newState(), true); return '새 게임(개발용 저장 공간)'; }
   if (!S || !S.state) return '게임을 시작한 뒤 쓸 수 있습니다';
   const s = S.state;
   switch (cmd) {
@@ -57,9 +59,15 @@ function run(line) {
       s.inv[a[0]] = (s.inv[a[0]] || 0) + (+a[1] || 1);
       return `${ITEMS[a[0]].name} +${+a[1] || 1}`;
     }
-    case 'new': S.startGame(newState(), true); return '새 게임(개발용 저장 공간)';
     case 'gold': s.gold = Math.max(0, +a[0] || 0); return `골드 ${s.gold}`;
     case 'heal': { const st = stats(s); s.hp = st.hp; s.mp = st.mp; return '회복'; }
+    case 'log': {
+      const data = { version: __VERSION__, seed: getSeed(), exported: new Date().toISOString(), events: devLogs() };
+      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(data)], { type: 'application/json' }));
+      a.download = `playlog_v${__VERSION__}_${Date.now()}.json`; a.click();
+      return `플레이 로그 ${data.events.length}건 내보냄 → node tools/calibrate.mjs <파일>`;
+    }
+    case 'logclear': devLogs().length = 0; return '로그 비움';
     case 'god': dev.god = !dev.god; return '무적 ' + (dev.god ? '켬' : '끔');
     default: return '모르는 명령. help';
   }
@@ -118,6 +126,6 @@ export function install() {
     S.__devHooked = true; clearInterval(hook);
   }, 300);
   setInterval(() => { ov.style.display = dev.overlay ? 'block' : 'none'; if (dev.overlay) ov.textContent = overlayText(); }, 250);
-  window.__dev = { run, dev, ENEMIES };
+  window.__dev = { run, dev, ENEMIES, logs: devLogs };
   window.__newState = newState; // 자동 점검 스크립트용(개발 빌드만)
 }

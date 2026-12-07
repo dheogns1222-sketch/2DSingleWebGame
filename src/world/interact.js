@@ -3,6 +3,7 @@ import Phaser from 'phaser';
 import { TILE, MAPS, ITEMS, ENEMIES, MERCHANT_LINES, MERCHANT_HINTS, SIGN_HINTS, PUZZLE_HINTS, FORGET, MANA } from '../data.js';
 import { stats, addItem, removeItem } from '../state.js';
 import { sfx } from '../audio.js';
+import { rand } from '../sim/rng.js';
 
 export const interactMethods = {
 
@@ -102,7 +103,7 @@ export const interactMethods = {
     for (let i = 0; i < n; i++) this.dropItem(o.x, o.y + 6, Phaser.Utils.Array.GetRandom(pool));
     const gold = Phaser.Math.Between(15, 40) * ({ forest: 1, d1: 2, d1b: 2, volcano: 2, d2: 3, d2b: 3, cathedral: 3, d3: 4, d3b: 4, distillery: 5 }[this.mapId] || 1);
     this.dropItem(o.x, o.y + 6, 'gold', gold);
-    if (this.M.potionChest !== false && Math.random() < 0.5) this.dropItem(o.x, o.y + 6, 'hp_potion');
+    if (this.M.potionChest !== false && rand() < 0.5) this.dropItem(o.x, o.y + 6, 'hp_potion');
     const fg = this.rollForget(FORGET.chest); // C-2 대륙 망각 재료
     if (fg) { this.dropItem(o.x, o.y + 6, fg); this.ui.toast(`✦ 상자 깊은 곳에 ${ITEMS[fg].name}이(가) 있다`, ITEMS[fg].color, 'loot'); }
     this.fx.spawn('collect', o.x, o.y, { palette: ['#7d6608', '#f1c40f', '#ffffff'] });

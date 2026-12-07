@@ -5,6 +5,8 @@ import { addItem, removeItem } from '../state.js';
 import { refundAll, pointsSpent } from '../sim/skillLevels.js';
 import { NPC_LINES, RESCUED_LINES } from '../story/lines.js';
 import { sfx } from '../audio.js';
+import { rand } from '../sim/rng.js';
+import { devLog } from '../devhook.js';
 
 const NPCS = {
   e: { key: 'npc_elder', name: '장로 오르반' },
@@ -157,7 +159,7 @@ export function installExtras(World) {
   /** 대륙 망각 재료를 줄지(대륙마다 한 번만). 줬으면 id */
   P.rollForget = function (chance) {
     const s = this.state, region = REGION_OF_MAP[this.mapId], id = FORGET.items[region];
-    if (!id || s.flags['forget_' + region] || Math.random() >= chance) return null;
+    if (!id || s.flags['forget_' + region] || (() => { const r = rand(); devLog('forget', { region, p: chance, r, hit: r < chance }); return r >= chance; })()) return null;
     s.flags['forget_' + region] = true;
     return id;
   };
@@ -205,7 +207,7 @@ export function installExtras(World) {
     this.ui.fishing(lake, (ok, quality) => {
       this.fishing = false;
       if (!ok) { this.ui.toast('...놓쳤다!', '#aaa'); sfx('fail'); return; }
-      const roll = Math.random() + quality * 0.15;
+      const roll = rand() + quality * 0.15; devLog('fish', { lake, quality, roll });
       const fish = lake && roll > 1.0 ? 'fish_gold' : lake && roll > 0.55 ? 'fish_silver' : roll > 0.9 ? 'fish_silver' : 'fish_carp';
       addItem(s, fish);
       if (fish === 'fish_gold') s.flags.caught_fish_gold = true;

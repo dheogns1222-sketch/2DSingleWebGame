@@ -1,5 +1,6 @@
 // 빌드: src → index.html 하나 (JS·CSS·이미지 인라인). 더블클릭 실행 + Render 정적 배포용.
-// 사용: node tools/build.mjs [--serve]
+// 사용: node tools/build.mjs [--serve] [--dev]
+// --dev: 개발 명령·오버레이 포함, index.dev.html로 출력(커밋·배포 안 함). 기본(출시)은 개발 코드가 빌드에서 제거된다.
 import { build } from 'esbuild';
 import { readFileSync, writeFileSync, readdirSync, existsSync } from 'node:fs';
 import { join, dirname, basename, extname } from 'node:path';
@@ -7,10 +8,12 @@ import { fileURLToPath } from 'node:url';
 import http from 'node:http';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
+const DEV = process.argv.includes('--dev') || process.argv.includes('--serve');
+const OUT = DEV ? 'index.dev.html' : 'index.html';
 const out = await build({
   entryPoints: [join(ROOT, 'src/main.js')],
   bundle: true, minify: true, format: 'iife', write: false, target: 'es2020', legalComments: 'none',
-  define: { __VERSION__: JSON.stringify(JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')).version) },
+  define: { __DEV__: String(DEV), __VERSION__: JSON.stringify(JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')).version) },
 });
 const js = out.outputFiles[0].text;
 const css = readFileSync(join(ROOT, 'src/style.css'), 'utf8');
@@ -45,13 +48,13 @@ html = html
   .replace('/*__CSS__*/', () => fontCss + '\n' + css)
   .replace('/*__EMBED__*/', () => `window.EMBED=${JSON.stringify(embed)};window.EMBED_AUDIO=${JSON.stringify(embedAudio)};`)
   .replace('/*__JS__*/', () => safe(js));
-writeFileSync(join(ROOT, 'index.html'), html);
-console.log(`index.html ${(html.length / 1024).toFixed(0)} KB · 이미지 ${Object.keys(embed).length}장`);
+writeFileSync(join(ROOT, OUT), html);
+console.log(`${OUT} ${(html.length / 1024).toFixed(0)} KB · 이미지 ${Object.keys(embed).length}장`);
 
 if (process.argv.includes('--serve')) {
   const port = 5173;
   http.createServer((req, res) => {
     res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
-    res.end(readFileSync(join(ROOT, 'index.html')));
+    res.end(readFileSync(join(ROOT, OUT)));
   }).listen(port, () => console.log(`http://localhost:${port}`));
 }

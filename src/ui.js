@@ -1,5 +1,6 @@
 // DOM UI: HUD · 창(가방/프로필/스킬/도감/설정) · 솥 · 상점 · 대화 · 타이틀
 import { ENDINGS } from './story/scenes.js';
+import { rand } from './sim/rng.js';
 import { resolveSkill, skillLv, canInvest, pointsAvailable } from './sim/skillLevels.js';
 import { MAPS, ITEMS, RECIPES, SKILLS, SKILL_TYPES, SKILL_SOURCES, SLOT_KEYS, SLOT_LEVELS, ENEMIES, SHOP, BOSSES, expToNext, MAX_LV } from './data.js';
 import { stats, maxSlots } from './state.js';
@@ -1027,7 +1028,7 @@ export class UI {
   fishing(lake, done) {
     this.mode = 'fish';
     const el = $('#fish');
-    const zoneW = lake ? 18 : 24, zone = 15 + Math.random() * (70 - zoneW);
+    const zoneW = lake ? 18 : 24, zone = 15 + rand() * (70 - zoneW);
     el.innerHTML = `<div class="fbox"><b>${lake ? '거울 호수' : '물가'} 낚시</b><div class="fbar"><i class="zone" style="left:${zone}%;width:${zoneW}%"></i><i class="gold" style="left:${zone + zoneW / 2 - 2}%"></i><i class="bob"></i></div><small>Space — 찌가 초록 칸에 왔을 때! (Esc 포기)</small></div>`;
     el.classList.add('show');
     const bob = el.querySelector('.bob');

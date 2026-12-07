@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+/* global __DEV__ */
 import { TILE, VIEW_W, VIEW_H, MAPS, MANA, manaRegen } from '../data.js';
 import { newState, stats, save, load, hasSave, loadSettings, saveSettings, SLOTS, slotInfo, currentSlot, setCurrentSlot } from '../state.js';
 import { cpOf } from '../sim/levelDesign.js';
@@ -39,7 +40,7 @@ export class World extends Phaser.Scene {
     this.ui.setQuestSource(() => this.questSource());
     this.cool = {};
     // 디버그: 콘솔에서 __dbgSkill('ember', 5) → 해당 스킬을 Lv5로 맞추고 즉시 시전(시각 확인용)
-    window.__dbgSkill = (id, lv) => this.dbgSkill(id, lv);
+    if (__DEV__) window.__dbgSkill = (id, lv) => this.dbgSkill(id, lv); // 개발 빌드만
     this.dashState = newDash(1); // Shift 순간이동 충전/쿨
     // 메이플스토리식: 방향키 이동 · Ctrl 공격 · A/S/D/F 스킬 · Del 물약 · Space 대화/상호작용
     this.keys = this.input.keyboard.addKeys('UP,DOWN,LEFT,RIGHT,CTRL,Z,SPACE,ESC,ENTER,SHIFT,A,S,D,F,G,H');

@@ -1,8 +1,10 @@
 import Phaser from 'phaser';
+/* global __DEV__ */
 import { VIEW_W, VIEW_H } from './data.js';
 import { World } from './scenes/World.js';
 import { applyLevelDesign } from './sim/tuning.js';
 
+if (__DEV__) import('./dev/devtools.js').then((m) => m.install()); // 개발 빌드 전용(출시 빌드에서 제거)
 applyLevelDesign(); // C-1: 보스·필드 보스 수치를 레벨 디자인 조건에서 계산해 적용
 
 // 폰트 로드 뒤 게임 시작 (Phaser 텍스트가 폴백 폰트로 굳는 것 방지). 실패·지연 시 1.5초 후 그냥 시작.

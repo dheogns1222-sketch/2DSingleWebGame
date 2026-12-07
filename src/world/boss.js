@@ -5,6 +5,7 @@ import { addItem, maxSlots, goldMul } from '../state.js';
 import { sfx, bossMusic } from '../audio.js';
 import { createPatternRunner } from '../sim/bossPattern.js';
 import { FX_HEART } from '../sim/skillFx.js';
+import { rand } from '../sim/rng.js';
 import { pixelSquash } from './enemies.js';
 
 // 패턴 소환 동시 상한 (보스 제외 잡몹)
@@ -28,7 +29,7 @@ export const bossMethods = {
     b.anims_ = real && this.bossAnims(def.tex);
     if (b.anims_) b.play(def.tex + '_idle');
     this.arenaDoors = [];
-    b.t = 0; b.awake = false; b.slow = 0; b.poison = 0; b.home = { x, y }; b.mv = 'chase'; b.runner = createPatternRunner(def);
+    b.t = 0; b.awake = false; b.slow = 0; b.poison = 0; b.home = { x, y }; b.mv = 'chase'; b.runner = createPatternRunner(def, rand);
     // 퍼즐을 풀기 전에는 봉인: 무적·무인식·이동 불가
     b.sealed = !this.state.flags['puzzle_' + this.mapId];
     if (b.sealed) b.setTint(0x6a5a8a).setAlpha(0.75);

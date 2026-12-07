@@ -1,11 +1,14 @@
 // 플레이어 상태 · 저장/불러오기
 import { giveHint } from './sim/recipeHints.js';
+import { DEV } from './devhook.js';
 import { upStat } from './sim/upgrade.js';
 import { migrateSkills } from './sim/skillLevels.js';
 import { PLAYER_BASE, RECIPES, LEVEL_GAIN, ITEMS, START_SKILLS, expToNext, slotsForLevel, MAX_LV } from './data.js';
 
-const SAVE_KEY = 'cauldron_apprentice_save_v1';
-const SET_KEY = 'cauldron_apprentice_settings_v1';
+// 개발 빌드는 저장 키를 분리(같은 브라우저에서 출시판 세이브를 건드리지 않음)
+const DEVP = DEV ? 'dev_' : '';
+const SAVE_KEY = DEVP + 'cauldron_apprentice_save_v1';
+const SET_KEY = DEVP + 'cauldron_apprentice_settings_v1';
 
 export function newState() {
   return {
@@ -105,7 +108,7 @@ function safeSet(key, val) {
 // ---------- 저장 슬롯(5개) ----------
 // 1번 슬롯 = 예전 단일 저장 키 그대로(기존 세이브가 자동으로 1번에 보인다). 2~5번은 _slotN
 export const SLOTS = 5;
-const CUR_KEY = 'cauldron_apprentice_cur_slot';
+const CUR_KEY = DEVP + 'cauldron_apprentice_cur_slot';
 export const slotKey = (n) => (n === 1 ? SAVE_KEY : `${SAVE_KEY}_slot${n}`);
 /** 지금 플레이 중인 슬롯(1~5). 자동 저장·저장하기가 이 슬롯에 쓴다 */
 export function currentSlot() {

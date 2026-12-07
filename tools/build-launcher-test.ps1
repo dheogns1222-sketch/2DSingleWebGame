@@ -1,13 +1,13 @@
-﻿# 테스트 빌드: 게임 빌드 → 바탕화면에 '솥의 견습생 vX.Y.Z (테스트).exe' (이 폴더 index.html을 Edge 앱 창으로, 저장 데이터는 테스트 전용)
+﻿# 테스트 빌드: 게임 빌드 → 바탕화면에 '솥의 견습생 vX.Y.Z (테스트).exe' (이 폴더 index.dev.html = 개발 명령 포함 빌드를 Edge 앱 창으로, 저장 데이터는 테스트 전용)
 # 이전 버전 테스트 exe는 지운다. 이슈 수정·기능 개선·추가가 끝날 때마다 실행.
 # 사용: powershell -ExecutionPolicy Bypass -File tools\build-launcher-test.ps1 [-Run]
 param([switch]$Run)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 $env:Path = "C:\Program Files\nodejs;" + $env:Path
-Push-Location $root; npm run build | Select-Object -Last 1; Pop-Location
+Push-Location $root; npm run build | Select-Object -Last 1; npm run build:dev | Select-Object -Last 1; Pop-Location
 $ver = (Get-Content "$root\package.json" -Raw | ConvertFrom-Json).version
-$src = (Get-Content "$root\launcher\Launcher.cs" -Raw -Encoding UTF8).Replace('__VER__', $ver).Replace('D:\개인 프로젝트\2D Web game', $root).Replace('%LOCALAPPDATA%\CauldronApprentice"', '%LOCALAPPDATA%\CauldronApprenticeTest"').Replace('[assembly: AssemblyTitle("솥의 견습생")]', '[assembly: AssemblyTitle("솥의 견습생 (테스트)")]')
+$src = (Get-Content "$root\launcher\Launcher.cs" -Raw -Encoding UTF8).Replace('__VER__', $ver).Replace('D:\개인 프로젝트\2D Web game', $root).Replace('%LOCALAPPDATA%\CauldronApprentice"', '%LOCALAPPDATA%\CauldronApprenticeTest"').Replace('Path.Combine(GameDir, "index.html")', 'Path.Combine(GameDir, "index.dev.html")').Replace('[assembly: AssemblyTitle("솥의 견습생")]', '[assembly: AssemblyTitle("솥의 견습생 (테스트)")]')
 $tmp = Join-Path $env:TEMP "LauncherTest_$ver.cs"
 [IO.File]::WriteAllText($tmp, $src, [Text.UTF8Encoding]::new($true))
 $desk = [Environment]::GetFolderPath('Desktop')

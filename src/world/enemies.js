@@ -8,6 +8,8 @@ import { sfx } from '../audio.js';
 import { AI_DEFAULTS, newAI, nextMobState, wanderStep, newStuck, trackStuck, aggroOnHit } from '../sim/mobAI.js';
 import { createSpawner, normalizePoints, MIN_PLAYER_DIST } from '../sim/spawner.js';
 import { separationVectors } from '../sim/separation.js';
+import { rand } from '../sim/rng.js';
+import { devLog } from '../devhook.js';
 
 // 적 몸통 상한(px). 타일 16px 안에 들어와야 1칸 통로·문을 지날 수 있다
 export const BODY_MAX = { mini: [14, 12] };
@@ -54,7 +56,7 @@ export const enemiesMethods = {
       e.setTint(0xffd27f);
       e.eliteTint = 0xffd27f;
     }
-    e.phaseT = Math.random() * 6;
+    e.phaseT = rand() * 6;
     e.setAlpha(0);
     this.tweens.add({ targets: e, alpha: 1, duration: 300 });
     return e;
@@ -85,7 +87,7 @@ export const enemiesMethods = {
     const M = this.M;
     const extra = (M.spawns || []).map((q) => ({ ...q, x: q.x * TILE + TILE / 2, y: q.y * TILE + TILE / 2 }));
     this.spawnPts = normalizePoints([...this.spawnPts, ...extra]);
-    this.spawner = createSpawner(this.spawnPts, { mapCap: M.cap, elite: M.elite || 0.08, walkable: (x, y) => { const t = this.layer?.getTileAtWorldXY(x, y); return t && !t.collides; } });
+    this.spawner = createSpawner(this.spawnPts, { mapCap: M.cap, elite: M.elite || 0.08, rnd: rand, walkable: (x, y) => { const t = this.layer?.getTileAtWorldXY(x, y); return t && !t.collides; } });
     if (!M.enemies && !M.world) return;
     const near = (p) => !M.world || Phaser.Math.Distance.Between(p.x, p.y, sx, sy) < 520;
     for (const o of this.spawner.initial(near)) this.spawnAt(o, false);
@@ -100,7 +102,7 @@ export const enemiesMethods = {
       if (Phaser.Math.Distance.Between(o.x, o.y, pl.x, pl.y) < MIN_PLAYER_DIST) return;
     }
     const e = this.spawnEnemy(o.x, o.y, o.type, o.elite);
-    if (e) { e.sp = { i: o.i, x: pt.x, y: pt.y, radius: pt.radius }; e.ai = newAI(); e.wan = { tx: null, ty: null, pause: Math.random() * 2 }; e.sep = { x: 0, y: 0 }; e.stuck = newStuck(e); }
+    if (e) { e.sp = { i: o.i, x: pt.x, y: pt.y, radius: pt.radius }; e.ai = newAI(); e.wan = { tx: null, ty: null, pause: rand() * 2 }; e.sep = { x: 0, y: 0 }; e.stuck = newStuck(e); }
     return e;
   },
 
@@ -143,7 +145,7 @@ export const enemiesMethods = {
     e.ai = n;
     let vx = 0, vy = 0;
     if (n.state === 'idle') {
-      const t = wanderStep(e.wan, e, sp, sp.radius, dt);
+      const t = wanderStep(e.wan, e, sp, sp.radius, dt, rand);
       if (t && trackStuck(e.stuck, e, dt, false)) { e.wan.tx = null; e.wan.pause = 1; } // 벽에 끼면 목표 폐기
       if (!t) Object.assign(e.stuck, newStuck(e));
       if (t) { const a = Math.atan2(t.y - e.y, t.x - e.x); vx = Math.cos(a) * spd * A.wanderSpd; vy = Math.sin(a) * spd * A.wanderSpd; }
@@ -247,8 +249,8 @@ export const enemiesMethods = {
     const def = e.def;
     this.fx.spawn('poof', e.x, e.y + 4);
     const [item, chance] = def.drop;
-    if (e.elite || Math.random() < chance) this.dropItem(e.x, e.y, item);
-    if (e.elite || Math.random() < MANA.CRYSTAL_P) this.dropItem(e.x + 6, e.y - 2, 'mana', MANA.CRYSTAL); // 마나 결정
+    { const r = rand(), hit = e.elite || r < chance; devLog('drop', { mob: e.type, item, p: chance, r, hit }); if (hit) this.dropItem(e.x, e.y, item); }
+    if (e.elite || rand() < MANA.CRYSTAL_P) this.dropItem(e.x + 6, e.y - 2, 'mana', MANA.CRYSTAL); // 마나 결정
     if (e.elite) { this.dropItem(e.x - 4, e.y, item); this.fx.spawn('collect', e.x, e.y, { palette: ['#7d6608', '#f1c40f', '#ffffff'] }); }
     // 황금 부적 등 골드 보너스
     const gold = Math.round(Phaser.Math.Between(def.gold[0], def.gold[1]) * goldMul(s));
@@ -260,7 +262,7 @@ export const enemiesMethods = {
       this.fx.spawn('bigBoom', e.x, e.y);
       this.shake(300, 0.01);
       for (let k = 0; k < 3; k++) this.dropItem(e.x + k * 4, e.y, item);
-      this.dropItem(e.x, e.y + 4, Math.random() < 0.5 ? 'hp_potion2' : 'rage_potion');
+      this.dropItem(e.x, e.y + 4, rand() < 0.5 ? 'hp_potion2' : 'rage_potion');
       this.ui.toast(`필드 보스 ${def.name} 처치!`, '#f1c40f', 'combat');
       // 전리품 장비: 처음 처치 때만 지급(중복 방지)
       const reward = MINI_REWARD[e.type];

@@ -28,20 +28,23 @@ const conv = (atlas, o = {}) => ({
   atlas, floor: 0, path: 3, pathVar: 4, wall: 5, wallTop: 6, wallVar: 7, house: 7,
   hazA: 8, hazB: 9, bridge: 10, fence: 11, star: 12,
   cluster: [[1, 0.8, 2], [2, 0.82, 3]], // 바닥 변형 A·B: 저주파 노이즈 임계값(덩어리) — 12(장식)는 '*' 전용
-  solid: [5, 6, 7, 8, 9, 11], ...o,
+  // 2행(tools/tiles.mjs): 16~18 바닥 변형 · 19,20 바닥 디테일 · 21,22 길 변형 · 23 길 디테일 · 24,25 벽윗면 변형 — (x,y) 해시로 고름
+  floorVars: [16, 17, 18], floorDetail: [19, 20], pathVars: [21, 22], pathDetail: [23], wallTopVars: [24, 25],
+  solid: [5, 6, 7, 8, 9, 11, 24, 25], ...o,
 });
 // 기존 tiles.png(19칸)는 규약 대신 인덱스를 직접 지정 (던전 모습 유지)
-const legacy = ({ floor, path, wall, hazard, house, alt, altChance = 0.12, altStar }) => ({
-  atlas: 'tiles', floor, path, wall, wallTop: wall, house, hazA: hazard, hazB: hazard, bridge: 17, fence: 18,
-  // 변형 칸(14~16)은 현재 tiles.png에서 바닥과 색이 전혀 다른 민무늬라 네모 얼룩으로 보였다 → 낱개 변형·별칸 모두 바닥으로(alt·altChance 무시)
-  star: altStar ?? floor, vars: [], solid: [wall, house, hazard, 18],
+// tiles.png 2행: 재질별 바닥 변형 3 · 디테일 2 · 벽윗면 1 (tools/tiles.mjs). 벽 덩어리 안쪽은 윗면(어두운 바위), 바닥과 맞닿는 줄만 앞면
+const legacy = ({ floor, path, wall, hazard, house, altStar, vars, detail, top, wallVar }) => ({
+  atlas: 'tiles', floor, path, wall, wallTop: top, wallVar, house, hazA: hazard, hazB: hazard, bridge: 17, fence: 18,
+  star: altStar ?? floor, floorVars: vars, floorDetail: detail, detailP: 0.05,
+  solid: [wall, house, hazard, 18, top, ...(wallVar != null ? [wallVar] : [])],
 });
 export const THEMES = {
-  town:      conv('tiles_town', { cluster: [[1, 0.93, 2]] }), // 변형 바닥은 밝아 보여서 드물게·한 종류만
-  forest:    conv('tiles_forest', { star: 1 }), // '*'가 빛나는 웅덩이(12)라 물처럼 보였다 → 반짝 풀밭
-  volcano:   conv('tiles_volcano', { cluster: [[1, 0.8, 2], [2, 0.93, 3]], wallMix: 0.45 }), // 변형B가 밝아서 드물게 / 벽 윗면 줄무늬 완화
-  cathedral: conv('tiles_cathedral', { cluster: [[1, 0.8, 2]], star: 1 }), // '*' 룬 원(12)이 300칸 넘게 반복돼 얼룩처럼 보였다 → 금 간 바닥(1). 이끼(2)는 밝은 초록 네모로 튀어 제외
-  cave:   legacy({ floor: 4, path: 4, wall: 5, hazard: 3, house: 5, alt: 14, altChance: 0.02, altStar: 4 }),
-  mine:   legacy({ floor: 7, path: 7, wall: 8, hazard: 6, house: 8, alt: 15 }),
-  church: legacy({ floor: 9, path: 9, wall: 10, hazard: 3, house: 10, alt: 16 }),
+  town:      conv('tiles_town', { cluster: [[1, 0.86, 2]] }), // 1 = 꽃 핀 풀(테두리 고정이라 덩어리 경계가 안 보임)
+  forest:    conv('tiles_forest', { star: 1, starVars: [26, 27], rim: false }), // '*' = 꽃밭(변형 3종) / rim=false: 수관(나무) 덩어리엔 벽 테두리 빛을 넣지 않음
+  volcano:   conv('tiles_volcano', { cluster: [[1, 0.8, 2], [2, 0.88, 3]], starVars: [26, 27, 16, 17, 18, 19] }), // 1 = 불씨 금, 2 = 잿돌, '*' = 불씨 바닥(변형 3종)
+  cathedral: conv('tiles_cathedral', { cluster: [[1, 0.8, 2]], star: 1, starVars: [16, 17, 20] }), // '*' 룬 원(12)이 300칸 넘게 반복돼 얼룩처럼 보였다 → 금 간 바닥(1). 이끼(2)는 밝은 초록 네모로 튀어 제외
+  cave:   legacy({ floor: 4, path: 4, wall: 5, hazard: 3, house: 5, altStar: 4, vars: [14, 19, 20, 21], detail: [22, 23], top: 24 }),
+  mine:   legacy({ floor: 7, path: 7, wall: 8, hazard: 6, house: 8, vars: [15, 25, 26, 27], detail: [28, 29], top: 30, wallVar: 37 }),
+  church: legacy({ floor: 9, path: 9, wall: 10, hazard: 3, house: 10, vars: [16, 31, 32, 33], detail: [34, 35], top: 36 }),
 };

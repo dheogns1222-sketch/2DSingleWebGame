@@ -5,6 +5,7 @@ import { addItem, maxSlots, goldMul } from '../state.js';
 import { sfx, bossMusic } from '../audio.js';
 import { createPatternRunner } from '../sim/bossPattern.js';
 import { FX_HEART } from '../sim/skillFx.js';
+import { pixelSquash } from './enemies.js';
 
 // 패턴 소환 동시 상한 (보스 제외 잡몹)
 const MINION_CAP = 4;
@@ -174,7 +175,7 @@ export const bossMethods = {
     b.lastX = b.x; b.lastY = b.y;
     if (!playerIn) { this.physics.moveTo(b, b.home.x, b.home.y, b.def.spd); return; }
     // 숨쉬기(모핑)
-    if (!b.morphing) b.setScale(b.baseScale * (1 + Math.sin(this.time.now / 260) * 0.03), b.baseScale * (1 - Math.sin(this.time.now / 260) * 0.03));
+    if (!b.morphing) pixelSquash(b, b.baseScale, Math.sin(this.time.now / 260) * 0.03); // 정수 픽셀 단위 출렁임
     b.setDepth(b.y + 10);
     b.slow = Math.max(0, b.slow - dt);
     if (b.stun > 0) { b.stun -= dt * 2; b.setVelocity(0, 0); if (b.stun <= 0) b.clearTint(); return; }

@@ -4,7 +4,8 @@ import Phaser from 'phaser';
 import { TILE, MAPS, THEMES, BOSSES } from '../data.js';
 import { sfx, setRegion } from '../audio.js';
 import { OBJ, pad } from './constants.js';
-import { makeTileOf } from './tilepick.js';
+import { makeTileOf, hashStr } from './tilepick.js';
+import { autotile } from './autotile.js';
 
 export const maploaderMethods = {
 
@@ -16,14 +17,15 @@ export const maploaderMethods = {
     if (hz.t < 0.5) return;
     hz.t = 0;
     hz.on = !hz.on;
-    const to = hz.on ? hz.b : hz.a;
+    const map = hz.on ? hz.fwd : hz.back; // 물가 전환 칸도 프레임 짝(fwd: A→B, back: B→A)으로 교대
     const v = this.cameras.main.worldView;
     const x0 = Math.max(0, Math.floor(v.x / TILE) - 1), x1 = Math.min(this.map.width - 1, Math.ceil(v.right / TILE) + 1);
     const y0 = Math.max(0, Math.floor(v.y / TILE) - 1), y1 = Math.min(this.map.height - 1, Math.ceil(v.bottom / TILE) + 1);
     for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
       const t = this.layer.getTileAt(x, y);
-      // 화면 밖이던 칸이 다른 프레임에 머물 수 있어 두 프레임 모두 목표 프레임으로 맞춘다
-      if (t && (t.index === hz.a || t.index === hz.b) && t.index !== to) t.index = to;
+      // 화면 밖이던 칸이 다른 프레임에 머물 수 있어, 반대 프레임에 있는 칸만 목표 프레임으로 맞춘다
+      const to = t && map.get(t.index);
+      if (to != null) t.index = to;
     }
   },
 
@@ -46,39 +48,47 @@ export const maploaderMethods = {
     this.cornerImgs = [];
   },
 
-  /** 흙길↔풀밭 경계의 바깥 모서리를 둥글게: 모서리 칸에 이웃 바닥 타일의 1/4 원 조각을 덮는다(시각 전용, 충돌 무관) */
-  softCorners(grid, th) {
-    if (th.atlas === 'tiles') return; // legacy 던전 테마는 길·바닥이 같은 타일
-    const R = 5; // 모서리 반지름(px)
-    const kind = (ch) => (ch === ',' ? 'p' : ch == null || '#hU~=|'.includes(ch) ? null : 'f');
-    const pieceKey = (tile, cx, cy) => {
-      const key = `${th.atlas}_rc${tile}_${cx}${cy}`;
-      if (this.textures.exists(key)) return key;
-      const ct = this.textures.createCanvas(key, TILE, TILE);
-      ct.context.drawImage(this.textures.get(th.atlas).getSourceImage(), tile * TILE, 0, TILE, TILE, 0, 0, TILE, TILE);
-      const img = ct.context.getImageData(0, 0, TILE, TILE);
-      // (cx,cy) 모서리 쪽 R×R 안에서 원 바깥만 남긴다
-      const ox = cx ? TILE - R : R, oy = cy ? TILE - R : R;
-      for (let y = 0; y < TILE; y++) for (let x = 0; x < TILE; x++) {
-        const inCorner = (cx ? x >= TILE - R : x < R) && (cy ? y >= TILE - R : y < R);
-        const outside = (x + 0.5 - ox) ** 2 + (y + 0.5 - oy) ** 2 > R * R;
-        if (!(inCorner && outside)) img.data[(y * TILE + x) * 4 + 3] = 0;
+  /**
+   * 지형 전환(오토타일): 경계 칸마다 이웃 재질이 둥글게 번진 타일을 새로 그려 맵 전용 아틀라스(원본 아틀라스 + 덧붙인 칸)를 만든다.
+   * 원본 칸 번호는 그대로(충돌·위험지형 애니·건물 바닥 교체 호환), 새 칸은 원본 칸 수 뒤에 붙는다. 맵별 1회 계산 후 캐시.
+   */
+  buildMapAtlas(id, grid, th, data) {
+    this.autoCache ??= {};
+    const src = this.textures.get(th.atlas).getSourceImage();
+    const cols = src.width / TILE, baseN = cols * (src.height / TILE), key = 'tiles_auto_' + id;
+    let c = this.autoCache[id];
+    if (!c || !this.textures.exists(key)) {
+      const cv = document.createElement('canvas');
+      cv.width = src.width; cv.height = src.height;
+      const cx = cv.getContext('2d');
+      cx.drawImage(src, 0, 0);
+      const img = cx.getImageData(0, 0, src.width, src.height);
+      const res = autotile({ grid, data, th, seed: hashStr(id), img });
+      const extra = Math.ceil(res.uniq.length / cols);
+      if (this.textures.exists(key)) this.textures.remove(key);
+      const ct = this.textures.createCanvas(key, src.width, src.height + extra * TILE);
+      ct.context.drawImage(src, 0, 0);
+      if (extra) {
+        const out = ct.context.createImageData(src.width, extra * TILE);
+        res.uniq.forEach((buf, u) => {
+          const ox = (u % cols) * TILE, oy = Math.floor(u / cols) * TILE;
+          for (let y = 0; y < TILE; y++) out.data.set(buf.subarray(y * TILE * 4, (y + 1) * TILE * 4), ((oy + y) * src.width + ox) * 4);
+        });
+        ct.context.putImageData(out, 0, src.height);
       }
-      ct.context.putImageData(img, 0, 0);
       ct.refresh();
-      return key;
-    };
-    grid.forEach((row, y) => [...row].forEach((ch, x) => {
-      const k = kind(ch);
-      if (!k) return;
-      for (const [cx, cy] of [[0, 0], [1, 0], [0, 1], [1, 1]]) {
-        const dx = cx ? 1 : -1, dy = cy ? 1 : -1;
-        const a = kind(grid[y]?.[x + dx]), b = kind(grid[y + dy]?.[x]), d = kind(grid[y + dy]?.[x + dx]);
-        if (!a || a === k || a !== b || a !== d) continue; // 세 이웃이 모두 다른 같은 종류일 때만
-        const tile = a === 'p' ? th.path : th.floor;
-        this.cornerImgs.push(this.add.image(x * TILE, y * TILE, pieceKey(tile, cx, cy)).setOrigin(0).setDepth(0.5));
+      c = this.autoCache[id] = { key, baseN, cells: res.cells };
+    }
+    const solid = new Set(th.solid), fwd = new Map([[th.hazA, th.hazB]]), back = new Map([[th.hazB, th.hazA]]);
+    for (const cell of c.cells) {
+      data[cell.y][cell.x] = c.baseN + cell.u;
+      if (solid.has(cell.base)) solid.add(c.baseN + cell.u);
+      if (cell.u2 != null) {
+        solid.has(cell.base) && solid.add(c.baseN + cell.u2);
+        fwd.set(c.baseN + cell.u, c.baseN + cell.u2); back.set(c.baseN + cell.u2, c.baseN + cell.u);
       }
-    }));
+    }
+    return { key: c.key, solid: [...solid], fwd, back };
   },
 
   enterMap(id, at) {
@@ -94,15 +104,18 @@ export const maploaderMethods = {
     this.M = M;
     this.grid = grid;
     // 변형 타일은 (맵 id 해시, x, y)로 결정 — 저주파 노이즈로 덩어리지게 (src/world/tilepick.js)
-    const tileOf = makeTileOf(grid, th, id);
+    // 2행(변형 칸)이 없는 자리표시 아틀라스면 변형 목록을 끈다
+    const th2 = this.textures.get(th.atlas).getSourceImage().height >= TILE * 2 ? th
+      : { ...th, floorVars: null, floorDetail: null, pathVars: null, pathDetail: null, wallTopVars: null, wallTop: th.wallTop > 18 ? th.wall : th.wallTop };
+    const tileOf = makeTileOf(grid, th2, id);
     const data = grid.map((row, y) => [...row].map((ch, x) => tileOf(ch, x, y)));
+    const at2 = this.buildMapAtlas(id, grid, th2, data); // 지형 전환 칸으로 data를 덮어쓴다
     this.map = this.make.tilemap({ data, tileWidth: TILE, tileHeight: TILE });
-    const ts = this.map.addTilesetImage(th.atlas, th.atlas, TILE, TILE, 0, 0);
+    const ts = this.map.addTilesetImage(at2.key, at2.key, TILE, TILE, 0, 0);
     this.layer = this.map.createLayer(0, ts, 0, 0).setDepth(0);
-    this.layer.setCollision(th.solid);
-    this.softCorners(grid, th);
+    this.layer.setCollision(at2.solid);
     // 위험지형 2프레임 교대(500ms): 보이는 영역만 갱신
-    this.hazard = th.hazA !== th.hazB ? { a: th.hazA, b: th.hazB, t: 0, on: false } : null;
+    this.hazard = th.hazA !== th.hazB ? { fwd: at2.fwd, back: at2.back, t: 0, on: false } : null;
     const W = grid[0].length * TILE, H = grid.length * TILE;
     this.physics.world.setBounds(0, 0, W, H);
     this.cameras.main.setBounds(0, 0, W, H).setBackgroundColor('#0b0a12');
@@ -130,6 +143,7 @@ export const maploaderMethods = {
       }),
     );
     this.placeBuildings(th); // 마을 건물·이름표
+    this.scatterDecor(); // 빈 평지 바닥 장식(충돌 없음)
     this.placeMinis();
     if (!M.world && !M.safe) this.placeSpring(grid);
     // at 불일치(벽 안 시작 방지): 'P' → 링크 문자 → 첫 걸을 수 있는 칸 순으로 폴백

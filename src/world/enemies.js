@@ -12,6 +12,14 @@ import { separationVectors } from '../sim/separation.js';
 // 적 몸통 상한(px). 타일 16px 안에 들어와야 1칸 통로·문을 지날 수 있다
 export const BODY_MAX = { mini: [14, 12] };
 
+/** 도트 정수 스쿼시: 출렁임(k)을 화면 픽셀 단위로 반올림해 배율을 정한다(16px → 15·16·17px). 비정수 배율로 도트 행이 들쭉날쭉 끊기지 않게 */
+export function pixelSquash(o, base, k) {
+  const w = o.width || 1, h = o.height || 1;
+  o.setScale(Math.max(1, Math.round(w * base * (1 + k))) / w, Math.max(1, Math.round(h * base * (1 - k))) / h);
+}
+// 정예 몹 표시: 1.5배 확대(도트 1.5px 혼재) 대신 같은 도트 크기 + 금빛 1px 외곽선 텍스처
+const ELITE_EDGE = [255, 236, 170];
+
 export const enemiesMethods = {
 
   spawnEnemy(x, y, type, elite = false) {
@@ -26,12 +34,22 @@ export const enemiesMethods = {
     e.hp = e.maxHp = def.hp;
     e.slow = 0; e.poison = 0; e.shot = Phaser.Math.FloatBetween(1, 2.5); e.hitT = 0;
     // 몸통은 타일(16px)보다 작게: 필드 보스도 1칸 통로를 지나가야 끼지 않는다(BODY_MAX). 보이는 크기와는 별개
-    const bw = Math.min(e.width - 4, def.mini ? BODY_MAX.mini[0] : 10), bh = Math.min(e.height - 6, def.mini ? BODY_MAX.mini[1] : 9);
-    e.body.setSize(bw, bh).setOffset(e.width / 2 - bw / 2, e.height - bh - 2);
-    e.baseScale = tex === def.tex ? (def.texScale || 1) : 1;
-    if (tex === def.tex && this.bossAnims(tex)) e.play(tex + '_move');
+    // 텍스처는 모두 표시 크기 그대로(도트 1개 = 1px)라 배율 1. 옛 texScale(미믹 0.6)은 몸통을 예전 실제 크기로 맞추는 데만 쓴다
+    const animated = tex === def.tex && this.bossAnims(tex);
+    const legacy = tex === def.tex ? def.texScale || 1 : 1;
+    const outline = elite && !animated ? this.eliteTex(tex) : null;
+    if (outline) e.setTexture(outline);
+    const pad = outline ? 1 : 0, ew = e.width - 2 * pad, eh = e.height - 2 * pad;
+    // 정예는 예전 1.5배 몸통 크기 그대로(판정 유지), 16px 통로 안
+    const k = legacy * (elite ? 1.5 : 1);
+    const bw0 = Math.min(ew - 4, def.mini ? BODY_MAX.mini[0] : 10), bh0 = Math.min(eh - 6, def.mini ? BODY_MAX.mini[1] : 9);
+    const bw = Math.round(bw0 * k), bh = Math.round(bh0 * k);
+    // 몸통 중심 = 예전(텍스처 좌표 몸통을 그림 중심 기준 k배)과 같은 자리: 그림 중심에서 (eh/2 - bh0/2 - 2)·k 아래
+    e.body.setSize(bw, bh).setOffset(e.width / 2 - bw / 2, e.height / 2 + (eh / 2 - bh0 / 2 - 2) * k - bh / 2);
+    e.baseScale = 1;
+    if (animated) e.play(tex + '_move');
     if (elite) {
-      e.elite = true; e.baseScale = 1.5; e.setScale(1.5);
+      e.elite = true;
       e.hp = e.maxHp = e.maxHp * 3.5;
       e.setTint(0xffd27f);
       e.eliteTint = 0xffd27f;
@@ -40,6 +58,26 @@ export const enemiesMethods = {
     e.setAlpha(0);
     this.tweens.add({ targets: e, alpha: 1, duration: 300 });
     return e;
+  },
+
+  /** 정예 텍스처(<tex>__elite): 원본 둘레 1px 금빛 외곽선(4방향, 모서리 열림), 크기 +2px. 한 번만 만든다. 실패하면 null */
+  eliteTex(tex) {
+    const key = tex + '__elite';
+    if (this.textures.exists(key)) return key;
+    const src = this.textures.get(tex)?.getSourceImage?.();
+    if (!src || !src.width) return null;
+    const w = src.width + 2, h = src.height + 2, ct = this.textures.createCanvas(key, w, h);
+    if (!ct) return null;
+    const ctx = ct.getContext();
+    ctx.drawImage(src, 1, 1);
+    const img = ctx.getImageData(0, 0, w, h), p = img.data;
+    const a = (x, y) => (x < 0 || y < 0 || x >= w || y >= h ? 0 : p[(y * w + x) * 4 + 3]);
+    const edge = [];
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (!a(x, y) && (a(x - 1, y) || a(x + 1, y) || a(x, y - 1) || a(x, y + 1))) edge.push((y * w + x) * 4);
+    for (const i of edge) { p[i] = ELITE_EDGE[0]; p[i + 1] = ELITE_EDGE[1]; p[i + 2] = ELITE_EDGE[2]; p[i + 3] = 255; }
+    ctx.putImageData(img, 0, 0);
+    ct.refresh();
+    return key;
   },
 
   // 지점 목록(E 문자 + 맵 spawns[] 타일좌표)으로 스포너 생성 + 초기 배치 (맵 진입 시 1회)
@@ -157,7 +195,7 @@ export const enemiesMethods = {
         e.setVelocity(v.x + e.sep.x * 40, v.y + e.sep.y * 40);
         e.setDepth(e.y);
         if (e.slow > 0) e.setTint(0x9ee7ff); else if (e.poison > 0) e.setTint(0xd2b4de); else if (e.hitT <= 0) { if (e.eliteTint) e.setTint(e.eliteTint); else e.clearTint(); }
-        if (!e.morphing) { e.phaseT += dt * (e.def.flyer ? 9 : 5); const k = Math.sin(e.phaseT) * 0.07; e.setScale(e.baseScale * (1 + k), e.baseScale * (1 - k)); }
+        if (!e.morphing) { e.phaseT += dt * (e.def.flyer ? 9 : 5); pixelSquash(e, e.baseScale, Math.sin(e.phaseT) * 0.07); }
         continue;
       }
       if (e.home && Phaser.Math.Distance.Between(e.x, e.y, e.home.x, e.home.y) > 150) { this.physics.moveTo(e, e.home.x, e.home.y, e.def.spd); continue; }
@@ -176,7 +214,7 @@ export const enemiesMethods = {
       e.setFlipX(p.x < e.x);
       e.setDepth(e.y);
       if (e.slow > 0) e.setTint(0x9ee7ff); else if (e.poison > 0) e.setTint(0xd2b4de); else if (e.hitT <= 0) { if (e.eliteTint) e.setTint(e.eliteTint); else e.clearTint(); }
-      if (!e.morphing) { e.phaseT += dt * (e.def.flyer ? 9 : 5); const k = Math.sin(e.phaseT) * 0.07; e.setScale(e.baseScale * (1 + k), e.baseScale * (1 - k)); }
+      if (!e.morphing) { e.phaseT += dt * (e.def.flyer ? 9 : 5); pixelSquash(e, e.baseScale, Math.sin(e.phaseT) * 0.07); }
     }
   },
 
@@ -256,7 +294,7 @@ export const enemiesMethods = {
 
   dropItem(x, y, item, amount = 1) {
     const d = this.drops.create(x, y, item === 'gold' ? 'coin' : 'drop');
-    if (item === 'mana') d.setTint(0x5ee6d0).setScale(1.2);
+    if (item === 'mana') d.setTint(0x5ee6d0); // 1.2배 확대는 도트 크기 혼재 → 색으로만 구분
     else if (item !== 'gold') d.setTint(Phaser.Display.Color.HexStringToColor(ITEMS[item].color).color);
     d.item = item; d.amount = amount; d.t = 0;
     d.setDepth(5);

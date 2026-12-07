@@ -1,12 +1,12 @@
 {
   "name": "cauldron-apprentice",
-  "version": "3.0.0",
+  "version": "3.1.0",
   "private": true,
   "type": "module",
   "scripts": {
     "build": "node tools/build.mjs",
     "dev": "node tools/build.mjs --serve",
-    "assets": "node tools/slice.mjs assets/varco_raw/sheetA_raw.png sheetA && node tools/slice.mjs assets/varco_raw/sheetB_raw.png sheetB && node tools/slice.mjs assets/varco_raw/iconsA_raw.png iconsA && node tools/slice.mjs assets/varco_raw/iconsB_raw.png iconsB && node tools/slice.mjs assets/varco_raw/npc_raw.png npc && node tools/slice.mjs assets/varco_raw/mobs_raw.png mobs && node tools/slice.mjs assets/varco_raw/skillsB_raw.png skillsB && node tools/player.mjs && node tools/gates.mjs && node tools/icons2.mjs && node tools/tiles.mjs && node tools/derive.mjs",
+    "assets": "node tools/slice.mjs assets/varco_raw/sheetA_raw.png sheetA && node tools/slice.mjs assets/varco_raw/sheetB_raw.png sheetB && node tools/slice.mjs assets/varco_raw/iconsA_raw.png iconsA && node tools/slice.mjs assets/varco_raw/iconsB_raw.png iconsB && node tools/slice.mjs assets/varco_raw/npc_raw.png npc && node tools/slice.mjs assets/varco_raw/mobs_raw.png mobs && node tools/slice.mjs assets/varco_raw/skillsB_raw.png skillsB && node tools/player.mjs && node tools/gates.mjs && node tools/icons2.mjs && node tools/tiles.mjs && node tools/derive.mjs && node tools/palette.mjs",
     "check": "node tools/check-maps.mjs",
     "build:launcher": "powershell -ExecutionPolicy Bypass -File tools/build-launcher.ps1",
     "test": "node --test \"tests/*.test.mjs\" && node tools/check-maps.mjs"

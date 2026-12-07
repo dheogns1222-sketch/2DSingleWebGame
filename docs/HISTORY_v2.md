@@ -19,6 +19,7 @@
 | v2.2.3 | ✅ dev | U-12 보스 조우 환경 픽셀 연출(보스 타입별 색감·입자 밀도·분위기) (cfedf77) |
 | v2.3.1 | ✅ dev | 피드백: I-10 덮어쓰기 확인 인게임 팝업 · I-11 보스방 환경 FX 투명도 · I-12 보스 체력바 위치·크기 |
 | v2.3.0 | ✅ dev | U-13 스킬 트리(원소 4·특수 3계열 30노드·역할 4종·해금 조건) · 각성 계열 FX · 투자 위력 지수 (대규모 기능 → b+1) |
+| v3.1.0 | ✅ dev | U-14 도트 품질 감사 Top 10(정수 배율·전환 타일·팔레트·몹 크기·장식) · 시나리오 작가 에이전트 |
 | v3.0.0 | 배포됨 (2026-12-03) | v2.0.1~v2.3.1 전체 + 기획 제안서 · dev→main 병합 · Render 배포 (a+1) |
 
 ## 1. 이슈 리스트 (v2.0.0)
@@ -130,3 +131,10 @@
 - 교체: caveman→hq-terse-mode, grilling→hq-interview-grill, karpathy-guidelines→hq-coding-discipline, kill-ai-slop→hq-ui-slop-audit, korean-humanizer→hq-korean-writing, ip-as-logo→hq-mascot-ip, sound-engineer-erichowens→hq-audio-production. hq-design-reference·hq-game-toolchain 최신판으로 갱신.
 - 추가: hq-pixel-pipeline, hq-art-style-presets, sprite-stacking, hq-game-studio(13권), hq-game-design-kit, hq-web-game-kit.
 - 하위 에이전트 7종(.claude/agents): pixel-map-artist·pixel-object-artist·pixel-fx-animator·pixel-qa-auditor·game-systems-designer·game-audio-director·web-game-release-qa. 맵·오브젝트 도트 품질 개선 대비.
+
+## v3.1.0 도트 품질 (U-14, 2026-12-07)
+- 감사(pixel-qa-auditor): 스프라이트 342개 중 노이즈 299·64색 초과 298, 비정수 화면 배율(Scale.FIT 약 2.08배), 전환 타일 없음, 큰 몹 도트 크기 혼재.
+- 수정: 정수 배율(src/main.js) · 전환/변형 타일(tools/tiles.mjs, src/world/autotile.js·tilepick.js·maploader.js) · 장식 배치(decor.js scatterPlan) · 팔레트 정리(tools/palette.mjs·palette.json, assets 스크립트 끝단) · 몹 1배·엘리트 외곽선(enemies.js·boss.js·derive.mjs) · 솥 80px.
+- 검증: 테스트 123/0, 맵 검사 11곳 통과, 전·후 3배 캡처 비교. 맵 데이터 변경 없음(세이브 호환).
+- 남은 것: 용암 16px 반복(애니메이션 변형 미지원), 초상화 팔레트 미적용, 일부 보스 시트 프레임별 배율 차(용암 기사·종 망령·최종), 스킬 투사체 비정수 스케일, 이동 중 반짝임·장식 그리기 순서 실측 미확인.
+- 디자인 확인 필요: 엘리트 크기(1.5배 → 1배+금색 외곽선), 미믹 대기 프레임 축소, 일부 색조 변화.

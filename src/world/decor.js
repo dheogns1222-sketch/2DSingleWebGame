@@ -27,6 +27,43 @@ const PROPS = {
     ['pc_candles', 1, { flick: 1, bw: 10 }], ['pc_crystal', 1], ['pc_gargoyle', 1], ['pc_rubble', 1.5], ['pc_fence', 1], ['pc_flame', 1, { flick: 1, bw: 8 }], ['pc_cross', 1.5]],
 };
 
+// 바닥 장식(밟고 지나가는 납작한 소품) — 빈 평지 반복을 깬다. 충돌 없음, 플레이어 아래 깊이.
+// 테마별 3종 이상. 키는 지도 테마(town/forest/...) 또는 던전 테마(cave/mine/church)
+const SCATTER = {
+  town: { p: 0.06, list: ['pf_fern', 'flower0', 'flower1', 'flower2', 'pf_violet'] },
+  forest: { p: 0.12, list: ['pf_fern', 'pf_violet', 'pf_ring', 'blue_shrooms', 'pf_mush'] },
+  volcano: { p: 0.07, list: ['pv_ash', 'pv_flower', 'pv_rail', 'pc_rubble'] },
+  cathedral: { p: 0.1, list: ['pc_bones', 'pc_rubble', 'pv_ash'] },
+  cave: { p: 0.08, list: ['blue_shrooms', 'pf_glowmush', 'pf_fern', 'pf_mush'] },
+  mine: { p: 0.08, list: ['pv_rail', 'pv_ash', 'pc_rubble', 'pc_bones'] },
+  church: { p: 0.07, list: ['pc_bones', 'pc_rubble', 'pv_ash'] },
+};
+const OPEN = '.*'; // 장식을 놓을 수 있는 바닥(길 ','은 제외)
+const WALKABLE = '.,*';
+
+/**
+ * 규칙 기반 흩뿌리기(순수 함수): [{tx,ty,key}] 반환.
+ * - 놓는 칸과 8이웃이 모두 걸을 수 있는 바닥(벽·물 가장자리에 걸치지 않음), 길 칸 위 금지
+ * - 출입구·포털·NPC·상자·스폰점 등 오브젝트 문자에서 2칸 이내 금지, 보스(K)에서 5칸 이내 금지
+ * - 이미 놓은 장식과 최소 3칸 간격, (맵 id, x, y) 해시로 결정 → 재입장해도 같은 배치
+ */
+export function scatterPlan(grid, theme, mapId) {
+  const S = SCATTER[theme];
+  if (!S) return [];
+  const H = grid.length, W = grid[0].length, out = [];
+  const near = (x, y, r, test) => { for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) { const c = grid[y + dy]?.[x + dx]; if (c != null && test(c)) return true; } return false; };
+  const isObj = (c) => !'.,*#~=|hU'.includes(c);
+  for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
+    if (!OPEN.includes(grid[y][x])) continue;
+    const h = hashStr(`sc:${mapId}:${x}:${y}`);
+    if ((h % 10000) / 10000 >= S.p) continue;
+    if (near(x, y, 1, (c) => !WALKABLE.includes(c)) || near(x, y, 2, isObj) || near(x, y, 5, (c) => c === 'K')) continue;
+    if (out.some((o) => Math.abs(o.tx - x) < 3 && Math.abs(o.ty - y) < 3)) continue;
+    out.push({ tx: x, ty: y, key: S.list[(h >>> 14) % S.list.length] });
+  }
+  return out;
+}
+
 /** 타일 해시로 소품 하나를 정한다(같은 맵·좌표면 항상 같은 결과) */
 export function pickProp(theme, mapId, tx, ty) {
   const list = PROPS[theme];
@@ -69,6 +106,15 @@ export function installDecor(World) {
     if (!pick || !this.textures.exists(pick[0])) return false;
     this.placeProp(cx, cy, pick[0], pick[2]);
     return true;
+  };
+
+  /** 바닥 장식 흩뿌리기(시각 전용, 충돌 없음) */
+  P.scatterDecor = function () {
+    for (const d of scatterPlan(this.grid, this.M.theme, this.mapId)) {
+      if (!this.textures.exists(d.key)) continue;
+      const o = this.add.image(d.tx * TILE + 8, (d.ty + 1) * TILE - 1, d.key).setOrigin(0.5, 1).setDepth(2);
+      this.objects.add(o);
+    }
   };
 
   /** 마을 건물: 스프라이트 + 하단 2줄 충돌 + 문 앞 상호작용 + 분수·우물 */
@@ -141,11 +187,13 @@ export function installDecor(World) {
   // ---------- 대형 솥 ----------
   P.makeBigCauldron = function (cx, cy) {
     if (!this.textures.exists('cb_0_0')) return null;
+    // 프레임 크기는 cb_* 원본 크기(현재 80px)를 그대로 1배로 쓴다 — 확대(예전 48px×1.6)하면 도트 크기가 섞인다
+    const F = this.textures.get('cb_0_0').getSourceImage().width;
     if (!this.textures.exists('cauldron_big')) { // 16장 → 한 장 캔버스(프레임 f0~f15). 행 = 결계 단계
-      const ct = this.textures.createCanvas('cauldron_big', 192, 192);
+      const ct = this.textures.createCanvas('cauldron_big', F * 4, F * 4);
       for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) {
-        ct.context.drawImage(this.textures.get(`cb_${r}_${c}`).getSourceImage(), c * 48, r * 48);
-        ct.add('f' + (r * 4 + c), 0, c * 48, r * 48, 48, 48);
+        ct.context.drawImage(this.textures.get(`cb_${r}_${c}`).getSourceImage(), c * F, r * F);
+        ct.add('f' + (r * 4 + c), 0, c * F, r * F, F, F);
       }
       ct.refresh();
     }
@@ -154,7 +202,7 @@ export function installDecor(World) {
       this.anims.create({ key: 'cauldron_s' + st, frames: [0, 1, 2, 3].map((i) => ({ key: 'cauldron_big', frame: 'f' + (st * 4 + i) })), frameRate: 6, repeat: -1 });
     }
     const by = cy + 12;
-    const o = this.solids.create(cx, by, 'cauldron_big', 'f0').setOrigin(0.5, 1).setDepth(by - 8).setScale(1.6);
+    const o = this.solids.create(cx, by, 'cauldron_big', 'f0').setOrigin(0.5, 1).setDepth(by - 8).setScale(F >= 64 ? 1 : 1.6); // 예전 48px 프레임만 확대
     o.body.setSize(36, 12, false);
     o.body.position.set(cx - 18, by - 12);
     o.body.updateCenter();

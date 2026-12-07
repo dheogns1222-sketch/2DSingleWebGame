@@ -1,50 +1,380 @@
-// VARCO 타일 시트(4×4) → assets/sprites/tiles.png (16px × 13칸, 게임 타일 번호 순서)
+// 타일 아틀라스 생성 → assets/sprites/tiles.png(던전 legacy, 19칸×2행) · tiles_<theme>.png(16칸×2행)
+//   node tools/tiles.mjs            (TILE_OUT=<폴더> 로 다른 곳에 출력 가능)
+// 원칙 (hq-pixel-pipeline):
+//  - 바닥·길·벽·물·용암은 지역 팔레트(주색 3톤 + 그림자/하이라이트)로 절차 생성 → 픽셀 노이즈 대신 2~4톤 덩어리 셰이딩
+//  - 노이즈는 16px 주기(이음매 없음). 변형 타일은 바깥 2px 테두리를 기본 타일과 똑같이 고정 → 어떤 변형끼리 붙어도 이음매 없음
+//  - 구조물(다리·울타리·나무·아치 등)은 VARCO 원본 크롭을 k-means 6색으로 양자화 + 외톨이 픽셀 정리
+//  - 1행 = 기존 인덱스 그대로(세이브·맵 호환), 2행 = 변형·디테일·벽윗면 (src/maps/index.js THEMES와 같은 번호)
 import sharp from 'sharp';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
-const SRC = join(ROOT, 'assets/varco_raw/tiles_raw.png');
-// [열, 행, 칸 안 영역 x0,y0,x1,y1 (0~1)] — 이음새가 덜 보이도록 무늬만 있는 부분을 고른다
-const T = [
-  [0, 0, 0.05, 0.05, 0.95, 0.95], // 0 풀
-  [1, 0, 0.38, 0.32, 0.62, 0.56], // 1 흙길(가운데)
-  [2, 0, 0.0, 0.0, 1.0, 1.0],     // 2 나무
-  [3, 0, 0.05, 0.05, 0.95, 0.95], // 3 물
-  [0, 1, 0.0, 0.0, 1.0, 1.0],     // 4 동굴 바닥
-  [1, 1, 0.25, 0.08, 0.75, 0.5],  // 5 동굴 벽(바위)
-  [2, 1, 0.05, 0.05, 0.95, 0.95], // 6 용암
-  [3, 1, 0.2, 0.42, 0.8, 0.85],   // 7 광산 바닥
-  [0, 2, 0.0, 0.0, 1.0, 1.0],     // 8 광산 벽
-  [1, 2, 0.0, 0.0, 1.0, 1.0],     // 9 성당 바닥
-  [2, 2, 0.0, 0.0, 1.0, 1.0],     // 10 성당 벽
-  [3, 2, 0.0, 0.0, 1.0, 1.0],     // 11 집 벽
-  [1, 3, 0.1, 0.1, 0.9, 0.9],     // 12 마을 돌길
-  [0, 3, 0.05, 0.05, 0.95, 0.95], // 13 꽃밭(풀 변형)
-  [0, 1, 0.0, 0.0, 1.0, 1.0, 90], // 14 동굴 바닥 변형
-  [3, 1, 0.25, 0.45, 0.75, 0.85, 90], // 15 광산 바닥 변형
-  [1, 2, 0.0, 0.0, 1.0, 1.0, 90], // 16 성당 바닥 변형
-  [3, 3, 0.3, 0.38, 0.7, 0.62],   // 17 다리
-  [2, 3, 0.0, 0.0, 0.5, 0.34],    // 18 울타리
-];
-const meta = await sharp(SRC).metadata();
-const cw = meta.width / 4, ch = meta.height / 4;
-const parts = [];
-for (let i = 0; i < T.length; i++) {
-  const [c, r, x0, y0, x1, y1, rot = 0] = T[i];
+const OUT = process.env.TILE_OUT || join(ROOT, 'assets/sprites');
+const S = 16;
+
+// ---------------- 픽셀 버퍼·난수 ----------------
+const newT = () => new Uint8ClampedArray(S * S * 4);
+const rgb = (h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+const P = (arr) => arr.map(rgb);
+const wrap = (v) => ((v % S) + S) % S;
+const put = (t, x, y, c) => { const i = (wrap(y) * S + wrap(x)) * 4; t[i] = c[0]; t[i + 1] = c[1]; t[i + 2] = c[2]; t[i + 3] = 255; };
+const putIn = (t, x, y, c) => { if (x >= 0 && y >= 0 && x < S && y < S) put(t, x, y, c); };
+const getc = (t, x, y) => { const i = (wrap(y) * S + wrap(x)) * 4; return [t[i], t[i + 1], t[i + 2]]; };
+const same = (a, b) => a[0] === b[0] && a[1] === b[1] && a[2] === b[2];
+const flipX = (t) => { const o = newT(); for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) put(o, S - 1 - x, y, getc(t, x, y)); return o; };
+/** 결정적 해시 0~1 */
+const hh = (...a) => {
+  let h = 2166136261;
+  for (const v of a) { h = Math.imul(h ^ (v | 0), 16777619); h ^= h >>> 13; }
+  h = Math.imul(h ^ (h >>> 16), 2246822507); h ^= h >>> 13; h = Math.imul(h, 3266489909); h ^= h >>> 16;
+  return (h >>> 0) / 4294967296;
+};
+const rng = (seed) => { let i = 0; return () => hh(seed, i++); };
+/** 16px 주기 값 노이즈. cx·cy = 격자 칸 크기(16의 약수) */
+function vnoise(seed, x, y, cx, cy = cx) {
+  const nx = S / cx, ny = S / cy, fx = x / cx, fy = y / cy, ix = Math.floor(fx), iy = Math.floor(fy);
+  const sx = fx - ix, sy = fy - iy, u = sx * sx * (3 - 2 * sx), v = sy * sy * (3 - 2 * sy);
+  const L = (i, j) => hh(seed, ((i % nx) + nx) % nx, ((j % ny) + ny) % ny);
+  const a = L(ix, iy), b = L(ix + 1, iy), c = L(ix, iy + 1), d = L(ix + 1, iy + 1);
+  return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
+}
+const OCT = [[4, 4, 0.6], [2, 2, 0.4]]; // 덩어리 2~4px (8px 격자는 16px 반복이 눈에 띄어 뺐다)
+const field = (seed, oct = OCT) => {
+  const f = new Float32Array(S * S);
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) f[y * S + x] = oct.reduce((s, [cx, cy, w], k) => s + w * vnoise(seed + k * 101, x + 0.5, y + 0.5, cx, cy), 0);
+  return f;
+};
+const ringM = (x, y) => Math.min(x, S - 1 - x, y, S - 1 - y);
+/** 테두리 2px는 base 그대로, 안쪽으로 갈수록 alt */
+const lockRing = (base, alt) => base.map((v, i) => { const w = Math.min(1, Math.max(0, (ringM(i % S, (i / S) | 0) - 1) / 3)); return v * (1 - w) + alt[i] * w; });
+const quantiles = (f, qs) => { const s = [...f].sort((a, b) => a - b); return qs.map((q) => s[Math.min(s.length - 1, Math.floor(q * s.length))]); };
+const toneOf = (v, th) => { let k = 0; while (k < th.length && v > th[k]) k++; return k; };
+
+// ---------------- 유기 재질(풀·흙·돌바닥): base + 테두리 고정 변형 + 디테일 ----------------
+/**
+ * spec: { pal:[어두운 그림자, 톤1, 톤2, 톤3, 하이라이트], seed, qs:[톤 경계 분위수], oct?, feat?(t,R,P,kind) 장식 }
+ * 반환: make(kind, vseed) → 타일. kind: 'base' | 'var' | 'detail' | 'cluster'
+ */
+function organic(spec) {
+  const pal = P(spec.pal);
+  const base = field(spec.seed, spec.oct);
+  const th = quantiles(base, spec.qs || [0.1, 0.9]); // 대부분 중간 톤 + 드문 어두운/밝은 덩어리 → 16px 반복이 덜 보임
+  return (kind = 'base', vseed = 0) => {
+    const f = kind === 'base' ? base : lockRing(base, field(spec.seed + 977 * (vseed + 1), spec.oct));
+    const tone = Array.from(f, (v) => toneOf(v, th));
+    // 외톨이 픽셀 정리(테두리 2px 제외 → 변형끼리 이음매 유지)
+    for (let pass = 0; pass < 2; pass++) for (let y = 2; y < S - 2; y++) for (let x = 2; x < S - 2; x++) {
+      const i = y * S + x, n = [tone[i - 1], tone[i + 1], tone[i - S], tone[i + S]];
+      if (!n.includes(tone[i])) { const c = {}; n.forEach((v) => (c[v] = (c[v] || 0) + 1)); tone[i] = +Object.entries(c).sort((a, b) => b[1] - a[1])[0][0]; }
+    }
+    const t = newT();
+    for (let i = 0; i < S * S; i++) put(t, i % S, (i / S) | 0, pal[1 + tone[i]]);
+    if (spec.feat) spec.feat(t, rng(spec.seed * 31 + vseed * 7 + kind.length), pal, kind, vseed);
+    return t;
+  };
+}
+// 장식 조각(안쪽 3~12 범위에만 찍어 테두리 고정을 깨지 않는다)
+const inner = (R) => 3 + Math.floor(R() * 10);
+const tuft = (t, x, y, p) => { put(t, x, y - 1, p[4]); put(t, x - 1, y, p[3]); put(t, x + 1, y, p[3]); put(t, x, y, p[3]); put(t, x - 1, y + 1, p[1]); put(t, x, y + 1, p[1]); put(t, x + 1, y + 1, p[1]); };
+const blade = (t, x, y, p) => { put(t, x, y, p[4]); put(t, x, y + 1, p[3]); };
+const pebble = (t, x, y, p, big) => {
+  put(t, x, y, p[4]); put(t, x + 1, y, p[3]);
+  if (big) { put(t, x, y + 1, p[3]); put(t, x + 1, y + 1, p[2]); put(t, x, y + 2, p[0]); put(t, x + 1, y + 2, p[0]); put(t, x + 2, y + 1, p[0]); }
+  else { put(t, x, y + 1, p[0]); put(t, x + 1, y + 1, p[0]); }
+};
+const flower = (t, x, y, c, p) => { put(t, x, y, c); put(t, x, y + 1, p[1]); };
+const bigFlower = (t, x, y, c, mid, p) => { put(t, x - 1, y, c); put(t, x + 1, y, c); put(t, x, y - 1, c); put(t, x, y + 1, c); put(t, x, y, mid); put(t, x, y + 2, p[0]); };
+const crack = (t, x, y, len, c, R, hl) => {
+  for (let k = 0; k < len; k++) {
+    put(t, x, y, c); if (hl) put(t, x + 1, y, hl);
+    if (R() < 0.5) x += R() < 0.5 ? -1 : 1; else y += 1;
+    x = Math.max(2, Math.min(13, x)); y = Math.max(2, Math.min(13, y));
+  }
+};
+
+// ---------------- 구조 재질 ----------------
+/** 잎 덩어리(산울타리 윗면/앞면). front = 아래쪽 어둡게 + 바닥선 */
+function leaves(pals, seed, front = false, flowers = null) {
+  const p = P(pals), R = rng(seed);
+  const C = []; // 주기 배치 잎 덩어리 중심
+  for (let gy = 0; gy < 4; gy++) for (let gx = 0; gx < 3; gx++) C.push([gx * 5.33 + R() * 3 + (gy % 2) * 2.6, gy * 4 + R() * 2.5, 2.6 + R() * 1.2]);
+  const t = newT();
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+    let best = 1e9, second = 1e9, bc = null;
+    for (const c of C) for (const ox of [-S, 0, S]) for (const oy of [-S, 0, S]) {
+      const d = Math.hypot(x + 0.5 - (c[0] + ox), y + 0.5 - (c[1] + oy)) / c[2];
+      if (d < best) { second = best; best = d; bc = [c[0] + ox, c[1] + oy, c[2]]; } else if (d < second) second = d;
+    }
+    const s = (-(x + 0.5 - bc[0]) * 0.55 - (y + 0.5 - bc[1]) * 0.8) / bc[2]; // 좌상단 광원
+    let k = second - best < 0.18 ? 0 : s > 0.55 ? 3 : s > 0.05 ? 2 : s > -0.5 ? 1 : 0;
+    if (k === 0 && second - best >= 0.18) k = 1;
+    if (second - best < 0.08) k = -1; // 덩어리 사이 깊은 틈
+    if (front) { if (y >= 12) k = Math.min(k, y >= 14 ? -1 : 1); else if (y >= 10) k = Math.min(k, 2); }
+    put(t, x, y, p[Math.max(0, k + 1)]);
+  }
+  if (front) for (let x = 0; x < S; x++) put(t, x, 15, p[0]);
+  if (flowers) for (let k = 0; k < 4; k++) { const x = Math.floor(R() * 14) + 1, y = 2 + Math.floor(R() * 8); put(t, x, y, rgb(flowers[k % flowers.length])); }
+  // 반짝 잎 끝 몇 개
+  for (let k = 0; k < 5; k++) { const x = Math.floor(R() * S), y = Math.floor(R() * (front ? 10 : S)); if (same(getc(t, x, y), p[3])) put(t, x, y, p[4]); }
+  return t;
+}
+/** 바위 면(벽 앞면): 엇갈린 바위 덩어리(보로노이) + 윗선 하이라이트 + 아래 그림자. 가로 주기만 맞춘다(한 줄짜리) */
+function rockFace(pals, seed, opt = {}) {
+  const p = P(pals), R = rng(seed), t = newT();
+  const C = [];
+  for (let k = 0; k < 3; k++) C.push([k * 5.33 + 1.5 + R() * 2, 4 + R() * 1.5]);
+  for (let k = 0; k < 3; k++) C.push([k * 5.33 + 4.2 + R() * 2, 10.5 + R() * 1.5]);
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+    let best = 1e9, second = 1e9, bc = null;
+    for (const c of C) for (const ox of [-S, 0, S]) {
+      const d = Math.hypot((x + 0.5 - (c[0] + ox)) * 0.85, (y + 0.5 - c[1]) * 1.1);
+      if (d < best) { second = best; best = d; bc = [c[0] + ox, c[1]]; } else if (d < second) second = d;
+    }
+    const s = (-(x + 0.5 - bc[0]) * 0.5 - (y + 0.5 - bc[1]) * 0.9) / 4;
+    let k = second - best < 0.7 ? 0 : second - best < 1.5 && s < 0 ? 1 : s > 0.3 ? 3 : s > -0.3 ? 2 : 1;
+    if (y === 0) k = 3; else if (y === 1 && k === 0) k = 1;
+    if (y >= 14) k = Math.min(k, y === 15 ? 0 : 1);
+    put(t, x, y, p[k]);
+  }
+  for (let x = 0; x < S; x++) if (hh(seed, x) < 0.4) put(t, x, 0, p[4]);
+  if (opt.vein) { const vc = P(opt.vein); let x = 3 + Math.floor(R() * 10); for (let y = 4; y < 12; y++) { if (!same(getc(t, x, y), p[0])) put(t, x, y, vc[y % 3 === 0 ? 1 : 0]); if (R() < 0.4) x += R() < 0.5 ? -1 : 1; } }
+  if (opt.beam) { // 갱도 지지목
+    const w = P(opt.beam);
+    for (const bx of [1, 12]) for (let y = 2; y < 15; y++) { put(t, bx, y, w[2]); put(t, bx + 1, y, w[1]); put(t, bx + 2, y, w[0]); }
+    for (let x = 0; x < S; x++) { put(t, x, 2, w[2]); put(t, x, 3, w[1]); put(t, x, 4, w[0]); }
+  }
+  return t;
+}
+/** 벽돌 면: 8×4 엇갈림 + 맨 위 갓돌 */
+function brickFace(pals, seed) {
+  const p = P(pals), t = newT();
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+    let k;
+    if (y < 3) k = y === 0 ? 4 : y === 1 ? 3 : 0; // 갓돌 + 그림자
+    else {
+      const row = Math.floor((y - 3) / 4), by = (y - 3) % 4, off = row % 2 ? 4 : 0, bx = wrap(x + off) % 8;
+      const bid = Math.floor(wrap(x + off) / 8) + row * 2, tone = hh(seed, bid) < 0.3 ? 1 : hh(seed, bid) > 0.8 ? 3 : 2;
+      k = by === 3 || bx === 7 ? 0 : by === 0 ? Math.min(4, tone + 1) : tone;
+      if (y >= 14) k = Math.max(0, k - 1);
+    }
+    put(t, x, y, p[k]);
+  }
+  return t;
+}
+/** 판석 바닥: 8px 엇갈림. variant>0이면 타일 안쪽 돌만 톤·금이 바뀐다(경계에 걸친 돌은 고정 → 이음매 없음) */
+function flagstone(pals, seed, variant = 0, opt = {}) {
+  const p = P(pals), t = newT(), f = field(seed + variant * 13, [[4, 4, 0.6], [2, 2, 0.4]]);
+  const stone = (x, y) => { // 돌 id, 돌 안 좌표
+    const row = Math.floor(y / 8), off = row % 2 ? 4 : 0, sx = wrap(x - off), col = Math.floor(sx / 8);
+    const cross = row === 1 && col === 1; // 12~19: 타일 경계에 걸친 돌
+    return { id: row * 2 + col, lx: sx % 8, ly: y % 8, cross };
+  };
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+    const s = stone(x, y), v = s.cross ? 0 : variant;
+    const tone = [2, 2, 2, 1, 3, 2][Math.floor(hh(seed, s.id, v) * 6)];
+    let k = s.lx === 7 || s.ly === 7 ? 0 : s.ly === 0 && s.lx < 6 ? Math.min(3, tone + 1) : tone; // 윗변만 살짝 밝게
+    if (k > 0 && k < 4 && f[y * S + x] > 0.8) k = Math.max(1, k - 1);
+    put(t, x, y, p[k]);
+  }
+  if (variant > 0 && opt.crack !== false) { const R = rng(seed + variant); crack(t, 3 + Math.floor(R() * 3), 2 + Math.floor(R() * 3), 4 + Math.floor(R() * 3), p[0], R); }
+  if (opt.moss) { const m = P(opt.moss), R = rng(seed * 7 + variant); for (let k = 0; k < 5; k++) { const x = 6 + Math.floor(R() * 4) - 2, y = 7; put(t, x + k - 2, y, m[k % 2]); } }
+  return t;
+}
+/** 돌 판(마을 광장 별칸): 바닥과 같은 따뜻한 회색, 테두리 있는 큰 판 */
+function plazaSlab(pals) {
+  const p = P(pals), t = newT();
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+    let k = 2;
+    if (x === 15 || y === 15) k = 0; else if (x === 0 || y === 0) k = 4; else if (x === 14 || y === 14) k = 1; else if (x === 1 || y === 1) k = 3;
+    else if ((x + y * 3) % 11 === 0) k = 1;
+    put(t, x, y, p[k]);
+  }
+  // 가운데 작은 문양(바닥 톤 안에서)
+  for (const [x, y] of [[7, 5], [8, 5], [5, 7], [10, 7], [5, 8], [10, 8], [7, 10], [8, 10]]) put(t, x, y, p[1]);
+  for (const [x, y] of [[7, 7], [8, 8]]) put(t, x, y, p[3]);
+  for (const [x, y] of [[8, 7], [7, 8]]) put(t, x, y, p[1]);
+  return t;
+}
+/** 물: 가로로 긴 덩어리 + 물결 하이라이트. frame 0/1 */
+function water(pals, seed, frame) {
+  const p = P(pals), t = newT(), f = field(seed, [[16, 8, 0.45], [8, 4, 0.4], [4, 2, 0.15]]), th = quantiles(f, [0.3, 0.75]);
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) put(t, x, y, p[1 + toneOf(f[y * S + x], th)]);
+  const R = rng(seed + 5);
+  for (let k = 0; k < 4; k++) {
+    const x = Math.floor(R() * S) + (frame ? 2 : 0), y = Math.floor(R() * S), len = 2 + Math.floor(R() * 3);
+    for (let i = 0; i < len; i++) put(t, x + i, y, p[i === 0 || i === len - 1 ? 3 : 4]);
+    if (frame) put(t, x + len, y, p[3]);
+  }
+  return t;
+}
+/** 용암: 밝은 심 + 어두운 껍질 덩어리. frame 1은 잔무늬를 바꿔 끓는 느낌 */
+function lava(pals, seed, frame) {
+  const p = P(pals), t = newT();
+  const f = field(seed, [[8, 4, 0.5], [4, 2, 0.3]]), g = field(seed + 50 + frame * 7, [[2, 2, 1]]);
+  for (let i = 0; i < S * S; i++) f[i] += g[i] * 0.2;
+  const th = quantiles(f, [0.04, 0.2, 0.86, 0.975]); // 대부분 주황 + 드문 껍질/밝은 심 → 넓은 용암에서 격자 반복이 덜 보임
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) put(t, x, y, p[toneOf(f[y * S + x], th)]);
+  return t;
+}
+
+// ---------------- VARCO 크롭 → 양자화 ----------------
+async function crop(src, cw, ch, [c, r, x0, y0, x1, y1, rot = 0, bright = 1], kernel = 'lanczos3') {
   const left = Math.round(c * cw + x0 * cw), top = Math.round(r * ch + y0 * ch);
   const width = Math.round((x1 - x0) * cw), height = Math.round((y1 - y0) * ch);
-  const buf = await sharp(SRC).extract({ left, top, width, height }).rotate(rot).resize(16, 16, { kernel: 'mitchell' }).png().toBuffer();
-  parts.push({ input: buf, left: i * 16, top: 0 });
+  let img = sharp(src).extract({ left, top, width, height });
+  if (rot) img = sharp(await img.rotate(rot).png().toBuffer());
+  if (bright !== 1) img = sharp(await img.png().toBuffer()).modulate({ brightness: bright });
+  const { data } = await img.resize(S, S, { kernel, fit: 'fill' }).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  return new Uint8ClampedArray(data);
 }
-await sharp({ create: { width: 16 * T.length, height: 16, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 255 } } })
-  .composite(parts).png().toFile(join(ROOT, 'assets/sprites/tiles.png'));
-console.log('tiles.png', T.length, '칸');
+/** k-means K색 + 외톨이 픽셀 병합 */
+function quantize(t, K = 6) {
+  const px = []; for (let i = 0; i < S * S; i++) px.push([t[i * 4], t[i * 4 + 1], t[i * 4 + 2]]);
+  const lum = (c) => c[0] * 0.3 + c[1] * 0.59 + c[2] * 0.11;
+  const sorted = [...px].sort((a, b) => lum(a) - lum(b));
+  let C = Array.from({ length: K }, (_, k) => [...sorted[Math.floor((k + 0.5) / K * sorted.length)]]);
+  const near = (c) => { let b = 0, bd = 1e9; C.forEach((q, k) => { const d = (c[0] - q[0]) ** 2 + (c[1] - q[1]) ** 2 + (c[2] - q[2]) ** 2; if (d < bd) { bd = d; b = k; } }); return b; };
+  let lab = px.map(near);
+  for (let it = 0; it < 12; it++) {
+    const sum = C.map(() => [0, 0, 0, 0]);
+    px.forEach((c, i) => { const s = sum[lab[i]]; s[0] += c[0]; s[1] += c[1]; s[2] += c[2]; s[3]++; });
+    C = C.map((q, k) => (sum[k][3] ? sum[k].slice(0, 3).map((v) => Math.round(v / sum[k][3])) : q));
+    lab = px.map(near);
+  }
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { // 4이웃에 같은 색이 하나도 없으면 가장 흔한 이웃 색으로
+    const i = y * S + x, n = [[x - 1, y], [x + 1, y], [x, y - 1], [x, y + 1]].filter(([a, b]) => a >= 0 && b >= 0 && a < S && b < S).map(([a, b]) => lab[b * S + a]);
+    if (!n.includes(lab[i])) { const c = {}; n.forEach((v) => (c[v] = (c[v] || 0) + 1)); lab[i] = +Object.entries(c).sort((a, b) => b[1] - a[1])[0][0]; }
+  }
+  const o = newT(); lab.forEach((k, i) => put(o, i % S, (i / S) | 0, C[k])); return o;
+}
+async function writeAtlas(file, tiles, cols) {
+  const rows = Math.ceil(tiles.length / cols), W = cols * S, H = rows * S, buf = Buffer.alloc(W * H * 4);
+  tiles.forEach((t, i) => {
+    const ox = (i % cols) * S, oy = Math.floor(i / cols) * S;
+    for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { const s = (y * S + x) * 4, d = ((oy + y) * W + ox + x) * 4; buf[d] = t[s]; buf[d + 1] = t[s + 1]; buf[d + 2] = t[s + 2]; buf[d + 3] = 255; }
+  });
+  await sharp(buf, { raw: { width: W, height: H, channels: 4 } }).png().toFile(join(OUT, file));
+  const colors = new Set(); for (let i = 0; i < buf.length; i += 4) colors.add((buf[i] << 16) | (buf[i + 1] << 8) | buf[i + 2]);
+  console.log(file, `${W}x${H}`, tiles.length + '칸', colors.size + '색');
+}
 
-// ================= Phase 3: 테마별 타일셋 (tiles_<theme>.png, 16칸 고정 인덱스 규약) =================
-// 인덱스: 0 바닥 1 바닥A 2 바닥B 3 길 4 길변형 5 벽(앞면) 6 벽윗면 7 벽변형 8 위험A 9 위험B(애니) 10 다리 11 울타리 12 장식바닥 13 절벽가장자리 14 풀숲 15 예비
-// 원본 시트 4×4 칸 배치(공통): 1행 바닥·바닥A·바닥B·길 / 2행 길변형·벽윗면·벽앞면·벽변형 / 3행 위험A·위험B·다리·울타리 / 4행 장식·절벽·풀숲·민바닥
-// 기본: 칸 번호 순서대로 인덱스에 대응하되 5↔6(앞면/윗면)만 서로 바꿔 5=앞면. [열,행,x0,y0,x1,y1,회전,좌우반전]
+// ================= 지역 팔레트 (어두운 그림자, 톤1~3, 하이라이트) =================
+const PAL = {
+  townGrass: ['#163a22', '#1f5a2c', '#2a7232', '#3a8a3c', '#5ca64a'],
+  townDirt: ['#3a2a21', '#56402f', '#6e5440', '#86694f', '#a38566'],
+  townWater: ['#1b4a73', '#2a6c9e', '#3a8bbf', '#69bbdd', '#c4ecf4'],
+  hedge: ['#0d2817', '#163f24', '#20582e', '#2d743a', '#4c9a4a'],
+  slab: ['#4a443c', '#6a6256', '#837a6a', '#9c917d', '#b4a890'],
+  forestGrass: ['#103418', '#184d22', '#21652a', '#2c7e32', '#489c40'],
+  forestDirt: ['#4a321f', '#6a4a2c', '#876338', '#a27a47', '#bf955f'],
+  swamp: ['#1c2e26', '#284234', '#355641', '#4c7158', '#88aa84'],
+  basalt: ['#14131a', '#211e27', '#2b2832', '#36323d', '#4a4452'], // 벽 윗면(vRockTop)보다 한 단계 밝게 → 길·바닥 구분
+  ash: ['#1f1d24', '#2c2930', '#38343c', '#46414a', '#5a545c'],
+  vRockTop: ['#0a080c', '#130f15', '#1c161d', '#261d24', '#33272d'],
+  vRockFace: ['#140f12', '#241a1c', '#352628', '#4b3633', '#66493f'],
+  ember: ['#8a2a10', '#e0661c'],
+  lava: ['#5a1008', '#9c220a', '#d2440e', '#f07c1c', '#ffc24a'],
+  catFlag: ['#272125', '#373035', '#463e43', '#574d52', '#6c6165'],
+  catPath: ['#35271f', '#4b382d', '#614a3d', '#78604f', '#917763'],
+  catTop: ['#111116', '#191920', '#22222b', '#2c2c37', '#383846'],
+  catPool: ['#0a1018', '#111b27', '#192838', '#273d55', '#557694'],
+  moss: ['#3f5a2e', '#557a3a'],
+  // legacy 던전
+  caveFloor: ['#1b261a', '#253423', '#30422d', '#3c5238', '#516d4b'],
+  caveTop: ['#0a0f0b', '#111912', '#18231a', '#202e22', '#2b3b2c'],
+  caveFace: ['#111813', '#1c271f', '#28362b', '#374a3a', '#4d6650'],
+  caveWater: ['#14375a', '#1d5282', '#2a70a6', '#58a2d0', '#acdcee'],
+  mineFloor: ['#24180f', '#352419', '#463122', '#583f2d', '#6e523c'],
+  mineTop: ['#0f0a08', '#17100c', '#201712', '#2a1f18', '#382a20'],
+  mineFace: ['#1a120e', '#291d16', '#3a2a20', '#523d2d', '#6c523d'],
+  wood: ['#3a2414', '#5a3a20', '#7c5530'],
+  churchFlag: ['#24202c', '#332d3e', '#41394f', '#51475f', '#665a76'],
+  churchTop: ['#0c0a11', '#14111b', '#1c1826', '#252032', '#302a40'],
+  churchFace: ['#13111a', '#1e1a28', '#2a2538', '#3a334c', '#4f4664'],
+};
+const FLOWERS = { town: ['#efd56a', '#e47f8f', '#f4f0de'], forest: ['#a07ce0', '#d9c8f5', '#e8d36a'] };
+
+// 재질 생성기
+const townGrass = organic({ pal: PAL.townGrass, seed: 11, feat: (t, R, p, kind, v) => {
+  const n = kind === 'base' ? 2 : kind === 'detail' ? 0 : 2 + (v % 2);
+  for (let k = 0; k < n; k++) tuft(t, inner(R), inner(R), p);
+  if (kind === 'cluster') for (let k = 0; k < 5; k++) flower(t, inner(R), inner(R), rgb(FLOWERS.town[k % 3]), p);
+  if (kind === 'detail' && v === 0) { const x = 5 + Math.floor(R() * 5), y = 6 + Math.floor(R() * 4); bigFlower(t, x, y, rgb(FLOWERS.town[1]), rgb(FLOWERS.town[0]), p); flower(t, x + 3, y + 2, rgb(FLOWERS.town[2]), p); tuft(t, x - 2, y + 3, p); }
+  if (kind === 'detail' && v === 1) { pebble(t, 6, 7, P(PAL.slab), true); pebble(t, 10, 9, P(PAL.slab)); tuft(t, 5, 11, p); }
+} });
+const dirtFeat = (pebP) => (t, R, p, kind, v) => {
+  const n = kind === 'base' ? 2 : kind === 'detail' ? 0 : 1 + (v % 3);
+  for (let k = 0; k < n; k++) pebble(t, inner(R), inner(R), p);
+  if (kind === 'detail') { pebble(t, 5, 6, pebP, true); pebble(t, 9, 9, pebP); pebble(t, 7, 11, pebP); }
+  if (kind === 'cluster') for (let k = 0; k < 3; k++) pebble(t, inner(R), inner(R), p, true);
+};
+const townDirt = organic({ pal: PAL.townDirt, seed: 21, feat: dirtFeat(P(PAL.slab)) });
+const forestGrass = organic({ pal: PAL.forestGrass, seed: 31, feat: (t, R, p, kind, v) => {
+  const n = kind === 'base' ? 2 : 2 + (v % 2);
+  for (let k = 0; k < n; k++) (k % 2 ? blade : tuft)(t, inner(R), inner(R), p);
+  if (kind === 'cluster' && v % 2 === 0) for (let k = 0; k < 5; k++) flower(t, inner(R), inner(R), rgb(FLOWERS.forest[k % 2]), p); // 제비꽃 덩어리
+  if (kind === 'cluster' && v === 1) for (let k = 0; k < 7; k++) blade(t, inner(R), inner(R), p); // 무성한 풀
+  if (kind === 'detail' && v === 0) { const x = 7, y = 7; bigFlower(t, x, y, rgb(FLOWERS.forest[0]), rgb(FLOWERS.forest[2]), p); flower(t, x + 3, y + 3, rgb(FLOWERS.forest[1]), p); }
+  if (kind === 'detail' && v === 1) { const m = P(['#6b4a2c', '#8a6438', '#c9b27a']); put(t, 7, 8, m[2]); put(t, 8, 8, m[2]); put(t, 7, 9, m[0]); put(t, 8, 9, m[1]); put(t, 10, 10, m[2]); put(t, 10, 11, m[0]); } // 작은 버섯
+} });
+const forestDirt = organic({ pal: PAL.forestDirt, seed: 41, feat: dirtFeat(P(['#3f3a33', '#5c564c', '#787064', '#958c7d', '#b0a693'])) });
+const basalt = organic({ pal: PAL.basalt, seed: 51, feat: (t, R, p, kind, v) => {
+  const e = P(PAL.ember);
+  if (kind === 'base' || kind === 'var') pebble(t, inner(R), inner(R), p);
+  if (kind === 'cluster' && v === 0) crack(t, inner(R), 4, 5, e[0], R); // 불씨 금
+  if (kind === 'cluster' && v === 1) for (let k = 0; k < 3; k++) pebble(t, inner(R), inner(R), P(PAL.ash), true); // 잿돌
+  if (kind === 'detail' && v === 0) { crack(t, 6, 4, 8, e[0], R); put(t, 8, 8, e[1]); }
+  if (kind === 'detail' && v === 1) { pebble(t, 5, 6, P(PAL.ash), true); pebble(t, 9, 9, P(PAL.ash), true); }
+  if (kind === 'star') { crack(t, inner(R), 3 + Math.floor(R() * 4), 5, e[0], R); const x = inner(R), y = inner(R); put(t, x, y, e[1]); put(t, x + 1, y, e[0]); }
+} });
+const ashPath = organic({ pal: PAL.ash, seed: 61, feat: dirtFeat(P(PAL.basalt)) });
+const catPath = organic({ pal: PAL.catPath, seed: 71, oct: [[4, 4, 0.5], [2, 2, 0.5]], feat: dirtFeat(P(PAL.catFlag)) });
+const caveFloor = organic({ pal: PAL.caveFloor, seed: 81, feat: (t, R, p, kind, v) => {
+  if (kind !== 'detail') pebble(t, inner(R), inner(R), p);
+  if (kind === 'detail' && v === 0) { const m = P(PAL.moss); for (let k = 0; k < 6; k++) put(t, 5 + k, 8 + (k % 2), m[k % 2]); tuft(t, 7, 7, P(['#1b2a14', '#2f4a22', '#3f5a2e', '#557a3a', '#7aa04c'])); }
+  if (kind === 'detail' && v === 1) { const w = P(PAL.caveWater); for (let x = 5; x < 10; x++) { put(t, x, 8, w[2]); put(t, x, 9, w[1]); } put(t, 6, 8, w[3]); for (let x = 5; x < 10; x++) put(t, x, 10, p[0]); }
+} });
+const mineFloor = organic({ pal: PAL.mineFloor, seed: 91, feat: (t, R, p, kind, v) => {
+  for (let k = 0; k < (kind === 'detail' ? 0 : 2); k++) pebble(t, inner(R), inner(R), p);
+  if (kind === 'detail' && v === 0) { const c = P(['#121014', '#1e1b22', '#2e2a33', '#3d3842', '#57505c']); pebble(t, 5, 6, c, true); pebble(t, 8, 8, c, true); pebble(t, 10, 6, c); } // 석탄 덩이
+  if (kind === 'detail' && v === 1) { const w = P(PAL.wood); for (let x = 4; x < 12; x++) { put(t, x, 8, w[2]); put(t, x, 9, w[1]); put(t, x, 10, p[0]); } put(t, 6, 8, w[0]); put(t, 10, 9, w[0]); } // 판자 조각
+} });
+
+// ================= 1) legacy tiles.png (던전 3종) =================
+{
+  const SRC = join(ROOT, 'assets/varco_raw/tiles_raw.png');
+  const T = [ // [열, 행, 칸 안 영역 x0,y0,x1,y1 (0~1), 회전]
+    [0, 0, 0.05, 0.05, 0.95, 0.95], [1, 0, 0.38, 0.32, 0.62, 0.56], [2, 0, 0, 0, 1, 1], [3, 0, 0.05, 0.05, 0.95, 0.95],
+    [0, 1, 0, 0, 1, 1], [1, 1, 0.25, 0.08, 0.75, 0.5], [2, 1, 0.05, 0.05, 0.95, 0.95], [3, 1, 0.2, 0.42, 0.8, 0.85],
+    [0, 2, 0, 0, 1, 1], [1, 2, 0, 0, 1, 1], [2, 2, 0, 0, 1, 1], [3, 2, 0, 0, 1, 1],
+    [1, 3, 0.1, 0.1, 0.9, 0.9], [0, 3, 0.05, 0.05, 0.95, 0.95], [0, 1, 0, 0, 1, 1, 90], [3, 1, 0.25, 0.45, 0.75, 0.85, 90],
+    [1, 2, 0, 0, 1, 1, 90], [3, 3, 0.3, 0.38, 0.7, 0.62], [2, 3, 0, 0, 0.5, 0.34],
+  ];
+  const m = await sharp(SRC).metadata(), cw = m.width / 4, ch = m.height / 4;
+  const tiles = [];
+  for (const d of T) tiles.push(quantize(await crop(SRC, cw, ch, d, 'mitchell')));
+  const cave = caveFloor, mine = mineFloor;
+  const church = (v) => flagstone(PAL.churchFlag, 101, v);
+  // 1행 절차 타일(인덱스 유지)
+  tiles[3] = water(PAL.caveWater, 3, 0);
+  tiles[4] = cave('base'); tiles[5] = rockFace(PAL.caveFace, 5, { vein: PAL.moss });
+  tiles[6] = lava(PAL.lava, 6, 0);
+  tiles[7] = mine('base'); tiles[8] = rockFace(PAL.mineFace, 8);
+  tiles[9] = church(0); tiles[10] = brickFace(PAL.churchFace, 10);
+  tiles[14] = cave('var', 0); tiles[15] = mine('var', 0); tiles[16] = church(1);
+  // 2행: 19~21 동굴 변형 · 22,23 디테일 · 24 벽윗면 / 25~30 광산 / 31~36 성당 / 37 광산 지지목 벽
+  const top = (pal, seed) => organic({ pal, seed, qs: [0.12, 0.9], feat: (t, R, p) => crack(t, inner(R), inner(R), 4, p[0], R) })('base');
+  tiles.push(cave('var', 1), cave('var', 2), cave('var', 3), cave('detail', 0), cave('detail', 1), top(PAL.caveTop, 111));
+  tiles.push(mine('var', 1), mine('var', 2), mine('var', 3), mine('detail', 0), mine('detail', 1), top(PAL.mineTop, 121));
+  tiles.push(church(2), church(3), church(4), flagstone(PAL.churchFlag, 101, 5, { moss: PAL.moss }), flagstone(PAL.churchFlag, 101, 6, { moss: ['#4a3f5c', '#5e4f74'] }), top(PAL.churchTop, 131));
+  tiles.push(rockFace(PAL.mineFace, 8, { beam: PAL.wood }));
+  await writeAtlas('tiles.png', tiles, 19);
+}
+
+// ================= 2) 테마 타일셋 tiles_<theme>.png =================
+// 인덱스(1행): 0 바닥 1 바닥A(덩어리) 2 바닥B(덩어리) 3 길 4 길변형 5 벽앞면 6 벽윗면 7 벽변형 8 위험A 9 위험B 10 다리 11 울타리 12 장식바닥(*) 13 절벽 14 풀숲 15 예비
+// 2행: 16~18 바닥 변형 · 19,20 바닥 디테일 · 21,22 길 변형 · 23 길 디테일 · 24,25 벽윗면 변형 · 26~31 예비(바닥)
 const full = [0.03, 0.03, 0.97, 0.97];
 const mid = [0.3, 0.3, 0.7, 0.7];
 const BASE = [
@@ -54,45 +384,61 @@ const BASE = [
   [0, 3, ...full], [1, 3, ...full], [2, 3, ...full], [3, 3, ...full],
 ];
 const over = (o) => BASE.map((b, i) => o[i] ?? b);
-const P3 = {
-  // 바닥(0) 원본 칸에 큰 덩굴 무늬가 있어 반복 격자가 도드라졌다 → 민풀밭 칸
+const CROPS = {
   forest: over({ 0: [3, 3, ...full] }),
-  town: over({
-    // 길변형(4)은 회색 돌이라 흙길 사이에 네모 얼룩으로 보였다 → 같은 돌길을 90° 돌려 변화만 준다
-    3: [3, 0, 0.1, 0.1, 0.9, 0.9], 4: [3, 0, 0.1, 0.1, 0.9, 0.9, 90],
-    5: [2, 1, 0.1, 0.27, 0.7, 0.87], 6: [1, 1, 0.1, 0.27, 0.7, 0.87], 7: [3, 1, 0.1, 0.27, 0.7, 0.87],
-    // 물: 연못 테두리까지 잘라 칸마다 둥근 테두리(이음새)가 보였다 → 안쪽 물만
-    8: [0, 2, 0.28, 0.3, 0.72, 0.7], 9: [0, 2, 0.28, 0.3, 0.72, 0.7, 180],
-  }),
-  cathedral: over({
-    3: [3, 0, 0.3, 0.0, 0.7, 0.6], 4: [0, 1, 0.05, 0.05, 0.95, 0.95],
-    // 웅덩이: 테두리 없이 안쪽만 (칸 이음새 제거)
-    6: [1, 1, 0.05, 0.4, 0.65, 1.0], 8: [0, 2, 0.3, 0.38, 0.6, 0.62], 9: [1, 2, 0.32, 0.38, 0.62, 0.62],
-  }),
-  volcano: over({
-    // 길(3)이 너무 밝은 회색 네모로 튀었다 → 밝기 낮춤(8번째 값 = 밝기 배율)
-    1: [0, 0, ...full, 90], 2: [2, 0, ...full], 3: [1, 0, 0.3, 0.3, 0.7, 0.7, 0, 0.5],
-    5: [2, 1, 0.05, 0.2, 0.85, 1.0], 6: [1, 1, 0.35, 0.32, 0.95, 0.95], // 윗면: 절벽 윗선이 들어가면 벽 덩어리에 가로줄이 반복됨 → 바위 몸통만 7: [3, 1, 0.05, 0.15, 0.85, 0.95],
-    // 용암: 웅덩이 테두리 포함 크롭 → 칸마다 네모 테두리. 안쪽만 써서 이어지게
-    8: [0, 2, 0.22, 0.22, 0.78, 0.78], 9: [0, 2, 0.22, 0.22, 0.78, 0.78, 180],
-  }),
+  town: over({ 5: [2, 1, 0.1, 0.27, 0.7, 0.87], 6: [1, 1, 0.1, 0.27, 0.7, 0.87], 7: [3, 1, 0.1, 0.27, 0.7, 0.87] }),
+  cathedral: over({ 3: [3, 0, 0.3, 0.0, 0.7, 0.6], 4: [0, 1, 0.05, 0.05, 0.95, 0.95] }),
+  volcano: over({}),
 };
-const METHOD = process.env.TILE_KERNEL || 'lanczos3'; // nearest | lanczos3 | mitchell
-for (const [theme, defs] of Object.entries(P3)) {
+const organicSet = (gen) => ({ base: gen('base'), c1: gen('cluster', 0), c2: gen('cluster', 1), v: [gen('var', 1), gen('var', 2), gen('var', 3)], d: [gen('detail', 0), gen('detail', 1)] });
+const PROC = {
+  town: () => {
+    const g = organicSet(townGrass), d = organicSet(townDirt);
+    return {
+      0: g.base, 1: g.c1, 2: g.c2, 3: d.base, 4: d.c1,
+      5: leaves(PAL.hedge, 5, true), 6: leaves(PAL.hedge, 6), 7: leaves(PAL.hedge, 7, true, FLOWERS.town),
+      8: water(PAL.townWater, 8, 0), 9: water(PAL.townWater, 8, 1), 12: plazaSlab(PAL.slab),
+      16: g.v[0], 17: g.v[1], 18: g.v[2], 19: g.d[0], 20: g.d[1], 21: d.v[0], 22: d.v[1], 23: d.d[0],
+      24: leaves(PAL.hedge, 24), 25: leaves(PAL.hedge, 25, false, FLOWERS.town.slice(0, 1)),
+    };
+  },
+  forest: (q) => {
+    const g = organicSet(forestGrass), d = organicSet(forestDirt);
+    return {
+      0: g.base, 1: g.c1, 2: g.c2, 3: d.base, 4: d.c1, 8: water(PAL.swamp, 9, 0), 9: water(PAL.swamp, 9, 1),
+      16: g.v[0], 17: g.v[1], 18: g.v[2], 19: g.d[0], 20: g.d[1], 21: d.v[0], 22: d.v[1], 23: d.d[0],
+      24: flipX(q[6]), 25: q[6], // 수관: 좌우 반전으로 반복감만 깬다
+      26: forestGrass('cluster', 2), 27: forestGrass('cluster', 4), // '*' 꽃밭 변형
+    };
+  },
+  volcano: () => {
+    const b = organicSet(basalt), a = organicSet(ashPath), top = organic({ pal: PAL.vRockTop, seed: 141, qs: [0.12, 0.9], feat: (t, R, p, k, v) => { if (k !== 'base' || true) crack(t, inner(R), inner(R), 3 + (v % 3), p[0], R); } });
+    return {
+      0: b.base, 1: b.c1, 2: b.c2, 3: a.base, 4: a.c1,
+      5: rockFace(PAL.vRockFace, 145), 6: top('base'), 7: rockFace(PAL.vRockFace, 147, { vein: PAL.ember }),
+      8: lava(PAL.lava, 148, 0), 9: lava(PAL.lava, 148, 1), 12: basalt('star'),
+      16: b.v[0], 17: b.v[1], 18: b.v[2], 19: b.d[0], 20: b.d[1], 21: a.v[0], 22: a.v[1], 23: a.d[0],
+      24: top('var', 1), 25: top('var', 2), 26: basalt('star', 1), 27: basalt('star', 2),
+    };
+  },
+  cathedral: () => {
+    const fl = (v, o) => flagstone(PAL.catFlag, 151, v, o), c = organicSet(catPath);
+    const top = organic({ pal: PAL.catTop, seed: 161, qs: [0.12, 0.9] });
+    return {
+      0: fl(0), 1: fl(1), 2: fl(2, { moss: PAL.moss }), 3: c.base, 4: c.c1, 6: top('base'),
+      8: water(PAL.catPool, 168, 0), 9: water(PAL.catPool, 168, 1),
+      16: fl(3, { crack: false }), 17: fl(4, { crack: false }), 18: fl(5, { crack: false }), 19: fl(6, { moss: PAL.moss }), 20: fl(7),
+      21: c.v[0], 22: c.v[1], 23: c.d[0], 24: top('var', 1), 25: top('var', 2),
+    };
+  },
+};
+for (const [theme, defs] of Object.entries(CROPS)) {
   const src = join(ROOT, `assets/varco_raw/p3_tiles_${theme}_raw.png`);
-  const m = await sharp(src).metadata();
-  const cw = m.width / 4, ch = m.height / 4;
-  const parts = [];
-  for (let i = 0; i < 16; i++) {
-    const [c, r, x0, y0, x1, y1, rot = 0, bright = 1] = defs[i];
-    const left = Math.round(c * cw + x0 * cw), top = Math.round(r * ch + y0 * ch);
-    const width = Math.round((x1 - x0) * cw), height = Math.round((y1 - y0) * ch);
-    let img = sharp(src).extract({ left, top, width, height });
-    if (rot) img = img.rotate(rot);
-    if (bright !== 1) img = sharp(await img.png().toBuffer()).modulate({ brightness: bright });
-    parts.push({ input: await img.resize(16, 16, { kernel: METHOD, fit: 'fill' }).png().toBuffer(), left: i * 16, top: 0 });
-  }
-  const out = process.env.TILE_OUT ? join(process.env.TILE_OUT, `tiles_${theme}.png`) : join(ROOT, `assets/sprites/tiles_${theme}.png`);
-  await sharp({ create: { width: 256, height: 16, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 255 } } }).composite(parts).png().toFile(out);
-  console.log(out);
+  const m = await sharp(src).metadata(), cw = m.width / 4, ch = m.height / 4;
+  const q = [];
+  for (const d of defs) q.push(quantize(await crop(src, cw, ch, d)));
+  const pr = PROC[theme](q);
+  const tiles = [];
+  for (let i = 0; i < 32; i++) tiles.push(pr[i] ?? q[i] ?? pr[0]);
+  await writeAtlas(`tiles_${theme}.png`, tiles, 16);
 }

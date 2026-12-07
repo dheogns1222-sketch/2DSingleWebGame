@@ -1,7 +1,7 @@
 # 2D Web Game — 작업 규칙
 
 ## 응답
-- 토큰 절약: `caveman` 스킬(lite) 상시 적용.
+- 토큰 절약: `hq-terse-mode` 스킬(가볍게) 상시 적용. (2026-12-07 caveman → hq-terse-mode 교체)
 
 ## Git 두 저장소 동시 관리
 | 저장소 | 로컬 경로 | 올리는 것 |
@@ -14,6 +14,12 @@
 - 버전 `a.b.c`: a = Render 배포 때 +1(b·c 0) · b = 대규모 기능 추가 +1(c 0) · c = 커밋된 기능 코드 반영 +1. 다음 배포 = 1.0.0.
 - 배포: 2DSingleWebGame → Render Static Site (Build 비움, Publish `.`).
 - **테스트 빌드(필수, 요청 없이)**: 이슈 수정·기능 개선·추가가 끝나 dev에 커밋하면 곧바로 `powershell -ExecutionPolicy Bypass -File toolsuild-launcher-test.ps1` 실행 → 바탕화면 `솥의 견습생 vX.Y.Z (테스트).exe` 갱신(이전 테스트 exe 삭제). 작업 기록은 docs/HISTORY_v2.md·CHANGELOG에 이슈/개선/버전 구분.
+
+## 스킬·하위 에이전트 (2026-12-07 HQ 스킬도서관 기준)
+- 스킬 `.claude/skills`: 도트 `hq-pixel-pipeline`·`hq-art-style-presets`·`sprite-stacking`, 게임 `hq-game-studio`·`hq-game-design-kit`·`hq-web-game-kit`·`hq-game-toolchain`, 소리 `hq-audio-production`, 공통 `hq-coding-discipline`·`hq-korean-writing`·`hq-ui-slop-audit`·`hq-interview-grill`·`hq-terse-mode`·`hq-design-reference`·`hq-mascot-ip`·`output-quality-rubrics`·`ui-ux-pro-max`.
+- 하위 에이전트 `.claude/agents`: 도트 품질 `pixel-map-artist`(맵·타일)·`pixel-object-artist`(소품·캐릭터)·`pixel-fx-animator`(이펙트·게임필)·`pixel-qa-auditor`(읽기 전용 감사), `game-systems-designer`·`game-audio-director`·`web-game-release-qa`.
+- 도트 개선 흐름: pixel-qa-auditor 감사 → 담당 에이전트 수정 → 감사 재실행.
+- 원본 원장: `D:개인 프로젝트AICompanyHQ스킬 원장` (갱신 시 여기서 다시 가져온다).
 
 ## 링크
 - VARCO 플로우: https://3d.varco.ai/flow/200ae46b-19c4-48ed-9e4f-9b79a8dd0341 (사용자 Chrome·앱 내장 브라우저 모두 로그인됨)

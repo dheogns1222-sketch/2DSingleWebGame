@@ -125,3 +125,8 @@
 - 각성(Lv5) 효과: 계열별 pixelfx 7종(화염 영혼불·냉기 눈송이·전격 스파크·대지 꽃·그림자 인장·연금 룬·시간 후광, 보스방 환경 FX와 다름). 노드 단계가 깊을수록 크고 진하되 크기 ≤0.95·진하기 ≤0.67, 1초 안팎, 같은 스킬 1.5초에 한 번
 - 가림 최소화: 스킬 폭발 이펙트 배율 상한 1.8, Lv4+ 반투명 0.68, 같은 스킬 폭발이 0.16초·40px 안에 겹치면 그림만 생략(피해·판정 링 유지)
 - 세이브 v3: 기존 투자·레벨 해금 스킬을 전부 환급하고 기초 4종부터 다시(조건 스킬은 자동). 장로 초기화도 노드 해금까지 되돌림
+
+## 2026-12-07 스킬·하위 에이전트 정비 (코드 변경 없음, 버전 유지)
+- 교체: caveman→hq-terse-mode, grilling→hq-interview-grill, karpathy-guidelines→hq-coding-discipline, kill-ai-slop→hq-ui-slop-audit, korean-humanizer→hq-korean-writing, ip-as-logo→hq-mascot-ip, sound-engineer-erichowens→hq-audio-production. hq-design-reference·hq-game-toolchain 최신판으로 갱신.
+- 추가: hq-pixel-pipeline, hq-art-style-presets, sprite-stacking, hq-game-studio(13권), hq-game-design-kit, hq-web-game-kit.
+- 하위 에이전트 7종(.claude/agents): pixel-map-artist·pixel-object-artist·pixel-fx-animator·pixel-qa-auditor·game-systems-designer·game-audio-director·web-game-release-qa. 맵·오브젝트 도트 품질 개선 대비.

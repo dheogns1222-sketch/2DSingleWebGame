@@ -18,6 +18,7 @@
 | 명령 | 하는 일 | 예 |
 |---|---|---|
 | help | 명령 목록 | help |
+| skillset <계열> [강화] | 그 계열에서 지금 레벨에 열린 스킬을 모두 배우고 강화 Lv 고정(기본 5), 슬롯 앞자리에 배치. 계열: fire frost storm earth shadow alchemy time 등 | skillset fire 5 |
 | stage <보스> | 보스 스테이지 바로 플레이: 권장 레벨·대표 장비/스킬·앞선 진행(보스 처치·퍼즐·성당 횃불)을 맞추고 보스방 앞으로. 보스: lt1 boss1 lt2 boss2 lt3 boss3 boss4 (별칭 1~4, spore golem priest final) | stage priest |
 | new | 새 게임 시작(타이틀에서도 가능, 테스트 저장 공간) | new |
 | seed [n] | 시드 확인 / 지정. 같은 시드 + 같은 조작 = 같은 드롭 | seed 42 |
@@ -50,7 +51,7 @@
 - 최근 판정 6개(드롭 확률 p와 굴린 값 r, 망각 재료, 낚시)
 
 ■ 테스트 요령
-- 보스 난이도 실측: stage priest → 명령 없이 싸우기 → log → node tools/calibrate.mjs <파일>
+- 보스 난이도 실측: stage priest → (계열 고정이면 skillset fire 5) → 명령 없이 싸우기 → log → node tools/calibrate.mjs <파일>
 - 투자 흐름: new → gold 9999 → give glowshroom 10 → (군주 처치 상태가 필요) 장로 오르반에게 말 걸기
 - 보스 체감: lv 25 → boss (숲 군주). 실측은 개발 명령 없이 플레이한 구간으로
 - 티어 흐름: lv 35 → reward → K에서 불씨탄 Lv3까지 투자 → give glowshroom 3 · give ember_dust 1 · gold 500 → 솥에서 원석+빛버섯+물(흐린 결정), 흐린 결정+원석+불씨 가루(맑은 결정) → K 카드 [승급] → 슬롯 오른쪽 아래 Ⅰ·Ⅱ 배지
@@ -65,4 +66,5 @@
 | v3.2.1 | log · logclear 추가(보스전 시간·피격·사망·레벨업 기록 → JSON 내보내기) · new 를 타이틀 화면에서도 쓸 수 있게 |
 | v3.3.1 | 명령 변경 없음 · 이 안내 메모를 테스트 빌드마다 바탕화면에 자동 갱신 |
 | v3.3.x (스킬 티어) | tier · reward 추가(스킬 티어 연금 승급·레벨 마일스톤 보상 확인용) |
+| v3.4.1 | skillset 추가(계열 고정 세트 실측용) |
 | v3.4.0 | stage 추가(보스 스테이지 바로 플레이 — 그림자 사제 난이도 등 실측 후 확정용) |

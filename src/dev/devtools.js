@@ -8,6 +8,7 @@ import { devLogs } from '../devhook.js';
 import { playerAt, BOSS_LV } from '../sim/balance.js';
 import { SKILLS } from '../data/skills.js';
 import { MAX_TIER, TIER_NAME, effTier } from '../sim/skillTier.js';
+import { BRANCHES, TIER_LV } from '../data/skillTree.js';
 
 const dev = { god: false, overlay: true };
 const scene = () => window.GAME && window.GAME.scene.getScene('World');
@@ -42,6 +43,8 @@ function setupStage(S, id) {
   s.inv.hp_potion2 = Math.max(s.inv.hp_potion2 || 0, 5); s.inv.mp_potion2 = Math.max(s.inv.mp_potion2 || 0, 5);
   const st = stats(s); s.hp = st.hp; s.mp = st.mp;
 }
+
+const n_path = (br, id) => (br.nodes.find((n) => n.id === id) || {}).path;
 
 const SEED_MAP = { forest: 'd1b', d1: 'd1b', d1b: 'd1b', volcano: 'd2b', d2: 'd2b', d2b: 'd2b', cathedral: 'd3b', d3: 'd3b', d3b: 'd3b', distillery: 'distillery', town: 'd1b' };
 
@@ -90,6 +93,18 @@ function run(line) {
       if (!ITEMS[a[0]]) return '없는 아이템: ' + a[0];
       s.inv[a[0]] = (s.inv[a[0]] || 0) + (+a[1] || 1);
       return `${ITEMS[a[0]].name} +${+a[1] || 1}`;
+    }
+    case 'skillset': {
+      // 계열 고정 세트: 현재 레벨에서 열린 그 계열 노드를 모두 배워 강화 Lv를 맞추고 슬롯 앞자리에 둔다(실측용)
+      const br = BRANCHES[a[0]], L = Math.max(1, Math.min(5, +a[1] || 5));
+      if (!br) return '사용: skillset <' + Object.keys(BRANCHES).join('|') + '> [강화 1~5] (예: skillset fire 5)';
+      const ids = br.nodes.filter((n) => br.kind !== 'element' || s.lv >= TIER_LV[n.tier - 1]).map((n) => n.id).filter((k) => SKILLS[k]);
+      s.skillLv = s.skillLv || {};
+      for (const k of ids) { if (!s.skills.includes(k)) s.skills.push(k); s.skillLv[k] = L; if (n_path(br, k) !== 'root') (s.treePaid ||= {})[k] = true; }
+      const act = ids.filter((k) => SKILLS[k].type !== 'passive');
+      const rest = s.slots.filter((k) => k && !act.includes(k));
+      s.slots = Array.from({ length: 6 }, (_, i) => (i < maxSlots(s) ? [...act, ...rest][i] || null : null));
+      return `${br.name} 계열 ${ids.length}개 강화 Lv${L} 고정 · 슬롯 앞자리: ${act.map((k) => SKILLS[k].name).join(', ')}`;
     }
     case 'tier': {
       const id = a[0], t = Math.max(0, Math.min(MAX_TIER, +a[1] || 0));

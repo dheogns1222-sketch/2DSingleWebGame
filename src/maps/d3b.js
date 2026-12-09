@@ -1,6 +1,6 @@
 // d3b 맵 정의 (문자 범례는 src/maps/index.js 참고) — Phase 5 던전 리듬: 입구→전투방→퍼즐방→휴식처(B)→봉인문 G→아레나
 export default {
-  name: '그림자 성당 2층', theme: 'church', enemies: ['ghost', 'bat'], cap: 14, spawnEvery: 2.0, boss: 'boss3', dark: true,
+  name: '그림자 성당 2층', theme: 'church', enemies: ['ghost', 'bat'], cap: 14, spawnEvery: 2.0, boss: 'boss3', darkUntil: 'puzzle_cathedral', // 요청 6: 횃불 뒤 밝음. 사제의 blind 패턴만 잠깐 어둡게
   grid: [
     '######################################################################################',
     '#####################################################t..............................t#',
@@ -28,6 +28,6 @@ export default {
     '######################################################################################',
   ],
   signs: [['종지기의 쪽지', '"종은 노래 순서대로 울린다."', '"둘째, 넷째, 첫째, 셋째. 틀리면 처음부터."']],
-  puzzle: { type: 'flowers', tex: 'crystal', order: [1, 3, 0, 2], hint: '종 넷을 노래 순서대로 울려야 열린다.' },
+  puzzle: { type: 'flowers' }, // 서사 힌트·상징·정답 순서는 src/sim/puzzle.js SEQ_PUZZLES.d3b
   links: { F: { to: 'd3', at: 'D' } },
 };

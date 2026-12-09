@@ -100,9 +100,13 @@ export function autotile({ grid, data, th, seed, img }) {
     const open = (k) => k === 'f' || k === 'p' || k === 'H' || k === 'N';
     const rN = rim && wallTop && open(nb(0, -1)), rW = rim && a === 'W' && open(nb(-1, 0)), rE = rim && a === 'W' && open(nb(1, 0));
     const rNW = rim && wallTop && !rN && !rW && open(nb(-1, -1)), rNE = rim && wallTop && !rN && !rE && open(nb(1, -1));
-    if (!spills.length && !aoN && !aoW && !aoE && !aoNW && !aoNE && !rN && !rW && !rE && !rNW && !rNE) continue;
+    // 수관 가장자리(th.canopyEdge, 숲): 바닥과 맞닿은 수관 윗면 칸은 칸 경계에서 일자로 잘려 보였다 → 잎 덩어리 모양(8px 주기 반원)으로 바닥이 파고들고 1px 어두운 테두리
+    const ce = th.canopyEdge && wallTop, cN = ce && open(nb(0, -1)), cW = ce && open(nb(-1, 0)), cE = ce && open(nb(1, 0));
+    // 다리·둑길(N)이 물·용암과 맞닿은 변: 1px 어두운 테두리(물 위에 놓인 판으로 읽히게)
+    const bN = a === 'N' && nb(0, -1) === 'H', bS = a === 'N' && nb(0, 1) === 'H', bW = a === 'N' && nb(-1, 0) === 'H', bE = a === 'N' && nb(1, 0) === 'H';
+    if (!spills.length && !aoN && !aoW && !aoE && !aoNW && !aoNE && !rN && !rW && !rE && !rNW && !rNE && !cN && !cW && !cE && !bN && !bS && !bW && !bE) continue;
 
-    const frames = a === 'H' && th.hazA !== th.hazB ? [th.hazA, th.hazB] : [data[y][x]];
+    const frames = a === 'H' && th.hazA !== th.hazB ? ((th.hazVars || []).find((p) => p[0] === data[y][x]) || [th.hazA, th.hazB]) : [data[y][x]];
     const us = frames.map((own) => {
       const buf = new Uint8ClampedArray(T * T * 4);
       for (let py = 0; py < T; py++) for (let qx = 0; qx < T; qx++) {
@@ -125,6 +129,16 @@ export function autotile({ grid, data, th, seed, img }) {
             if (f > -1) c = shade.dark(c); // 번진 재질의 1px 테두리
           } else if (bank && f < 1) c = shade.light(c); // 물가 거품/용암 빛 1px
         }
+        if (cN || cW || cE) {
+          const lobe = (v) => { const t = (((v + 3) % 8) + 8) % 8 / 8; return Math.sqrt(Math.max(0, 1 - (2 * t - 1) ** 2)); };
+          let f = 9;
+          if (cN) f = Math.min(f, cy - (4.2 - 3.6 * lobe(wx)));
+          if (cW) f = Math.min(f, cx - (4.2 - 3.6 * lobe(wy)));
+          if (cE) f = Math.min(f, T - cx - (4.2 - 3.6 * lobe(wy + 2)));
+          if (f < 0) c = px(th.floor, ((wx % T) + T) % T, ((wy % T) + T) % T);
+          else if (f < 1) c = shade.dark(shade.dark(c));
+        }
+        if ((bN && py === 0) || (bS && py >= T - 2) || (bW && qx === 0) || (bE && qx === T - 1)) c = shade.dark(c);
         if ((aoN && py < 2) || (aoW && qx === 0) || (aoE && qx === T - 1) || (aoNW && qx === 0 && py < 2) || (aoNE && qx === T - 1 && py < 2)) c = shade.dark(c);
         if ((rN && py === 0) || (rW && qx === 0) || (rNW && qx === 0 && py === 0)) c = shade.light(c);
         else if ((rE && qx === T - 1) || (rNE && qx === T - 1 && py === 0)) c = shade.dark(c);

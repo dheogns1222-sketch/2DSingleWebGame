@@ -30,10 +30,11 @@ export function planStory(changes, DATA) {
   const { QUESTS, CLUES = {} } = DATA;
   const beats = [], banners = [], rewards = [];
   let stage = null;
-  const finished = (st) => {
+  const finished = (st, q) => {
     if (!st) return;
     if (st.scene) beats.push({ scene: st.scene });
     if (st.say) beats.push({ say: st.say });
+    if (st.hints) beats.push({ hints: st.hints, src: q?.title || '' }); // 단계 보상 레시피 힌트(대사 뒤)
   };
   for (const c of changes) {
     const q = QUESTS[c.quest];
@@ -41,9 +42,9 @@ export function planStory(changes, DATA) {
       if (q.kind === 'sub' && q.offer) beats.push({ say: q.offer });
       banners.push([q.kind === 'main' ? '새 이야기' : '새 의뢰', q.title, 'quest']);
     } else if (c.kind === 'step') {
-      if (c.step > 0) finished(q.steps[c.step - 1]);
+      if (c.step > 0) finished(q.steps[c.step - 1], q);
     } else if (c.kind === 'complete') {
-      finished(q.steps[q.steps.length - 1]);
+      finished(q.steps[q.steps.length - 1], q);
       if (q.doneSay) beats.push({ say: q.doneSay });
       banners.push(['퀘스트 완료', q.title, 'quest']);
       if (q.stage != null) stage = Math.max(stage ?? 0, q.stage);
@@ -81,4 +82,31 @@ export function nextChunk(q) {
     if (!q[0]?.say) break;
   }
   return { lines };
+}
+
+// ───────── 그림자 성당: 어둠·횃불 (요청 6) ─────────
+// 횃불 기믹 완료 = flags.puzzle_cathedral (퀘스트 solve 목표·satisfiedByFlags와 같은 키)
+export const CATH_LIT = 'puzzle_cathedral';
+export const LIGHT_QUEST = 's11';
+export const cathedralLit = (s) => !!s.flags[CATH_LIT];
+/** 맵이 지금 어두운가: dark=true 항상, darkUntil=플래그 키 → 그 플래그 전까지만 */
+export const isDarkMap = (M, flags = {}) => !!M && (M.dark === true || (!!M.darkUntil && !flags[M.darkUntil]));
+/** 링크 봉인(seal): 퀘스트 플래그 전까지 통과 불가. 보스 need와 달리 네비 경로(nextHop)는 막지 않는다 */
+export const linkSealed = (link, flags = {}) => !!link?.seal && !flags[link.seal];
+/** 이미 성당 안쪽(d3 이후)을 밟은 세이브인가 */
+export function pastCathedralGate(s) {
+  const f = s.flags, q = s.quests;
+  return !!(f.visit_d3 || f.visit_d3b || f.lt3 || f.boss3 || f.rescued_d3 || f.puzzle_d3 || f.puzzle_d3b || f.intro_lt3 || f.intro_boss3
+    || s.map === 'd3' || s.map === 'd3b' || q.done.includes('m4') || (q.active.m4?.step || 0) > 0);
+}
+/** 구 세이브 이관(멱등): d3 이후 진행 세이브는 횃불 완료로 간주, 횃불 퀘스트(s11)는 조용히 완료. 반환 = 바뀌었나 */
+export function migrateCathedral(s) {
+  let changed = false;
+  if (!s.flags[CATH_LIT] && pastCathedralGate(s)) { s.flags[CATH_LIT] = true; changed = true; }
+  if (s.flags[CATH_LIT] && !s.quests.done.includes(LIGHT_QUEST)) {
+    delete s.quests.active[LIGHT_QUEST];
+    s.quests.done.push(LIGHT_QUEST);
+    changed = true;
+  }
+  return changed;
 }

@@ -12,7 +12,8 @@ import { cost as upCost, canUpgrade, upLv, upStat, upName, MAX_UP } from './sim/
 import { createToastQueue } from './ui/popupRules.js';
 import { BRANCHES, ROLES, TIER_LV } from './data/skillTree.js';
 import { nodeState } from './sim/skillTree.js';
-import { powerOf, gainPct } from './sim/skillPower.js';
+import { powerOf, gainPct, tierGainPct } from './sim/skillPower.js';
+import { skillFor, tierOf, effTier, tierBadge, canTierUp, tierPreview, TIER_NAME, TIER_REQ, MAX_TIER, OVERFLOW_EXP } from './sim/skillTier.js';
 import { typedCount, normLine } from './ui/typewriter.js';
 
 const $ = (sel) => document.querySelector(sel);
@@ -174,27 +175,30 @@ export class UI {
     const maxed = s.lv >= MAX_LV; // 만렙: 경험치 바 가득 + MAX
     const expPct = maxed ? 100 : (100 * s.exp) / expToNext(s.lv);
     $('#expbar-fill').style.width = `${expPct}%`;
-    $('#expbar-txt').textContent = maxed ? 'EXP MAX' : `EXP ${s.exp} / ${expToNext(s.lv)} (${expPct.toFixed(1)}%)`;
+    $('#expbar-txt').textContent = maxed ? `EXP MAX · 결정 원석까지 ${Math.floor((100 * (s.overExp || 0)) / OVERFLOW_EXP)}%` : `EXP ${s.exp} / ${expToNext(s.lv)} (${expPct.toFixed(1)}%)`;
     $('#gold').textContent = `${s.gold} G`;
     const n = maxSlots(s);
     let html = '';
     for (let i = 0; i < 6; i++) {
       const id = s.slots[i];
       const locked = i >= n;
-      const sk = id && resolveSkill(id, skillLv(s, id) || 1);
+      const sk = id && skillFor(s, id);                             // 강화 + 티어(마력·재사용이 티어로 바뀔 수 있다)
       const c = id ? cool[id] || 0 : 0;
       const pct = sk ? Math.min(1, c / sk.cd) : 0;
       const lowmp = sk && s.mp < sk.mp;
       const slv = sk ? sk.slv : 0;
       // 강화 단계는 숫자 대신 아이콘 테두리·발광으로(lv1~5), 5단계 = 금테. 단축키가 가장 먼저 읽히게
       const elc = sk ? (sk.color || SKILL_TYPES[sk.type].color) : '';
-      html += `<div class="slot ${locked ? 'locked' : ''} ${lowmp ? 'lowmp' : ''} ${sk ? 'lv' + Math.min(5, slv) : ''} ${sk && slv >= sk.maxLv ? 'gold' : ''}" style="${sk ? '--el:' + elc : ''}" data-slot="${i}" title="${sk ? esc(sk.name + ' — ' + sk.desc + ' (강화 ' + slv + '/' + sk.maxLv + ')') : ''}">
-        ${sk ? skillIcon(id) : locked ? `<span class="lock">Lv${SLOT_LEVELS[i]}</span>` : ''}${sk ? `<i class="tdot" style="--c:${SKILL_TYPES[sk.type].color}"></i>` : ''}
+      // 티어 배지(오른쪽 아래 예약 칸): 연금 청록 육각 칩 + 로마 숫자 — 강화(테두리·발광·모서리 점)와 모양·색이 다르다. 망각으로 잠들면 회색
+      const tb = sk ? tierBadge(s, id) : null;
+      const tier = tb ? `<i class="tier t${tb.tier}${tb.asleep ? ' asleep' : ''}" style="--tc:${tb.color}">${tb.label}</i>` : '';
+      html += `<div class="slot ${locked ? 'locked' : ''} ${lowmp ? 'lowmp' : ''} ${sk ? 'lv' + Math.min(5, slv) : ''} ${sk && slv >= sk.maxLv ? 'gold' : ''}" style="${sk ? '--el:' + elc : ''}" data-slot="${i}" title="${sk ? esc(sk.name + ' — ' + sk.desc + ' (강화 ' + slv + '/' + sk.maxLv + (tb ? ' · 티어 ' + tb.label + (tb.asleep ? ' 잠듦' : '') : '') + ')') : ''}">
+        ${sk ? skillIcon(id) : locked ? `<span class="lock">Lv${SLOT_LEVELS[i]}</span>` : ''}${sk ? `<i class="tdot" style="--c:${SKILL_TYPES[sk.type].color}"></i>` : ''}${tier}
         ${pct > 0 ? `<span class="cd" style="--p:${pct}"></span>` : ''}
         <b class="key">${KEYS[i]}</b></div>`;
     }
     // 미사용 마법 포인트가 있으면 스킬(K) 버튼에 점
-    document.querySelector('[data-open="skills"]')?.classList.toggle('dot', pointsAvailable(s) > 0);
+    document.querySelector('[data-open="skills"]')?.classList.toggle('dot', pointsAvailable(s) > 0 || s.skills.some((k) => canTierUp(s, k).ok)); // 티어 승급 가능도 점
     const rc = cool.recall || 0;
     html += `<div class="slot recall" title="마을 귀환 (B)">${skillIcon('recall')}${rc > 0 ? `<span class="cd" style="--p:${Math.min(1, rc / resolveSkill('recall').cd)}"></span>` : ''}<b class="key">B</b></div>`;
     const q = s.quick;
@@ -529,16 +533,30 @@ export class UI {
       return `<div class="tnode ${open ? 'open' : 'locked'}" style="--bc:${B.color}" title="${esc(base.desc)}"><div class="sicon">${skillIcon(id)}</div><div class="sbody">${head(base)}
         ${open ? `<button class="mini unlock" data-unlock="${id}" ${pointsAvailable(s) >= 1 ? '' : 'disabled'}>해금 (1P)</button>` : `<p class="why">🔒 ${esc(st.why.replace(/^선행: (\w+)/, (m, p) => '선행: ' + (SKILLS[p]?.name || p)))}</p>`}</div></div>`;
     }
-    const sk = resolveSkill(id, skillLv(s, id) || 1), L = sk.slv, M = sk.maxLv;
-    const pw = powerOf(id, L), nextG = L < M ? gainPct(id, L) : null;
+    const sk = skillFor(s, id), L = sk.slv, M = sk.maxLv, T = effTier(s, id);
+    const pw = powerOf(id, L, T), nextG = L < M ? gainPct(id, L, T) : null;
     const pips = [...Array(M)].map((_, i) => `<i class="${i < L ? 'on' : ''} ${i === 4 ? 'aw' : ''}"></i>`).join('');
     const stat = [['마력', sk.mp], ['재사용', sk.cd + '초'], sk.mult ? ['위력', '×' + sk.mult] : null, sk.radius ? ['범위', sk.radius] : null, sk.dur ? ['지속', sk.dur + '초'] : null]
       .filter(Boolean).map(([k, v]) => `<span><small>${k}</small>${v}</span>`).join('');
     const next = L < M ? `<p class="snext"><small>다음 Lv.${L + 1}${L + 1 === M ? ' 각성' : ''}</small> ${esc(resolveSkill(id, L + 1).note || '')} <b class="gain">위력 +${nextG}%</b></p>` : '<p class="snext awake"><small>각성 완료</small> 계열 각성 효과가 시전 때 함께 나타난다</p>';
     return `<div class="tnode owned ${L >= M ? 'gold' : ''} ${this.pickSkill === id ? 'picked' : ''}" style="--bc:${B.color}" draggable="true" data-skill="${id}" title="${esc(sk.desc)}">
       <div class="sicon">${skillIcon(id)}</div><div class="sbody">${head(sk)}<div class="pips2">${pips}<em>위력 지수 ${pw.total.toFixed(1)}</em></div>
-      ${this.pickSkill === id ? `<p>${esc(sk.note || sk.desc)}</p><div class="sstat">${stat}</div>` : ''}${next}
+      ${this.pickSkill === id ? `<p>${esc(sk.note || sk.desc)}</p><div class="sstat">${stat}</div>` : ''}${next}${this.tierRow(id, L)}
       ${sk.type === 'passive' ? '<small class="dim">패시브 — 슬롯 없이 항상 켜짐</small> ' : ''}<button class="mini invest" data-invest="${id}" ${canInvest(s, id) ? '' : 'disabled'}>${L >= M ? '최대' : '투자 (1P)'}</button></div></div>`;
+  }
+
+  /** 스킬 카드 티어 줄(연금 승급): 현재 티어·효과 / 다음 티어 조건·효과·승급 버튼. 강화(pips·금테)와 다른 청록 줄 */
+  tierRow(id, L) {
+    const s = this.state, t = tierOf(s, id), e = effTier(s, id);
+    const cur = t ? `<b class="tchip t${t}${e < t ? ' asleep' : ''}">${TIER_NAME[t]}</b> ${esc(tierPreview(id, e, L).join(' · ') || '')}${e < t ? ` <small class="why">잠듦: 강화 Lv.${TIER_REQ[t].slv}부터 깨어남</small>` : ''}` : '<small>티어 없음</small>';
+    if (t >= MAX_TIER) return `<p class="stier">${cur} <small class="dim">최대 티어</small></p>`;
+    const c = canTierUp(s, id), q = c.req;
+    if (!q) return '';
+    const it = ITEMS[q.item];
+    const need = [[`강화 Lv.${q.slv}${q.slv >= 5 ? '(각성)' : ''}`, L >= q.slv], [`캐릭터 Lv.${q.lv}`, s.lv >= q.lv], [`${it.name} 1 (보유 ${s.inv[q.item] || 0})`, (s.inv[q.item] || 0) > 0], [`${q.gold} G`, s.gold >= q.gold]]
+      .map(([k, ok]) => `<span class="${ok ? 'ok' : 'no'}">${esc(k)}</span>`).join('');
+    return `<p class="stier">${cur}</p><p class="stier next"><small>다음 티어 ${TIER_NAME[c.next]}</small> ${esc(tierPreview(id, c.next, L).join(' · '))} <b class="gain">위력 지수 +${tierGainPct(id, L, t)}%</b></p>
+      <p class="stier req">${need} <button class="mini tierup" data-tierup="${id}" ${c.ok ? '' : 'disabled'}>승급</button></p>`;
   }
 
   /** 도감 라이브러리: 하위 탭(조합·재료·몬스터·보스·단서)마다 카드 슬라이드 뷰어 */
@@ -821,6 +839,7 @@ export class UI {
     else if (d.quick) this.state.quick = d.quick;
     else if (d.unequip) this.g.unequip(d.unequip);
     else if (d.invest) { this.g.investSkill(d.invest); }
+    else if (d.tierup) { this.g.tierUpSkill(d.tierup); }
     else if (d.skill) this.pickSkill = this.pickSkill === d.skill ? null : d.skill;
     else if (d.assign !== undefined && d.assign !== '') {
       if (this.pickSkill) { this.g.assignSlot(+d.assign, this.pickSkill); this.pickSkill = null; }

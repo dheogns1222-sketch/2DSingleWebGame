@@ -16,18 +16,36 @@ const DOORS = {
 };
 const MERCHANT_NAME = '상인 피오나';
 
-// 소품 표: [텍스처, 가중치, 옵션]. 옵션: tree(흔들림·좁은 몸통) solid=false(바닥 장식) flick(깜빡임) bw/bh(충돌 크기)
+// 소품 표: [텍스처, 가중치, 옵션]. 옵션: tree(줄기·수관 파츠 나무) solid=false(바닥 장식) flick(깜빡임) bw/bh(충돌 크기)
 const TREE = { tree: 1, bw: 10, bh: 8 };
+const RIGID = { bw: 10, bh: 8 }; // 마른 나무: 회전 흔들림 없음(도트가 깨짐)
+// 파츠 나무(tools/envparts.mjs): 줄기 = 캐릭터와 y정렬, 수관 = 위 레이어(뒤로 지나가면 가려지고 반투명). 흔들림은 수관만 ±1px
+// ov = 수관 밑단이 줄기 윗단을 덮는 픽셀, hang = 수관 그림 아래 늘어진 가닥 높이(몸통 기준 정렬에서 뺀다)
+export const TREE_PARTS = {
+  pf_bigtree: { trunk: 'tr_oak_trunk', crown: 'tr_oak_crown', ov: 5, hang: 0 },
+  pf_hollow: { trunk: 'tr_hollow_trunk', crown: 'tr_hollow_crown', ov: 4, hang: 0 },
+  pf_tree2: { trunk: 'tr_willow_trunk', crown: 'tr_willow_crown', ov: 4, hang: 8 },
+};
+const CROWN_DEPTH = 32; // 수관 깊이 = 줄기 바닥선 + 32 → 줄기 뒤(위쪽)에 선 캐릭터는 가려지고, 앞에 선 캐릭터 머리는 수관 밑단에 닿지 않음
 const FLAT = { solid: false };
 const PROPS = {
   town: [['b_barrels', 3], ['b_lamp', 3, { bw: 6, bh: 6 }], ['b_bench', 2], ['b_cart', 2], ['b_hay', 2], ['b_stall', 1]],
   forest: [['pf_bigtree', 3, TREE], ['pf_tree2', 3, TREE], ['pf_hollow', 2, TREE], ['pf_berry', 2], ['pf_mossrock', 1.5], ['pf_log', 1], ['pf_stump', 1], ['pf_mush', 1],
     ['pf_glowmush', 1], ['pf_fern', 1, FLAT], ['pf_violet', 1, FLAT], ['pf_vinerock', 1], ['pf_slime', 0.5, FLAT], ['pf_ring', 0.5, FLAT]],
-  volcano: [['pv_spire', 2], ['pv_lavarock', 2], ['pv_cone', 1.5], ['pv_deadtree', 2, TREE], ['pv_cart', 1], ['pv_crystal', 1.5], ['pv_ore', 1.5], ['pv_skull', 1],
+  volcano: [['pv_spire', 2], ['pv_lavarock', 2], ['pv_cone', 1.5], ['pv_deadtree', 2, RIGID], ['pv_cart', 1], ['pv_crystal', 1.5], ['pv_ore', 1.5], ['pv_skull', 1],
     ['pv_vent', 1], ['pv_pillar', 1.5], ['pv_ash', 1, FLAT], ['pv_brazier', 1, { flick: 1, bw: 10 }], ['pv_pool', 0.5, FLAT], ['pv_flower', 1, FLAT], ['pv_rail', 0.5, FLAT]],
-  cathedral: [['pc_grave', 2], ['pc_grave2', 2], ['pc_angel', 1], ['pc_column', 1.5], ['pc_lamp', 1, { bw: 6, bh: 6 }], ['pc_deadtree', 1, TREE], ['pc_bones', 1, FLAT],
+  cathedral: [['pc_grave', 2], ['pc_grave2', 2], ['pc_angel', 1], ['pc_column', 1.5], ['pc_lamp', 1, { bw: 6, bh: 6 }], ['pc_deadtree', 1, RIGID], ['pc_bones', 1, FLAT],
     ['pc_candles', 1, { flick: 1, bw: 10 }], ['pc_crystal', 1], ['pc_gargoyle', 1], ['pc_rubble', 1.5], ['pc_fence', 1], ['pc_flame', 1, { flick: 1, bw: 8 }], ['pc_cross', 1.5]],
 };
+
+// 던전 'b' 장식: 예전 자리표시(deco_cave/mine/church = 코드로 그린 단색 상자·막대)를 VARCO 소품으로.
+// d3·d3b(그림자 성당)는 다른 작업에서 개편 중이라 제외 → 기존 그림 유지
+const DUNGEON_PROPS = {
+  cave: [['pf_mossrock', 2], ['pf_glowmush', 2], ['pf_vinerock', 1.5], ['pf_stump', 1], ['blue_shrooms', 1]],
+  mine: [['pv_cart', 2], ['pv_ore', 2], ['b_barrels', 1.5], ['pc_rubble', 1]],
+  church: [['pc_column', 2], ['pc_candles', 1.5], ['b_barrels', 1.5], ['pv_brazier', 1, { flick: 1, bw: 10 }]],
+};
+const DUNGEON_SKIP = new Set(['d3', 'd3b']);
 
 // 바닥 장식(밟고 지나가는 납작한 소품) — 빈 평지 반복을 깬다. 충돌 없음, 플레이어 아래 깊이.
 // 테마별 3종 이상. 키는 지도 테마(town/forest/...) 또는 던전 테마(cave/mine/church)
@@ -67,8 +85,8 @@ export function scatterPlan(grid, theme, mapId) {
 }
 
 /** 타일 해시로 소품 하나를 정한다(같은 맵·좌표면 항상 같은 결과) */
-export function pickProp(theme, mapId, tx, ty) {
-  const list = PROPS[theme];
+export function pickProp(theme, mapId, tx, ty, dungeon = false) {
+  const list = dungeon ? (DUNGEON_SKIP.has(mapId) ? null : DUNGEON_PROPS[theme]) : PROPS[theme];
   if (!list) return null;
   const total = list.reduce((a, p) => a + p[1], 0);
   let r = (hashStr(`${mapId}:${tx}:${ty}`) % 10000) / 10000 * total;
@@ -82,6 +100,7 @@ export function installDecor(World) {
   /** 바닥 기준(아래 중앙) 소품 하나. solid면 발치 충돌만 */
   P.placeProp = function (cx, cy, key, o = {}) {
     if (!this.textures.exists(key)) return null;
+    if (o.tree && TREE_PARTS[key] && this.textures.exists(TREE_PARTS[key].trunk)) return this.placeTree(cx, cy, TREE_PARTS[key], o);
     const by = cy + 8; // 타일 바닥선
     const solid = o.solid !== false;
     const s = solid ? this.solids.create(cx, by, key) : this.add.image(cx, by, key);
@@ -93,18 +112,34 @@ export function installDecor(World) {
       s.body.updateCenter();
     }
     this.objects.add(s);
-    if (o.tree) { // 부드러운 흔들림 ±1.5°, 위상 랜덤
-      s.angle = -1.5;
-      this.tweens.add({ targets: s, angle: 1.5, duration: 1800 + Math.random() * 900, delay: Math.random() * 1800, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
-    }
     if (o.flick) this.tweens.add({ targets: s, alpha: 0.8, scaleY: 1.04, yoyo: true, repeat: -1, duration: 160 + Math.random() * 140 });
     return s;
   };
 
-  /** 'b' 장식 문자: 마을·지역 필드는 테마 소품, 그 외(던전)는 기존 장식. 처리했으면 true */
+  /** 파츠 나무: 줄기(충돌·y정렬) + 수관(위 레이어, ±1px 좌우 흔들림만 — 회전은 도트를 깨뜨린다) */
+  P.placeTree = function (cx, cy, T, o) {
+    const by = cy + 8;
+    const tr = this.solids.create(cx, by, T.trunk).setOrigin(0.5, 1).setDepth(by - 8);
+    const bw = o.bw || 10, bh = Math.min(o.bh || 8, 8);
+    tr.body.setSize(bw, bh, false);
+    tr.body.position.set(cx - bw / 2, by - bh);
+    tr.body.updateCenter();
+    this.objects.add(tr);
+    const cr = this.add.image(cx, by - tr.height + T.ov + T.hang, T.crown).setOrigin(0.5, 1).setDepth(by + CROWN_DEPTH);
+    cr.treeBase = by;
+    this.objects.add(cr);
+    (this.crowns ||= []).push(cr);
+    if (hashStr(`sway:${cx}:${cy}`) % 4) { // 3/4만 흔들림(숲 전체가 같이 움직이면 어지럽다)
+      cr.x = cx - 1;
+      this.tweens.add({ targets: cr, x: cx + 1, duration: 1600 + (hashStr(`d:${cx}:${cy}`) % 1200), delay: hashStr(`p:${cx}:${cy}`) % 1600, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+    }
+    return tr;
+  };
+
+  /** 'b' 장식 문자: 마을·지역 필드는 테마 소품, 던전은 DUNGEON_PROPS(d3·d3b 제외 → 기존 deco_*). 처리했으면 true */
   P.placeDecorChar = function (cx, cy, tx, ty) {
-    if (this.M.theme !== 'town' && !this.M.world) return false;
-    const pick = pickProp(this.M.theme, this.mapId, tx, ty);
+    const dungeon = this.M.theme !== 'town' && !this.M.world;
+    const pick = pickProp(this.M.theme, this.mapId, tx, ty, dungeon);
     if (!pick || !this.textures.exists(pick[0])) return false;
     this.placeProp(cx, cy, pick[0], pick[2]);
     return true;
@@ -258,6 +293,7 @@ export function installDecor(World) {
   };
 
   P.clearDecor = function () {
+    this.crowns = [];
     this.investDrawn = null; if (this.investSmoke) { this.investSmoke.remove(); this.investSmoke = null; }
     for (const l of this.nameLabels || []) removeLabel(l.t);
     this.nameLabels = [];
@@ -284,6 +320,13 @@ export function installDecor(World) {
     }
     const p = this.player;
     if (!p) return;
+    // 수관 뒤로 지나가면(캐릭터가 줄기 바닥선보다 위 + 수관 사각형 안) 수관을 반투명하게 → 캐릭터가 보인다
+    for (const c of this.crowns || []) {
+      if (!c.active) continue;
+      const hw = c.width / 2 + 2, under = p.y < c.treeBase + 2 && Math.abs(p.x - c.x) < hw && p.y > c.y - c.height - 4;
+      const a = under ? 0.55 : 1;
+      if (c.alpha !== a) c.setAlpha(Math.abs(c.alpha - a) < 0.03 ? a : c.alpha + (a - c.alpha) * 0.25);
+    }
     for (const l of this.nameLabels || []) {
       const { o, t } = l;
       if (!o.active) { t.style.opacity = '0'; continue; }

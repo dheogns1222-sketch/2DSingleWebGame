@@ -2,9 +2,12 @@
 // 개발 빌드 전용 도구(npm run build:dev · 테스트 exe · npm run dev). 출시 빌드에는 포함되지 않는다.
 // ` (백틱) 키: 명령 창 열기/닫기 · F2: 상태 오버레이 켜기/끄기
 import { MAPS, ITEMS, ENEMIES, MAX_LV } from '../data.js';
-import { stats, newState } from '../state.js';
+import { stats, newState, maxSlots } from '../state.js';
 import { setSeed, getSeed, rngCalls } from '../sim/rng.js';
 import { devLogs } from '../devhook.js';
+import { playerAt, BOSS_LV } from '../sim/balance.js';
+import { SKILLS } from '../data/skills.js';
+import { MAX_TIER, TIER_NAME, effTier } from '../sim/skillTier.js';
 
 const dev = { god: false, overlay: true };
 const scene = () => window.GAME && window.GAME.scene.getScene('World');
@@ -16,8 +19,29 @@ const CSS = `
 #devov{position:fixed;right:8px;bottom:64px;z-index:9998;font:11px/1.35 Galmuri11,monospace;background:#0b0a12cc;border:1px solid #3a2f5c;color:#d8d2ff;padding:6px 8px;white-space:pre;pointer-events:none;max-width:44vw}
 #devtag{position:fixed;left:8px;bottom:4px;z-index:9998;font:10px Galmuri11,monospace;color:#ff7ab6;pointer-events:none}`;
 
-const HELP = `명령: help · seed [n] · go <맵> [표식] · boss · lv <n> · give <아이템> [개수] · gold <n> · heal · god · ov · log(플레이 로그 내보내기) · logclear · new(새 게임, 개발용 저장 공간)
+const HELP = `명령: help · stage <boss1~4·lt1~3>(보스 스테이지 바로) · seed [n] · go <맵> [표식] · boss · lv <n> · give <아이템> [개수] · gold <n> · tier <스킬> <0~3> · reward(레벨 보상 받기) · heal · god · ov · log(플레이 로그 내보내기) · logclear · new(새 게임, 개발용 저장 공간)
 맵: ${Object.keys(MAPS).join(' ')}`;
+
+// stage: 보스 스테이지 바로 플레이(권장 레벨·대표 장비/스킬·선행 진행 플래그를 맞춘 뒤 보스방 앞으로)
+const STAGES = ['lt1', 'boss1', 'lt2', 'boss2', 'lt3', 'boss3', 'boss4'];
+const STAGE_MAP = { lt1: 'd1', boss1: 'd1b', lt2: 'd2', boss2: 'd2b', lt3: 'd3', boss3: 'd3b', boss4: 'distillery' };
+const STAGE_ALIAS = { '1': 'boss1', '2': 'boss2', '3': 'boss3', '4': 'boss4', spore: 'boss1', golem: 'boss2', priest: 'boss3', final: 'boss4' };
+function setupStage(S, id) {
+  const s = S.state, i = STAGES.indexOf(id), lv = BOSS_LV[id] || 1;
+  const p = playerAt(lv); // 시뮬레이터가 가정하는 그 레벨의 대표 빌드(장비·강화·스킬)
+  Object.assign(s, { lv, exp: 0, equip: { ...p.equip }, equipLv: { ...p.equipLv }, skills: [...p.skills], skillLv: { ...(p.skillLv || {}) }, treePaid: { ...(p.treePaid || {}) } });
+  // 슬롯: 레벨이 연 칸 수만큼 강화가 높은 액티브 스킬부터 채운다
+  const act = s.skills.filter((k) => SKILLS[k] && SKILLS[k].type !== 'passive' && k !== 'recall').sort((x, y) => (s.skillLv[y] || 1) - (s.skillLv[x] || 1));
+  s.slots = Array.from({ length: 6 }, (_, k) => (k < maxSlots(s) ? act[k] || null : null));
+  for (const b of STAGES.slice(0, i)) s.flags[b] = true;          // 앞선 보스는 처치
+  delete s.flags[id]; delete s.flags['intro_' + id];                // 대상 보스는 살아 있고 등장 연출도 다시
+  for (const b of STAGES.slice(0, i + 1)) s.flags['puzzle_' + STAGE_MAP[b]] = true; // 그 층까지 퍼즐 해결(봉인 해제)
+  if (i >= STAGES.indexOf('lt3')) s.flags.puzzle_cathedral = true;  // 성당 횃불
+  s.story = s.story || {};
+  s.story.stage = ['boss1', 'boss2', 'boss3'].filter((b) => s.flags[b]).length;
+  s.inv.hp_potion2 = Math.max(s.inv.hp_potion2 || 0, 5); s.inv.mp_potion2 = Math.max(s.inv.mp_potion2 || 0, 5);
+  const st = stats(s); s.hp = st.hp; s.mp = st.mp;
+}
 
 const SEED_MAP = { forest: 'd1b', d1: 'd1b', d1b: 'd1b', volcano: 'd2b', d2: 'd2b', d2b: 'd2b', cathedral: 'd3b', d3: 'd3b', d3b: 'd3b', distillery: 'distillery', town: 'd1b' };
 
@@ -44,6 +68,14 @@ function run(line) {
       S.enterMap(a[0], a[1] || 'P');
       return `${a[0]} 이동`;
     }
+    case 'stage': {
+      const id = STAGE_ALIAS[a[0]] || a[0];
+      if (!STAGE_MAP[id]) return '사용: stage <boss1|boss2|boss3|boss4|lt1|lt2|lt3> (1~4·priest 등 별칭 가능)';
+      setupStage(S, id);
+      S.enterMap(STAGE_MAP[id], 'P');
+      placeAt(scene(), 'K');
+      return `${id} 스테이지: Lv${S.state.lv} 대표 빌드 · 앞선 진행 완료 · 보스방 앞 (명령 없이 싸우면 log로 실측)`;
+    }
     case 'boss': {
       const id = SEED_MAP[S.mapId] || 'd1b';
       if (S.mapId !== id) S.enterMap(id, 'P');
@@ -59,6 +91,14 @@ function run(line) {
       s.inv[a[0]] = (s.inv[a[0]] || 0) + (+a[1] || 1);
       return `${ITEMS[a[0]].name} +${+a[1] || 1}`;
     }
+    case 'tier': {
+      const id = a[0], t = Math.max(0, Math.min(MAX_TIER, +a[1] || 0));
+      if (!SKILLS[id]) return '없는 스킬: ' + id;
+      if (!s.skills.includes(id)) return '배우지 않은 스킬: ' + id;
+      (s.skillTier ||= {})[id] = t; if (!t) delete s.skillTier[id];
+      return `${SKILLS[id].name} 티어 ${TIER_NAME[t] || 0} (적용 ${TIER_NAME[effTier(s, id)] || 0} — 강화 단계가 낮으면 잠듦)`;
+    }
+    case 'reward': { const n = Object.keys(s.lvRewards || {}).length; S.levelRewards(); return `레벨 보상 ${Object.keys(s.lvRewards || {}).length - n}건 지급`; }
     case 'gold': s.gold = Math.max(0, +a[0] || 0); return `골드 ${s.gold}`;
     case 'heal': { const st = stats(s); s.hp = st.hp; s.mp = st.mp; return '회복'; }
     case 'log': {

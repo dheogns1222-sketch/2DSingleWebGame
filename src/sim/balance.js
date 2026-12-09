@@ -3,11 +3,13 @@
 import { ENEMIES, BOSSES, PLAYER_BASE, LEVEL_GAIN, slotsForLevel, MAX_LV, manaRegen } from '../data.js';
 import { SKILLS, START_SKILLS } from '../data/skills.js';
 import { resolveSkill, MAIN_QUESTS } from './skillLevels.js';
+import { plannedTiers, resolveTiered } from './skillTier.js';
 import { newState, stats } from '../state.js';
 import { QUESTS } from '../story/quests.js';
 import { cumulativeExp, REGIONS } from './progression.js';
 import { BRANCHES, TIER_LV } from '../data/skillTree.js';
 import { REGION_LV, OLD_REF_LV, FIELD_BOSS, LORD_OF, LT_OF, GEAR_LV, MAP_REGION, BAND_MIN, HUNT_SHARE, bandOf, mapLv, mapsOf, bossLv, bossKind, regionMobLv, cpOf } from './levelDesign.js';
+import { bossDpsMul } from './finalBoss.js';
 
 export const BASIC_MULT = 0.9, BASIC_CD = 0.3;   // combat.js basicAttack
 export const ELITE_HP = 3.5, ELITE_EXP = 4;      // enemies.js
@@ -81,15 +83,22 @@ export function investSkills(s) {
   return lv;
 }
 
-/** 지속 dps(보스전 기준): 기본공격 + 마나 예산 안에서 효율 순으로 쓴 스킬. ACC 적용 */
+/** 기대 티어(연금 승급): 레벨 lv까지 받은 결정 원석을 투자 스킬(딜 순위)에 넓게 쓴다고 가정. 반환 {id: tier} (skillTier.plannedTiers) */
+export function tierSkills(s, inv) {
+  const atk = stats(s).atk;
+  const rank = Object.keys(inv).map((id) => { const c = castInfo(resolveSkill(id, inv[id]), atk); return [id, c.dmg / c.cd]; }).sort((a, b) => b[1] - a[1]).map((x) => x[0]);
+  return plannedTiers(s.lv, rank, inv);
+}
+
+/** 지속 dps(보스전 기준): 기본공격 + 마나 예산 안에서 효율 순으로 쓴 스킬(강화 + 기대 티어). ACC 적용 */
 export function playerDps(lv, T = BOSS_FIGHT_SEC) {
-  const s = playerAt(lv), st = stats(s), inv = investSkills(s);
+  const s = playerAt(lv), st = stats(s), inv = investSkills(s), tier = tierSkills(s, inv);
   let budget = manaRegen(st) + st.mp / T; // 마나 재생(장비 포함, 전투 중) + 시작 풀(전투 시간 T로 분산)
-  const list = Object.entries(inv).map(([id, k]) => { const c = castInfo(resolveSkill(id, k), st.atk); return { ...c, eff: c.mp ? c.dmg / c.mp : 0, rate: c.mp / c.cd }; }).filter((c) => c.dmg > 0).sort((a, b) => b.eff - a.eff);
+  const list = Object.entries(inv).map(([id, k]) => { const c = castInfo(resolveTiered(id, k, tier[id] || 0), st.atk); return { ...c, eff: c.mp ? c.dmg / c.mp : 0, rate: c.mp / c.cd }; }).filter((c) => c.dmg > 0).sort((a, b) => b.eff - a.eff);
   let skill = 0;
   for (const c of list) { const use = Math.min(c.rate, budget); skill += use * c.eff; budget -= use; if (budget <= 0) break; }
   const basic = (st.atk * BASIC_MULT) / BASIC_CD;
-  return { st, dps: ACC * (basic + skill), basic: ACC * basic, skill: ACC * skill, inv };
+  return { st, dps: ACC * (basic + skill), basic: ACC * basic, skill: ACC * skill, inv, tier };
 }
 
 const _pa = new Map(), _pd = new Map();
@@ -147,12 +156,12 @@ export const hitPct = (dmg, lv) => { const st = stats(playerAt(lv)); return Math
 /** 보스 단일 최대 피해(접촉·행동 dmg 중 최대) */
 export function bossMaxDmg(def) {
   let m = def.dmg;
-  for (const ph of def.phases || []) for (const c of ph.cycle) m = Math.max(m, c.action.dmg || 0);
+  for (const ph of def.phases || []) for (const c of ph.cycle) m = Math.max(m, c.action.dmg || 0, c.action.act?.dmg || 0);
   return m;
 }
 
-/** 보스 전투 시간(초) */
-export const bossTTK = (id) => (BOSSES[id] || ENEMIES[id]).hp / playerDpsM(BOSS_LV[id], (BOSSES[id] || ENEMIES[id]).ttkT || BOSS_FIGHT_SEC).dps;
+/** 보스 전투 시간(초). bossDpsMul = 받는 피해 배율의 체력 가중 실효값(최종 보스 추출 뚜껑 약점 구간, 없으면 1) */
+export const bossTTK = (id) => { const d = BOSSES[id] || ENEMIES[id]; return d.hp / (playerDpsM(BOSS_LV[id], d.ttkT || BOSS_FIGHT_SEC).dps * bossDpsMul(d)); };
 
 /** 맵 표(하위 뎁스): 밴드·몹 레벨·1킬 경험치·밴드 사냥 시간(분) */
 export function mapTable() {

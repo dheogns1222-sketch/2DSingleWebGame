@@ -5,6 +5,7 @@ import { stats, addItem, removeItem } from '../state.js';
 import { sfx } from '../audio.js';
 import { SKILLS } from '../data/skills.js';
 import { invest, refundAll, skillLv } from '../sim/skillLevels.js';
+import { canTierUp, tierUp, TIER_NAME, TIER_COLOR, skillFor } from '../sim/skillTier.js';
 import { apply as applyUpgrade, upLv, upName, resetIfGone } from '../sim/upgrade.js';
 
 export const economyMethods = {
@@ -14,6 +15,7 @@ export const economyMethods = {
     if (!id || !s.inv[id]) { if (quick) this.ui.toast('퀵슬롯 물약이 없다 (가방에서 지정)', '#aaa'); return; }
     const it = ITEMS[id];
     if (it.kind === 'equip') return this.equip(id);
+    if (it.tier) return this.ui.toast(`${it.name}은 스킬 창(K) 마법 카드의 '승급' 버튼에 쓴다`, it.color);
     if (it.kind !== 'potion') return;
     if (it.forget) return this.confirmForget(id);
     const st = stats(s);
@@ -41,6 +43,16 @@ export const economyMethods = {
   investSkill(id) {
     if (!invest(this.state, id)) return;
     this.ui.toast(`${SKILLS[id].name} Lv.${skillLv(this.state, id)}`, SKILLS[id].color || '#2ad4c0');
+    this.saveNow(true);
+  },
+  /** 스킬 티어 승급(연금): 스킬 결정 1 + 골드 → 티어 +1. 부족하면 차감 없이 사유 안내 */
+  tierUpSkill(id) {
+    const s = this.state, c = canTierUp(s, id);
+    if (!c.ok) return this.ui.toast(c.why.join(' · '), '#f5b7b1');
+    const t = tierUp(s, id), sk = skillFor(s, id);
+    sfx('level');
+    if (this.player) this.fx.spawn('rune', this.player.x, this.player.y + 4, { follow: this.player, palette: ['#0e3b36', TIER_COLOR[t], '#ffffff'] });
+    this.ui.banner(`${SKILLS[id].name} 티어 ${TIER_NAME[t]}`, (sk.tierFx || []).join(' · '), 'unlock');
     this.saveNow(true);
   },
   equip(id) {

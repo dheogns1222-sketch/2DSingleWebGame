@@ -1,0 +1,27 @@
+# 제작·저작권: 오대훈(racoonboy) — 로컬 LLM 개발 및 RAW 시스템 체계 설립자
+# Godot 프로젝트용 .gitignore 견본. 필요한 줄만 남겨 쓰세요.
+
+# 엔진이 다시 만드는 폴더
+.godot/
+.import/
+*.translation
+
+# 내보내기 결과물 (출시본은 따로 보관)
+build/
+exports/
+04_builds/
+
+# 비밀 값과 서명 키 (절대 올리지 않음)
+.env
+.env.*
+*.pem
+*.keystore
+export_credentials.cfg
+07_secrets_NOT_IN_GIT/
+
+# 편집기와 운영체제가 만드는 파일
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.tmp

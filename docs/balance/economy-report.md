@@ -1,6 +1,6 @@
 # 재화·재료·해금 측정 보고 (P6·P2)
 
-- 생성: `node tools/econ-report.mjs --write` · 게임 v3.2.2 · 모형 `src/sim/economy.js` (balance.js 시간축 재사용)
+- 생성: `node tools/econ-report.mjs --write` · 게임 v3.3.2 · 모형 `src/sim/economy.js` (balance.js 시간축 재사용)
 - **측정 전용**: 수치·가격·드롭률 변경 없음. 목표 구간은 전부 **TBD**(미승인). 아래 값은 모형 추정치다.
 - 시간축 끝 317.8분 (balance.totalHours 5.29h = 317.4분, 차이는 반올림)
 - Monte Carlo: seed 20261207(+행 번호), 표본 10000회/행
@@ -27,12 +27,23 @@
 
 ## 1. 지역별 골드 흐름
 
-| 지역 | 분 | 처치 | 시작 | 몹 | 상자 | 필드보스 | 보스 | 퀘스트 | 구장비 판매 | 재료 판매(50%) | 유입 계 | 장비 구매 | 강화 | 물약 | 재료 구매 | 마을 투자 | 촉매 | 소비 계 | 순 | 누적 | 순(판매0%~100%) | 골드/분 | 1회 사망 손실 | 체력물약 회복/최대HP |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| forest | 90.9 | 491 | 30 | 722 | 303 | 110 | 190 | 240 | 25 | 817 | 2437 | 305 | 0 | 756 | 0 | 0 | 0 | 1061 | 1376 | 1376 | 559 ~ 2193 | 26.8 | 413 | 15.4% (Lv13) |
-| volcano | 87.8 | 457 | 0 | 1683 | 495 | 160 | 290 | 250 | 45 | 1181 | 4104 | 0 | 0 | 567 | 0 | 600 | 540 | 1707 | 2397 | 3772 | 1216 ~ 3577 | 46.7 | 1132 | 7.4% (Lv35) |
-| cathedral | 87.5 | 412 | 0 | 1677 | 688 | 75 | 380 | 660 | 22 | 1125 | 4626 | 0 | 3320 | 567 | 0 | 1500 | 540 | 5927 | -1301 | 2471 | -2426 ~ -177 | 52.9 | 741 | 5.0% (Lv55) |
-| distillery | 51.5 | 204 | 0 | 783 | 275 | 0 | 400 | 0 | 0 | 570 | 2028 | 0 | 0 | 189 | 0 | 2500 | 180 | 2869 | -841 | 1630 | -1411 ~ -270 | 39.4 | 489 | 3.9% (Lv73) |
+| 지역 | 분 | 처치 | 시작 | 몹 | 상자 | 필드보스 | 보스 | 퀘스트 | 구장비 판매 | 재료 판매(50%) | 유입 계 | 장비 구매 | 강화 | 물약 | 재료 구매 | 마을 투자 | 촉매 | 티어 승급 | 소비 계 | 순 | 누적 | 순(판매0%~100%) | 골드/분 | 1회 사망 손실 | 체력물약 회복/최대HP |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| forest | 90.9 | 491 | 30 | 722 | 303 | 110 | 190 | 240 | 25 | 833 | 2453 | 305 | 0 | 756 | 0 | 0 | 0 | 160 | 1221 | 1232 | 1232 | 399 ~ 2065 | 27 | 370 | 15.4% (Lv13) |
+| volcano | 87.8 | 457 | 0 | 1683 | 495 | 160 | 290 | 250 | 45 | 1202 | 4125 | 0 | 0 | 567 | 6 | 600 | 540 | 320 | 2033 | 2092 | 3324 | 890 ~ 3294 | 47 | 997 | 7.4% (Lv35) |
+| cathedral | 87.5 | 412 | 0 | 1677 | 688 | 75 | 380 | 660 | 22 | 1152 | 4653 | 0 | 3320 | 567 | 1 | 1500 | 540 | 480 | 6408 | -1755 | 1569 | -2907 ~ -602 | 53.2 | 471 | 5.0% (Lv55) |
+| distillery | 51.5 | 204 | 0 | 783 | 275 | 0 | 400 | 0 | 0 | 680 | 2138 | 0 | 0 | 189 | 7 | 2500 | 180 | 600 | 3476 | -1338 | 231 | -2018 ~ -658 | 41.5 | 69 | 3.9% (Lv73) |
+
+## 1-1. 스킬 티어(연금 승급): 레벨 마일스톤 지급 → 기대 티어 단계 → 결정 제작·승급 골드
+
+가정: balance.tierSkills = 받은 결정 원석을 딜 순위 스킬에 넓게(Ⅰ 먼저) 쓴다. 승급 골드 Ⅰ 40 · Ⅱ 120 · Ⅲ 200, 원석 1·2·3개/단계. 설계: docs/superpowers/specs/2026-12-07-skill-tier-design.md
+
+| 지역 | Lv 구간 | 마일스톤 | 지급 | 새 단계 Ⅰ/Ⅱ/Ⅲ | 결정 재료 | 승급 골드 | 구간 끝 기대 티어 |
+|---|---|---|---|---|---|---|---|
+| forest | 0~25 | 10·20 | crystal_ore 4, catalyst 1 | 4/0/0 | crystal_ore 4, glowshroom 4, water 4 | 160 | wind_blade Ⅰ, ember Ⅰ, spark Ⅰ, ice_shard Ⅰ, fire_ring -, frost - |
+| volcano | 25~45 | 30·40 | crystal_ore 6, catalyst 1 | 2/2/0 | crystal_ore 6, glowshroom 4, water 4, ember_dust 2 | 320 | wind_blade Ⅱ, ember Ⅱ, spark Ⅰ, ice_shard Ⅰ, brazier Ⅰ, spore Ⅰ |
+| cathedral | 45~65 | 50·60 | crystal_ore 8, catalyst 1 | 0/4/0 | crystal_ore 8, glowshroom 4, water 4, ember_dust 4 | 480 | wind_blade Ⅱ, ember Ⅱ, spark Ⅱ, ice_shard Ⅱ, lava Ⅱ, ice_lance Ⅱ |
+| distillery | 65~80 | 70·80 | crystal_ore 11, catalyst 3 | 0/0/3 | crystal_ore 9, glowshroom 3, water 3, ember_dust 3, ghost_ess 3 | 600 | wind_blade Ⅲ, ember Ⅲ, spark Ⅲ, ice_shard Ⅱ, lava Ⅱ, poison_bloom Ⅱ |
 
 ## 2. 재료 수지 (기대값, 누적 재고는 판매 후)
 
@@ -42,44 +53,52 @@
 | forest | bat_wing | 82 | 0 | 41 |  |
 | forest | hard_shell | 37.5 | 0 | 18.8 |  |
 | forest | herb | 38.3 | 1 | 18.6 |  |
-| forest | glowshroom | 84 | 0 | 42 |  |
-| forest | water | 7.1 | 1 | 3.1 |  |
+| forest | glowshroom | 84 | 4 | 40 |  |
+| forest | water | 7.1 | 5 | 1.1 |  |
 | forest | hp_potion | 5.5 | 0 | 2.8 |  |
 | forest | hp_potion2 | 1 | 0 | 0.5 |  |
 | forest | rage_potion | 1 | 0 | 0.5 |  |
 | forest | spore_core | 1 | 0 | 0.5 |  |
 | forest | mp_potion | 1 | 0 | 0.5 |  |
-| volcano | ember_dust | 145.2 | 2 | 71.6 |  |
+| forest | crystal_ore | 4 | 4 | 0 |  |
+| forest | catalyst | 1 | 0 | 0.5 |  |
+| volcano | ember_dust | 145.2 | 4 | 70.6 |  |
 | volcano | hard_shell | 125 | 0 | 81.3 |  |
 | volcano | herb | 10.1 | 3 | 20.7 |  |
-| volcano | water | 4.1 | 3 | 2.1 |  |
-| volcano | glowshroom | 6.6 | 11 | 34.3 |  |
+| volcano | water | 4.1 | 7 | 0 |  |
+| volcano | glowshroom | 6.6 | 15 | 28.3 |  |
 | volcano | hp_potion | 3.5 | 0 | 4.5 |  |
 | volcano | hp_potion2 | 0.5 | 0 | 0.8 |  |
 | volcano | rage_potion | 0.5 | 0 | 0.8 |  |
 | volcano | bat_wing | 65.5 | 1 | 72.7 |  |
 | volcano | lava_heart | 1 | 0 | 0.5 |  |
+| volcano | crystal_ore | 6 | 6 | 0 |  |
+| volcano | catalyst | 1 | 0 | 1 |  |
 | volcano | slime_gel | 0 | 2 | 58.1 |  |
 | volcano | spore_core | 0 | 1 | -0.5 | **부족** |
-| cathedral | ember_dust | 33.7 | 24 | 64.5 |  |
+| cathedral | ember_dust | 33.7 | 29 | 58.5 |  |
 | cathedral | ghost_ess | 161.4 | 16 | 72.7 |  |
 | cathedral | herb | 9.1 | 12 | 13.2 |  |
-| cathedral | water | 4.6 | 0 | 4.4 |  |
-| cathedral | glowshroom | 3.1 | 20 | 15.8 |  |
+| cathedral | water | 4.6 | 5 | 0 |  |
+| cathedral | glowshroom | 3.1 | 25 | 4.8 |  |
 | cathedral | hp_potion | 3.5 | 0 | 6.3 |  |
 | cathedral | hp_potion2 | 0.5 | 0 | 1 |  |
 | cathedral | rage_potion | 0.5 | 0 | 1 |  |
 | cathedral | bat_wing | 88.1 | 0 | 116.8 |  |
 | cathedral | shadow_gem | 1 | 0 | 0.5 |  |
+| cathedral | crystal_ore | 8 | 8 | 0 |  |
+| cathedral | catalyst | 1 | 0 | 1.5 |  |
 | cathedral | lava_heart | 0 | 1 | -0.5 | **부족** |
 | cathedral | hard_shell | 0 | 28 | 53.3 |  |
-| distillery | ghost_ess | 43 | 20 | 74.2 |  |
-| distillery | ember_dust | 46.2 | 0 | 87.6 |  |
-| distillery | glowshroom | 47 | 0 | 39.3 |  |
+| distillery | ghost_ess | 43 | 23 | 71.2 |  |
+| distillery | ember_dust | 46.2 | 3 | 78.6 |  |
+| distillery | glowshroom | 47 | 3 | 25.3 |  |
 | distillery | herb | 0.8 | 0 | 13.6 |  |
-| distillery | water | 0.8 | 0 | 4.8 |  |
+| distillery | water | 0.8 | 3 | 0 |  |
 | distillery | hp_potion | 1 | 0 | 6.8 |  |
 | distillery | shadow_gem | 1 | 0 | 1 |  |
+| distillery | crystal_ore | 11 | 9 | 1 |  |
+| distillery | catalyst | 3 | 0 | 3 |  |
 
 ## 3. 장비 경로: 모형(balance GEAR) 장착 시점 vs 획득 가능 시점
 

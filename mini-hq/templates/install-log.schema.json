@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$comment": "제작·저작권(양식): 오대훈(racoonboy) — 로컬 LLM 개발 및 RAW 시스템 체계 설립자",
+  "title": "mini-HQ 설치 기록 (hq-notes/install-log.json)",
+  "type": "object",
+  "required": ["kitVersion", "installedAt", "tool", "items"],
+  "properties": {
+    "kitVersion": {"type": "string", "description": "설치한 마스터북 버전"},
+    "installedAt": {"type": "string", "description": "설치 날짜 YYYY-MM-DD"},
+    "tool": {"type": "string", "enum": ["claude-code", "codex"]},
+    "projectType": {"type": "array", "items": {"type": "string"}},
+    "items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "kind", "version", "sha256", "installedTo"],
+        "properties": {
+          "id": {"type": "string"},
+          "kind": {"type": "string", "enum": ["skill", "agent", "block"]},
+          "version": {"type": "string"},
+          "sha256": {"type": "string", "description": "설치 당시 파일(스킬은 SKILL.md)의 sha256. 업그레이드 때 사용자가 고쳤는지 비교"},
+          "installedTo": {"type": "string", "description": "프로젝트 기준 상대 경로"},
+          "origin": {"type": "string", "enum": ["①", "②", "③"]}
+        }
+      }
+    },
+    "skipped": {
+      "type": "array",
+      "description": "같은 이름이 이미 있어 건너뛴 항목",
+      "items": {"type": "object", "properties": {"id": {"type": "string"}, "reason": {"type": "string"}}}
+    },
+    "deferred": {
+      "type": "array",
+      "description": "나중에 하기로 한 것 (가디언 보류 포함)",
+      "items": {"type": "string"}
+    }
+  }
+}

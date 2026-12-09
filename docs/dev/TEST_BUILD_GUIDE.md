@@ -18,6 +18,7 @@
 | 명령 | 하는 일 | 예 |
 |---|---|---|
 | help | 명령 목록 | help |
+| stage <보스> | 보스 스테이지 바로 플레이: 권장 레벨·대표 장비/스킬·앞선 진행(보스 처치·퍼즐·성당 횃불)을 맞추고 보스방 앞으로. 보스: lt1 boss1 lt2 boss2 lt3 boss3 boss4 (별칭 1~4, spore golem priest final) | stage priest |
 | new | 새 게임 시작(타이틀에서도 가능, 테스트 저장 공간) | new |
 | seed [n] | 시드 확인 / 지정. 같은 시드 + 같은 조작 = 같은 드롭 | seed 42 |
 | go <맵> [표식] | 맵 이동. 맵: town forest volcano cathedral d1 d2 d3 d1b d2b d3b distillery | go volcano |
@@ -25,6 +26,8 @@
 | lv <n> | 레벨 설정(1~80), 체력·마력 가득 | lv 45 |
 | give <아이템> [개수] | 아이템 지급(아이템 id) | give catalyst 5 |
 | gold <n> | 골드 설정 | gold 5000 |
+| tier <스킬> <0~3> | 스킬 티어(연금 승급) 직접 지정. 강화 단계가 낮으면 잠듦(적용 안 됨) | tier ember 3 |
+| reward | 받지 않은 레벨 마일스톤 보상(10레벨마다 결정 원석·촉매·결정 힌트) 즉시 지급. lv 명령은 보상을 주지 않음 | lv 35 → reward |
 | heal | 체력·마력 가득 | heal |
 | god | 무적 켜기/끄기 | god |
 | ov | 오버레이 켜기/끄기(F2와 같음) | ov |
@@ -37,6 +40,7 @@
 - 물약: hp_potion mp_potion hp_potion2 mp_potion2 hp_elixir mana_elixir mana_mist rage_potion
 - 재료: herb water glowshroom slime_gel bat_wing hard_shell ember_dust ghost_ess catalyst
 - 보스 재료: spore_core lava_heart shadow_gem
+- 스킬 결정(티어): crystal_ore crystal_1 crystal_2 crystal_3
 
 ■ 상태 오버레이(F2)에 보이는 것
 - 시드 · 난수 사용 횟수 · 무적 여부
@@ -46,8 +50,10 @@
 - 최근 판정 6개(드롭 확률 p와 굴린 값 r, 망각 재료, 낚시)
 
 ■ 테스트 요령
+- 보스 난이도 실측: stage priest → 명령 없이 싸우기 → log → node tools/calibrate.mjs <파일>
 - 투자 흐름: new → gold 9999 → give glowshroom 10 → (군주 처치 상태가 필요) 장로 오르반에게 말 걸기
 - 보스 체감: lv 25 → boss (숲 군주). 실측은 개발 명령 없이 플레이한 구간으로
+- 티어 흐름: lv 35 → reward → K에서 불씨탄 Lv3까지 투자 → give glowshroom 3 · give ember_dust 1 · gold 500 → 솥에서 원석+빛버섯+물(흐린 결정), 흐린 결정+원석+불씨 가루(맑은 결정) → K 카드 [승급] → 슬롯 오른쪽 아래 Ⅰ·Ⅱ 배지
 - 버그를 만나면: seed 로 시드를 확인해 적어 두기 → 같은 시드로 다시 재현
 - 플레이 로그 보정: 명령 없이 한 구간 플레이 → log → 개발 폴더에서
   node tools/calibrate.mjs <내려받은 파일>
@@ -58,3 +64,5 @@
 | v3.2.0 | 개발 빌드 도입. 명령 창(`) · 오버레이(F2) · seed go boss lv give gold heal god ov new · 주소 ?seed= |
 | v3.2.1 | log · logclear 추가(보스전 시간·피격·사망·레벨업 기록 → JSON 내보내기) · new 를 타이틀 화면에서도 쓸 수 있게 |
 | v3.3.1 | 명령 변경 없음 · 이 안내 메모를 테스트 빌드마다 바탕화면에 자동 갱신 |
+| v3.3.x (스킬 티어) | tier · reward 추가(스킬 티어 연금 승급·레벨 마일스톤 보상 확인용) |
+| v3.4.0 | stage 추가(보스 스테이지 바로 플레이 — 그림자 사제 난이도 등 실측 후 확정용) |

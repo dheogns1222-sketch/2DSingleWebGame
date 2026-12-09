@@ -222,6 +222,27 @@ export const QUESTS = {
       { text: '피오나에게 건네자', goal: { type: 'talk', target: 'merchant' }, nav: { map: 'town', tile: [37, 10] } },
     ],
   },
+  // 요청 6 그림자 성당 어둠 흐름 — m4 '그림자의 눈' 앞단(성당 정문 봉인 seal: puzzle_cathedral).
+  // 어둠(성당 지구) → 마을 조사(장로·피오나) → 빛의 물약 연성 → 정문 서쪽 예배실 화로 셋 → 정문 횃불·던전 조명 → d3 진입.
+  // guide: 메인(m4)보다 먼저 추적돼 화살표가 이 흐름을 안내. 구 세이브(d3 이후)는 storyFlow.migrateCathedral이 완료 처리.
+  // step.hints = 그 단계를 마쳤을 때 레시피 힌트(storyFlow.planStory → questing.pumpStory)
+  // [scenario-writer 검수 대상] offer·say·doneSay·text 문구는 자리표시
+  s11: {
+    id: 's11', kind: 'sub', guide: true, title: '꺼진 횃불', recLv: [9, 12], giver: 'cauldron', trigger: { type: 'enter', target: 'cathedral' },
+    desc: '성당 지구는 한 치 앞도 안 보인다.',
+    offer: ['뭉치', '……리나, 거기 있지?', '발밑도 안 보여. 문은 어림도 없고.', '마을로 가자. 장로 할배는 뭔가 알 거야.'],
+    doneSay: ['뭉치', '붙었다. 성당 안까지 환해.', '이젠 물약 없이도 돼. ……이 불빛, 낯익어.'],
+    reward: { hints: ['light_potion'] },
+    steps: [
+      { text: '장로에게 꺼진 횃불을 묻자', goal: { type: 'talk', target: 'e' }, nav: { map: 'town', tile: [11, 10] }, hints: ['light_potion'],
+        say: ['장로 오르반', '그 녀석 나간 밤에 성당 불도 다 꺼졌다.', '정문 서쪽 그늘에 횃불지기 예배실이 있지.', '물약은 피오나한테 물어라. 난 모르는 일이다.'] },
+      { text: '피오나에게 빛의 물약 조합법을 묻자', goal: { type: 'talk', target: 'merchant' }, nav: { map: 'town', tile: [37, 10] }, hints: ['light_potion', 'light_potion'],
+        say: ['피오나', '빛 물약? 그 할아버지가 곧잘 끓였지.', '빛버섯에 불씨 가루, 물 한 컵이래.', '꺼진 화로엔 그게 약이래. 난 안 해 봤어.'] },
+      { text: '솥에서 빛의 물약을 끓이자', goal: { type: 'brew', target: 'light_potion' }, nav: POT,
+        say: ['뭉치', '반짝반짝. 이제 좀 보인다.', '오래는 안 가. 마시면 예배실까지 곧장 가자.'] },
+      { text: '정문 서쪽 예배실 화로 셋에 불을 붙이자', goal: { type: 'solve', target: 'cathedral' }, nav: { map: 'cathedral', tile: [27, 52] } },
+    ],
+  },
 };
 
 // 단서 조합 → 숨은 단계 드러내기(네비 점등) + 합쳐진 단서

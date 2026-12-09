@@ -8,10 +8,11 @@ import { startQuest, questEvent as engineEvent, addClue, navTarget, trackedLine 
 import { REGION_LV } from '../sim/levelDesign.js';
 import { nextHop } from '../sim/mapPath.js';
 import { giveHint as revealHint } from '../sim/recipeHints.js';
-import { cluesFor, offersFor, planStory, nextChunk, memoryNo, pendingEnding, needsFinale, endingScene, onceKey } from '../sim/storyFlow.js';
+import { cluesFor, offersFor, planStory, nextChunk, memoryNo, pendingEnding, needsFinale, endingScene, onceKey, cathedralLit, LIGHT_QUEST } from '../sim/storyFlow.js';
 import { QUESTS, COMBOS } from '../story/quests.js';
 import { CLUES } from '../story/clues.js';
 import { SCENES, ENDING_CHOICE, sceneFor } from '../story/scenes.js';
+import { BOSS_LINES, foreshadowDue } from '../story/lines.js';
 
 export const STORY = { QUESTS, COMBOS, CLUES };
 const IDLE_HINT = 30;   // 초: 진행·맵 이동 없이 이만큼 지나면 뭉치 귀띔
@@ -41,10 +42,29 @@ export const questingMethods = {
     for (const id of offersFor(s, evt, QUESTS)) {
       // v1에서 구출 보상을 이미 다 받았으면 장로의 부탁은 완료 처리만
       if (id === 's1' && s.flags.rescue_done) { s.quests.done.push(id); dirty = true; continue; }
+      // 요청 6: 성당 횃불을 이미 밝혔으면(구 세이브 이관 포함) 횃불 퀘스트는 완료 처리만
+      if (id === LIGHT_QUEST && cathedralLit(s)) { s.quests.done.push(id); dirty = true; continue; }
       ch.push(...startQuest(s, id, QUESTS));
     }
     if (dirty && !ch.length) { this.refreshTracker(); this.saveNow(true); }
-    return this.applyChanges(ch);
+    return this.applyChanges(ch) || this.foreshadow(evt);
+  },
+  /** 최종 보스 복선(A): 퀘스트 진행이 없는 솥 대화에서 군주 처치 단계별 대사 1개(한 번씩). 반환 = 넣은 beat 수 */
+  foreshadow(evt) {
+    if (evt.type !== 'talk' || evt.target !== 'cauldron') return 0;
+    const f = foreshadowDue(this.state.flags);
+    if (!f) return 0;
+    this.state.flags[f.flag] = true;
+    this.story([{ say: f.say }]);
+    this.saveNow(true);
+    return 1;
+  },
+  /** 군주 처치 직후 복선 대사(BOSS_LINES: 검은 김 → 기억 공백 → 얼룩). 없으면 빈 배열 */
+  bossAfterBeats(id) { return BOSS_LINES[id] ? [{ say: BOSS_LINES[id] }] : []; },
+  /** 진행 중 퀘스트를 마지막 단계로 감는다(요청 6: 화로를 조사보다 먼저 찾은 경우). 다음 이벤트가 완료를 낸다 */
+  fastForwardQuest(id) {
+    const a = this.state?.quests.active[id];
+    if (a && QUESTS[id]) { a.step = QUESTS[id].steps.length - 1; a.n = 0; a.advanced = true; }
   },
   startQuestUI(id) { return this.state ? this.applyChanges(startQuest(this.state, id, QUESTS)) : 0; }, // 타이틀로 나간 뒤 늦은 호출 무시
 
@@ -104,6 +124,7 @@ export const questingMethods = {
       this.playScene(c.scene);
     }
     else if (c.lines) this.ui.dialog(c.lines[0].who, c.lines);
+    else if (c.hints) for (const h of c.hints) this.giveHint(h, c.src); // 단계 보상 레시피 힌트(step.hints)
   },
   playScene(id, onDone) {
     if (!SCENES[id]) return onDone && onDone();

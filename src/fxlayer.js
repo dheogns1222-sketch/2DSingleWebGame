@@ -23,6 +23,9 @@ import * as rune from './vendor/pixelfx/fx/arcane/rune-circle.js';
 import * as halo from './vendor/pixelfx/fx/holy/halo.js';
 
 const MODS = { hitSpark, critHit, smallBoom, bigBoom, collect, poof, frostNova, flamePillar, sporeBurst, darkBoom, blinkOut, heal, levelUp, spiritFlame, snowflake, zapHit, bloom, hex, rune, halo };
+/** 쓸 수 있는 이펙트 이름 · 반복(loop) 이펙트 이름(이건 opts.life로 끝을 정해야 사라진다) — 데이터 표 검사용 */
+export const FX_NAMES = Object.keys(MODS);
+export const FX_LOOP = FX_NAMES.filter((k) => MODS[k].meta?.loop);
 // 오래 끄는 이펙트는 게임 속도에 맞춰 빨리 재생
 const SPEED = { flamePillar: 2.2, sporeBurst: 1.8, frostNova: 1.4, levelUp: 1.2, bigBoom: 1.3, spiritFlame: 2.4, snowflake: 1.6, bloom: 2.2, hex: 3, rune: 2.6, halo: 1.8 };
 const MAX = 40;
@@ -47,17 +50,18 @@ export class FxLayer {
   clear() { if (this.list.length) this.dirty = true; this.list = []; }
   // opts.follow: 따라갈 대상(x, y 보유). 이펙트 전체를 대상이 움직인 만큼 옮겨 그린다.
   // opts.scale: 1보다 크면 보조 프레임에 그려 확대 합성(스킬 레벨 외형)
+  // opts.life: 이 시간(초, 게임 시간)이 지나면 걷어 낸다(반복 이펙트를 연출에 잠깐 쓸 때)
   spawn(name, x, y, opts = {}) {
     const mod = MODS[name];
     if (!mod) return;
     if (this.list.length >= MAX) this.list.shift();
-    const { follow, scale = 1, alpha = 1, speedMul = 1, ...rest } = opts;
+    const { follow, scale = 1, alpha = 1, speedMul = 1, life = 0, ...rest } = opts;
     try {
       const fx = createFx(mod, { x: Math.round(x), y: Math.round(y), seed: (Math.random() * 1e6) | 0, ...rest });
       // 크기를 바꾸거나 반투명이면 보조 버퍼로 그려 합성(각성 효과의 축소·투명 처리)
       const big = (Math.abs(scale - 1) > 0.02 || alpha < 1) && this.list.filter((e) => e.scale !== 1).length < MAX_SCALED;
       const sz = fx.meta?.size || [128, 128];
-      this.list.push({ fx, bw: sz[0], bh: sz[1], speed: (SPEED[name] || 1) * speedMul, follow, scale: big ? scale : 1, alpha, x: Math.round(x), y: Math.round(y), fx0: follow ? follow.x : 0, fy0: follow ? follow.y : 0 });
+      this.list.push({ fx, bw: sz[0], bh: sz[1], speed: (SPEED[name] || 1) * speedMul, follow, life, age: 0, scale: big ? scale : 1, alpha, x: Math.round(x), y: Math.round(y), fx0: follow ? follow.x : 0, fy0: follow ? follow.y : 0 });
     } catch (e) {
       console.warn('fx 실패', name, e);
     }
@@ -85,7 +89,7 @@ export class FxLayer {
     f.ox = Math.floor(cam.worldView.x);
     f.oy = Math.floor(cam.worldView.y);
     clearFrame(f);
-    for (const e of this.list) e.fx.update(dt * e.speed);
+    for (const e of this.list) { e.fx.update(dt * e.speed); if (e.life && (e.age += dt) >= e.life) e.fx.stop(); }
     this.list = this.list.filter((e) => !e.fx.done());
     const ox = f.ox, oy = f.oy;
     const drawAll = (layer) => {

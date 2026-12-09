@@ -22,6 +22,7 @@ const put = (t, x, y, c) => { const i = (wrap(y) * S + wrap(x)) * 4; t[i] = c[0]
 const putIn = (t, x, y, c) => { if (x >= 0 && y >= 0 && x < S && y < S) put(t, x, y, c); };
 const getc = (t, x, y) => { const i = (wrap(y) * S + wrap(x)) * 4; return [t[i], t[i + 1], t[i + 2]]; };
 const same = (a, b) => a[0] === b[0] && a[1] === b[1] && a[2] === b[2];
+const flipY = (t) => { const o = newT(); for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) put(o, x, S - 1 - y, getc(t, x, y)); return o; };
 const flipX = (t) => { const o = newT(); for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) put(o, S - 1 - x, y, getc(t, x, y)); return o; };
 /** 결정적 해시 0~1 */
 const hh = (...a) => {
@@ -95,10 +96,10 @@ const crack = (t, x, y, len, c, R, hl) => {
 
 // ---------------- 구조 재질 ----------------
 /** 잎 덩어리(산울타리 윗면/앞면). front = 아래쪽 어둡게 + 바닥선 */
-function leaves(pals, seed, front = false, flowers = null) {
+function leaves(pals, seed, front = false, flowers = null, { nx = 3, ny = 4, sx = 5.33, sy = 4, r = 2.6, rv = 1.2, jx = 3, half = 2.6, jy = 2.5, soft = false } = {}) {
   const p = P(pals), R = rng(seed);
-  const C = []; // 주기 배치 잎 덩어리 중심
-  for (let gy = 0; gy < 4; gy++) for (let gx = 0; gx < 3; gx++) C.push([gx * 5.33 + R() * 3 + (gy % 2) * 2.6, gy * 4 + R() * 2.5, 2.6 + R() * 1.2]);
+  const C = []; // 주기 배치 잎 덩어리 중심 (nx×ny 격자, 줄마다 반 칸 엇갈림)
+  for (let gy = 0; gy < ny; gy++) for (let gx = 0; gx < nx; gx++) C.push([gx * sx + R() * jx + (gy % 2) * half, gy * sy + R() * jy, r + R() * rv]);
   const t = newT();
   for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
     let best = 1e9, second = 1e9, bc = null;
@@ -107,9 +108,9 @@ function leaves(pals, seed, front = false, flowers = null) {
       if (d < best) { second = best; best = d; bc = [c[0] + ox, c[1] + oy, c[2]]; } else if (d < second) second = d;
     }
     const s = (-(x + 0.5 - bc[0]) * 0.55 - (y + 0.5 - bc[1]) * 0.8) / bc[2]; // 좌상단 광원
-    let k = second - best < 0.18 ? 0 : s > 0.55 ? 3 : s > 0.05 ? 2 : s > -0.5 ? 1 : 0;
+    let k = second - best < 0.18 && !(soft && s > -0.1) ? 0 : s > 0.55 ? 3 : s > 0.05 ? 2 : s > -0.5 ? 1 : 0;
     if (k === 0 && second - best >= 0.18) k = 1;
-    if (second - best < 0.08) k = -1; // 덩어리 사이 깊은 틈
+    if (second - best < 0.08) k = soft && s > -0.1 ? Math.max(k, 1) : -1; // 덩어리 사이 깊은 틈(soft: 빛 받는 쪽 틈은 지워 잎이 이어져 보이게)
     if (front) { if (y >= 12) k = Math.min(k, y >= 14 ? -1 : 1); else if (y >= 10) k = Math.min(k, 2); }
     put(t, x, y, p[Math.max(0, k + 1)]);
   }
@@ -117,6 +118,71 @@ function leaves(pals, seed, front = false, flowers = null) {
   if (flowers) for (let k = 0; k < 4; k++) { const x = Math.floor(R() * 14) + 1, y = 2 + Math.floor(R() * 8); put(t, x, y, rgb(flowers[k % flowers.length])); }
   // 반짝 잎 끝 몇 개
   for (let k = 0; k < 5; k++) { const x = Math.floor(R() * S), y = Math.floor(R() * (front ? 10 : S)); if (same(getc(t, x, y), p[3])) put(t, x, y, p[4]); }
+  return t;
+}
+/** 숲 수관(벽 윗면): 큰 잎 덩어리(2×3) — VARCO 크롭(공 모양 덤불 + 칸 모서리 풀·줄기 조각)이 격자처럼 반복되던 것을 대체 */
+const CANOPY = { nx: 2, ny: 2, sx: 8, sy: 8, r: 4.6, rv: 1.6, jx: 3, half: 4, jy: 3, soft: true };
+const canopy = (seed) => leaves(PAL.canopy, seed, false, null, CANOPY);
+/**
+ * 숲 가장자리(벽 앞면, 아래가 바닥인 줄): 위 = 수관 밑단(물결 모양 + 어두운 밑선), 가운데 = 숲속 그늘 + 줄기,
+ * 아래 2줄 = 뿌리·풀잎(바닥 풀과 이어짐). 예전 = 칸 전체가 나무껍질 + 양옆 순흑 줄(울타리 기둥처럼 보임)
+ * trunks: [[x0, 폭], ...] (줄기는 칸 안쪽에만 → 가로로 이어 붙여도 끊긴 줄기 없음)
+ */
+function forestEdge(seed, trunks, opt = {}) {
+  const can = canopy(seed), p = P(PAL.canopy), bark = P(PAL.bark), g = P(PAL.forestGrass), dk = P(PAL.understory), t = newT();
+  const edge = (x) => 6 + Math.round(1.4 * Math.sin((2 * Math.PI * (x + seed)) / 8) + 0.9 * Math.sin((2 * Math.PI * x) / 16 + seed)); // 16px 주기
+  const trunkAt = (x, y) => {
+    for (const [x0, w] of trunks) {
+      const fl = y >= 13 ? y - 12 : 0; // 뿌리 퍼짐
+      if (x >= x0 - fl && x < x0 + w + fl) return { rel: x - x0, w, root: fl > 0 && (x < x0 || x >= x0 + w) };
+    }
+    return null;
+  };
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+    const e = edge(x);
+    if (y < e - 1) { put(t, x, y, getc(can, x, y)); continue; }
+    if (y === e - 1) { put(t, x, y, p[0]); continue; } // 수관 밑선
+    const tr = trunkAt(x, y);
+    if (tr) {
+      let k = tr.root ? 0 : tr.rel <= 0 ? 3 : tr.rel >= tr.w - 1 ? 1 : 2; // 좌상단 광원: 왼쪽 밝게
+      if (y <= e + 1) k = Math.min(k, 1); // 수관 그늘
+      if (!tr.root && k > 1 && hh(seed, x, y) < 0.18) k--; // 껍질 결
+      put(t, x, y, bark[k]);
+      continue;
+    }
+    put(t, x, y, y <= e + 1 ? dk[0] : dk[1]);
+  }
+  // 바닥과 맞닿는 풀잎(줄기 사이)
+  for (let x = 0; x < S; x++) {
+    if (trunkAt(x, 15)) { put(t, x, 15, bark[0]); continue; }
+    put(t, x, 15, hh(seed, x, 15) < 0.75 ? g[1] : g[2]);
+    if (!trunkAt(x, 14) && hh(seed, x, 14) < 0.4) put(t, x, 14, g[hh(seed, x, 3) < 0.5 ? 1 : 2]);
+    if (!trunkAt(x, 13) && hh(seed, x, 13) < 0.12) put(t, x, 13, g[1]);
+  }
+  if (opt.mush) { const [mx, my] = opt.mush, m = P(['#6b4a2c', '#8a6438', '#c9b27a']); put(t, mx, my, m[2]); put(t, mx + 1, my, m[2]); put(t, mx, my + 1, m[0]); put(t, mx + 1, my + 1, m[1]); }
+  return t;
+}
+/** 판자 다리: 세로 판자 4장(4px) + 판자마다 다른 이음매 높이·못. 가로·세로 어느 방향으로 이어도 이음매 없음 */
+function planks(pals, seed) {
+  const p = P(pals), t = newT();
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+    const b = x >> 2, bx = x & 3, joint = Math.floor(hh(seed, b) * 16);
+    const tone = 1 + Math.floor(hh(seed, b, 1) * 2.99); // 1~3
+    let k = bx === 3 ? 0 : bx === 0 ? Math.min(4, tone + 1) : tone;
+    if (y === joint && bx !== 3) k = 0; else if (y === (joint + 1) % S && bx !== 3) k = Math.min(4, tone + 1);
+    if (bx === 1 && (y === (joint + 3) % S || y === (joint + 12) % S) && hh(seed, b, 2) < 0.8) k = 0; // 못
+    put(t, x, y, p[k]);
+  }
+  return t;
+}
+/** 늪물: 정사각 덩어리(가로 띠 없음) + 짧은 물결 2개 + 부평초 점. 예전 = 가로 줄무늬·밝은 물결이 16px마다 반복돼 반투명 판처럼 보임 */
+function swampWater(pals, seed, frame) {
+  const p = P(pals), t = newT(), f = field(seed, [[8, 8, 0.5], [4, 4, 0.35], [2, 2, 0.15]]), th = quantiles(f, [0.22, 0.82]);
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) put(t, x, y, p[1 + toneOf(f[y * S + x], th)]);
+  const R = rng(seed + 5);
+  for (let k = 0; k < 2; k++) { const x = Math.floor(R() * S) + frame, y = Math.floor(R() * S); put(t, x, y, p[4]); put(t, x + 1, y, p[3]); if (frame) put(t, x - 1, y, p[3]); }
+  const duck = P(['#3f6a3a', '#5c8a4a']);
+  for (let k = 0; k < 3; k++) { const x = Math.floor(R() * S), y = Math.floor(R() * S); put(t, x, y, duck[k % 2]); if (k === 0) put(t, x + 1, y, duck[0]); }
   return t;
 }
 /** 바위 면(벽 앞면): 엇갈린 바위 덩어리(보로노이) + 윗선 하이라이트 + 아래 그림자. 가로 주기만 맞춘다(한 줄짜리) */
@@ -268,7 +334,12 @@ const PAL = {
   slab: ['#4a443c', '#6a6256', '#837a6a', '#9c917d', '#b4a890'],
   forestGrass: ['#103418', '#184d22', '#21652a', '#2c7e32', '#489c40'],
   forestDirt: ['#4a321f', '#6a4a2c', '#876338', '#a27a47', '#bf955f'],
-  swamp: ['#1c2e26', '#284234', '#355641', '#4c7158', '#88aa84'],
+  swamp: ['#14231c', '#1d3127', '#253d30', '#335040', '#5d7d68'],
+  canopy: ['#06190d', '#0e361b', '#12491d', '#185a1f', '#22702a'],
+  understory: ['#061509', '#0a1f10'],
+  bark: ['#2a1a10', '#4a3020', '#6a4630', '#86603f'],
+  forestWood: ['#2a1a10', '#4a3020', '#62402a', '#7c5634', '#97704a'],
+  causeway: ['#160f0e', '#2c201d', '#3d2c27', '#4d3a32', '#5e4a3f'],
   basalt: ['#14131a', '#211e27', '#2b2832', '#36323d', '#4a4452'], // 벽 윗면(vRockTop)보다 한 단계 밝게 → 길·바닥 구분
   ash: ['#1f1d24', '#2c2930', '#38343c', '#46414a', '#5a545c'],
   vRockTop: ['#0a080c', '#130f15', '#1c161d', '#261d24', '#33272d'],
@@ -405,9 +476,12 @@ const PROC = {
   forest: (q) => {
     const g = organicSet(forestGrass), d = organicSet(forestDirt);
     return {
-      0: g.base, 1: g.c1, 2: g.c2, 3: d.base, 4: d.c1, 8: water(PAL.swamp, 9, 0), 9: water(PAL.swamp, 9, 1),
+      0: g.base, 1: g.c1, 2: g.c2, 3: d.base, 4: d.c1, 8: swampWater(PAL.swamp, 9, 0), 9: swampWater(PAL.swamp, 9, 1),
+      5: forestEdge(5, [[3, 4]]), 6: canopy(6), 7: forestEdge(7, [[1, 3], [10, 4]]), 10: planks(PAL.forestWood, 10),
       16: g.v[0], 17: g.v[1], 18: g.v[2], 19: g.d[0], 20: g.d[1], 21: d.v[0], 22: d.v[1], 23: d.d[0],
-      24: flipX(q[6]), 25: q[6], // 수관: 좌우 반전으로 반복감만 깬다
+      24: canopy(24), 25: canopy(25), // 수관 변형(절차 잎 덩어리 — 주기 16px이라 서로 붙여도 이음매 없음)
+      28: forestEdge(28, [[6, 5]]), 29: forestEdge(29, [[2, 2], [9, 3]]), // 가장자리 변형
+      30: flipX(swampWater(PAL.swamp, 9, 0)), 31: flipX(swampWater(PAL.swamp, 9, 1)), // 늪 변형 프레임 짝(THEMES.forest.hazVars)
       26: forestGrass('cluster', 2), 27: forestGrass('cluster', 4), // '*' 꽃밭 변형
     };
   },
@@ -416,9 +490,10 @@ const PROC = {
     return {
       0: b.base, 1: b.c1, 2: b.c2, 3: a.base, 4: a.c1,
       5: rockFace(PAL.vRockFace, 145), 6: top('base'), 7: rockFace(PAL.vRockFace, 147, { vein: PAL.ember }),
-      8: lava(PAL.lava, 148, 0), 9: lava(PAL.lava, 148, 1), 12: basalt('star'),
+      8: lava(PAL.lava, 148, 0), 9: lava(PAL.lava, 148, 1), 12: basalt('star'), 10: flagstone(PAL.causeway, 171, 0, { crack: false }), // 10 = 용암 위 돌 둑길(예전 VARCO 크롭은 아래에 용암 띠가 붙어 세로로 이으면 줄무늬)
       16: b.v[0], 17: b.v[1], 18: b.v[2], 19: b.d[0], 20: b.d[1], 21: a.v[0], 22: a.v[1], 23: a.d[0],
       24: top('var', 1), 25: top('var', 2), 26: basalt('star', 1), 27: basalt('star', 2),
+      28: flipX(lava(PAL.lava, 148, 0)), 29: flipX(lava(PAL.lava, 148, 1)), 30: flipY(lava(PAL.lava, 148, 0)), 31: flipY(lava(PAL.lava, 148, 1)), // 용암 변형 프레임 짝(THEMES.volcano.hazVars)
     };
   },
   cathedral: () => {

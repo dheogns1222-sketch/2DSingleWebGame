@@ -33,20 +33,15 @@ export const NPC_LINES = {
   ],
 };
 
-// 순서 퍼즐(꽃·버섯·종·증류기) 피드백. 맵 id별, 없으면 default. right(n, total) / nudge(왼쪽부터 pos번째)
-const puzzleText = (noun, bloom) => ({
-  bloom,
-  already: `이 ${noun}은(는) 이미 깨어 있다.`,
-  right: (n, total) => `${noun} ${n}/${total}. 맞는 것 같다.`,
-  wrong: `${noun}이(가) 시들었다. 이게 아닌 것 같다.`,
-  nudge: (pos) => ['잠깐, 잠깐.', `왼쪽에서 ${pos}번째부터 해 봐. 냄새가 제일 진해.`],
-});
+// 던전 퍼즐 피드백 (scenario-writer 검수 대상 — 자리표시). 서사 힌트·상징 설명은 src/sim/puzzle.js
+// 숫자 순서("N번째")는 쓰지 않는다. 진행 수(n/total)만 보여 준다.
 export const PUZZLE_TEXT = {
-  default: puzzleText('꽃', ['#1e8449', '#f7dc6f', '#fdfefe']),
-  d1: puzzleText('꽃', ['#1e8449', '#f7dc6f', '#fdfefe']),
-  d1b: puzzleText('버섯', ['#6c3483', '#bb8fce', '#fdfefe']),
-  d3b: puzzleText('종', ['#5d6d7e', '#d6eaf8', '#ffffff']),
-  distillery: puzzleText('증류기', ['#4a235a', '#a569bd', '#ffffff']),
+  already: '이건 벌써 짚었다.',
+  solved: '봉인은 이미 풀려 있다.',
+  right: (n, total, sym) => `${sym.name}, '${sym.word}'. 문장 한 칸이 밝아졌다. (${n}/${total})`,
+  wrong: '문장 불빛이 다 꺼졌다. 순서가 틀렸나 보다.',
+  crystal: (n, total, mapId) => `${mapId === 'd2b' ? '용암 물길 하나가 막혔다' : '결정이 깨어났다'}. 문장 한 칸이 밝아졌다. (${n}/${total})`,
+  open: '봉인 문장이 다 밝았다. 안쪽 문이 열린다!',
 };
 
 // 마을 복구 투자 — 장로 오르반 (scenario-writer 검수 대상). 키 = VILLAGE_INVEST id
@@ -60,8 +55,8 @@ export const INVEST_SHORT = ['그걸로는 반도 못 고친다.', '채워 오�
 // 뭉치: 장난스러운 반말 → 기억이 돌아올수록 진지
 export const MUNCHI_LINES = [
   ['배고파. 뭐 좀 넣어 봐.', '흔들지 마. 속 울렁거려.'],
-  ['숨이 좀 트였어.', '에버렌…… 그 이름이 자꾸 맴돌아.'],
-  ['그 실루엣, 누군지 알 것 같아.', '알고 싶진 않은데.'],
+  ['숨이 좀 트였어.', '에버렌…… 그 이름이 자꾸 맴돌아.', '가끔 검은 김이 나. 별거 아냐.'],
+  ['그 실루엣, 누군지 알 것 같아.', '김도 요즘 자꾸 검게 나와.', '……알고 싶진 않은데.'],
   ['……이제 다 기억나.', '그래도 넣어 줘. 끓이는 건 좋아.'],
 ];
 
@@ -72,9 +67,20 @@ export const RESCUED_LINES = {
   rd3: ['종이 다시 울리는 날을 기다립니다.', '그 아이를 위해서도 기도하지요.'],
 };
 
-// 보스 처치 직후 (Task 7)
+// 보스 처치 직후 (Task 7). 최종 보스 복선(A, docs/superpowers/specs/2026-12-07-final-boss-design.md §4) — [scenario-writer 검수 대상]
+// 단계: 검은 김(boss1) → 기억 공백(boss2) → 솥 바닥 얼룩(boss3). boss.js killBoss → questing.bossAfterBeats가 퀘스트 대사 뒤에 띄운다
 export const BOSS_LINES = {
-  boss1: ['뭉치', '들이마셔! 지금!', '……하아. 숨이 돌아왔어.'],
-  boss2: ['뭉치', '쿵, 쿵. 이거 내 심장 소리야?', '뜨겁다. 근데 이번엔 안 아파.'],
-  boss3: ['뭉치', '눈을 떴어.', '……다 보여, 리나.'],
+  boss1: ['뭉치', '들이마셔! 지금!', '……하아. 숨이 돌아왔어.', '근데 마지막에 검은 김이 샜어. 못 봤지?'],
+  boss2: ['뭉치', '쿵, 쿵. 이거 내 심장 소리야?', '뜨겁다. 근데 이번엔 안 아파.', '……쿵하고 쿵 사이에, 빈 데가 있어.'],
+  boss3: ['뭉치', '내 바닥이 간지러워.', '……얼룩이 번졌어. 저번보다 커.'],
 };
+
+// 복선(A): 군주를 쓰러뜨린 뒤 마을 솥과 말할 때(그 대화에 퀘스트 진행이 없을 때) 한 번씩. after = 처치 플래그, flag = 본 기록
+// [scenario-writer 검수 대상] 자리표시
+export const FORESHADOW = [
+  { after: 'boss1', flag: 'fs_stain1', say: ['뭉치', '리나, 내 바닥 좀 들여다봐.', '……아무것도 없지? 그럼 됐어.'] },
+  { after: 'boss2', flag: 'fs_stain2', say: ['뭉치', '바닥에 검은 얼룩. 문질러도 안 지워져.', '에버렌이 매일 닦아 주던 자린데.', '……그 밤 일만 하얘. 왜 거기만?'] },
+  { after: 'boss3', flag: 'fs_stain3', say: ['뭉치', '얼룩이 바닥 절반을 덮었어.', '북쪽에서 뭐가 끓어.', '……나랑 같은 소리로.'] },
+];
+/** 지금 띄울 복선 1개(없으면 null) */
+export const foreshadowDue = (flags = {}) => FORESHADOW.find((f) => flags[f.after] && !flags[f.flag]) || null;

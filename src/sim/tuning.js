@@ -7,9 +7,12 @@ import { playerAtM, playerDpsM, bossMaxDmg, cpAt, mobAt, hitsToKill, BASIC_CD, R
 import { BOSS_EXP_MUL } from './levelDesign.js';
 import { expToNext } from '../data.js';
 import { REGIONS } from './progression.js';
+import { bossDpsMul } from './finalBoss.js';
+// 행동 피해 칸: 일반 = action.dmg, 최종 보스 '증류된 기억'(memory) = action.act.dmg
+const dmgHolder = (a) => (a.type === 'memory' && a.act ? a.act : a);
 
 let applied = false;
-const snap = (d) => { if (!d._base) d._base = { hp: d.hp, dmg: d.dmg, exp: d.exp, act: (d.phases || []).map((p) => p.cycle.map((c) => c.action.dmg || 0)) }; return d._base; };
+const snap = (d) => { if (!d._base) d._base = { hp: d.hp, dmg: d.dmg, exp: d.exp, act: (d.phases || []).map((p) => p.cycle.map((c) => dmgHolder(c.action).dmg || 0)) }; return d._base; };
 
 /** 지역 일반 몹의 평균 TTK(기본공격 기준 초)·평균 피격률 */
 function regionMob(region) {
@@ -25,7 +28,8 @@ export function bossQuery(id) {
   const def = BOSSES[id] || ENEMIES[id], b = snap(def);
   const lv = bossLv(id), region = regionOfBoss(id), rm = regionMob(region === 'distillery' ? 'cathedral' : region);
   const ttkT = bossTTKTarget(id, rm.ttk);
-  const hp = Math.round(playerDpsM(lv, ttkT).dps * ttkT);
+  // 실효 배율(최종 보스 추출 페이즈 약점 구간 등, src/sim/finalBoss.js bossDpsMul): 목표 TTK를 지키도록 체력에 곱한다
+  const hp = Math.round(playerDpsM(lv, ttkT).dps * ttkT * bossDpsMul(def));
   const st = stats(playerAtM(lv));
   const want = bossHitTarget(id, rm.pct) * st.hp + st.def * 0.6;       // 최대 1타 목표 피해
   const maxOld = Math.max(b.dmg, ...b.act.flat());
@@ -42,7 +46,7 @@ export function applyLevelDesign() {
     def.lv = q.lv; def.ttkT = q.ttkT; def.recCP = q.recCP;
     def.hp = q.hp; def.exp = q.exp;
     def.dmg = Math.round(b.dmg * q.dmgScale);
-    (def.phases || []).forEach((p, i) => p.cycle.forEach((c, j) => { if (b.act[i][j]) c.action.dmg = Math.round(b.act[i][j] * q.dmgScale); }));
+    (def.phases || []).forEach((p, i) => p.cycle.forEach((c, j) => { if (b.act[i][j]) dmgHolder(c.action).dmg = Math.round(b.act[i][j] * q.dmgScale); }));
   }
   for (const def of Object.values(ENEMIES)) if (!def.mini) snap(def); // 일반 몹은 스폰 시 mobAt(레벨) 쿼리
 }

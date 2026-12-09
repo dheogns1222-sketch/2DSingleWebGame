@@ -1,0 +1,33 @@
+{
+  "kitVersion": "1.5.0",
+  "installedAt": "2026-12-09",
+  "tool": "claudeCode",
+  "projectType": "game-web-pixel-arpg",
+  "experience": "familiar",
+  "responseRules": "큰 변경(파일 여러 개·기획 영향) 전에는 계획을 먼저 보여 주고 확인받는다. 수정 뒤에는 개발 빌드에서 증상을 직접 재현해 고쳐진 것을 확인하고 넘기며, 확인 항목은 회귀 테스트에 고정한다. hq-terse-mode 가볍게 유지.",
+  "backup": "클론 폴더 C:UsersmbcDesktop\u0002D Web game_clon 커밋 → GitHub 2DSingleWebGame dev push → 외장하드 D:개인 프로젝트\u0002D Web game pull. 작업 기록은 NC-AI_NewDeal 히스토리 저장소.",
+  "installed": [
+    "mini-hq-onboarding",
+    "mini-hq-assistant",
+    "mini-hq-guardian",
+    "hq-model-routing",
+    "hq-handoff-note",
+    "hq-fact-check",
+    "hq-genui-patterns",
+    "hq-playground",
+    "hq-oss-license"
+  ],
+  "agents": [
+    "hq-builder",
+    "hq-gatekeeper",
+    "hq-researcher"
+  ],
+  "skippedExisting": [
+    "hq-coding-discipline",
+    "hq-terse-mode",
+    "hq-interview-grill"
+  ],
+  "zipSha256": "2ed0579fa79cca9f987616c72083252f238a40df5a77c76eb79be7c0d3aa85e9",
+  "manifestVersion": "1.5.0",
+  "deferred": []
+}

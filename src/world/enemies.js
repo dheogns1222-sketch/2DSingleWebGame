@@ -11,6 +11,8 @@ import { separationVectors } from '../sim/separation.js';
 import { rand } from '../sim/rng.js';
 import { dmgShow, elemOf } from './dmgtext.js';
 import { devLog } from '../devhook.js';
+import { claimRewards, overflowExp, OVERFLOW_ITEM } from '../sim/skillTier.js';
+import { giveHint } from '../sim/recipeHints.js';
 
 // 적 몸통 상한(px). 타일 16px 안에 들어와야 1칸 통로·문을 지날 수 있다
 export const BODY_MAX = { mini: [14, 12] };
@@ -236,6 +238,7 @@ export const enemiesMethods = {
 
   damageEnemy(e, dmg, color, sk) {
     if (!e.active) return;
+    if (e.fb) dmg *= this.bossGuardMul(e); // 최종 보스 추출: 뚜껑 닫힘 ×0.2 · 열림 ×1.5 (boss.js · src/sim/finalBoss.js)
     const amt = Math.max(1, Math.round(dmg));
     e.hp -= amt;
     e.hitT = 0.12;
@@ -297,6 +300,9 @@ export const enemiesMethods = {
   },
 
   giveExp(n) {
+    // 만렙 이후: 넘친 경험치 → 결정 원석(skillTier.OVERFLOW_EXP마다 1)
+    const ore = overflowExp(this.state, n);
+    if (ore) this.ui.toast(`넘친 경험이 ${ITEMS[OVERFLOW_ITEM].name} ${ore}개로 맺혔다`, ITEMS[OVERFLOW_ITEM].color, 'loot');
     const ups = gainExp(this.state, n);
     if (ups) {
       devLog('lvup', { lv: this.state.lv, map: this.mapId });
@@ -309,6 +315,18 @@ export const enemiesMethods = {
       const si = SLOT_LEVELS.indexOf(this.state.lv);
       if (si >= 2) this.ui.toast(`스킬 슬롯 ${['A', 'S', 'D', 'F', 'G', 'H'][si]}가 열렸다 (K)`, '#2ad4c0');
     }
+    this.levelRewards();
+  },
+
+  /** 레벨 마일스톤 보상(10레벨마다 결정 원석·촉매·결정 레시피 힌트). 구 세이브의 지난 마일스톤도 다음 경험치 때 한꺼번에 */
+  levelRewards() {
+    const got = claimRewards(this.state, giveHint);
+    for (const R of got) {
+      const items = Object.entries(R.items).map(([id, k]) => `${ITEMS[id].name} ×${k}`).join(', ');
+      this.ui.toast(`Lv.${R.lv} 보상: ${items}${R.hint ? ' · 새 조합 힌트(' + ITEMS[R.hint].name + ')' : ''}`, '#5ee6d0', 'loot');
+      if (R.title) this.ui.banner(R.title, R.sub || '', 'unlock');
+    }
+    if (got.length) this.saveNow?.(true);
   },
 
   dropItem(x, y, item, amount = 1) {

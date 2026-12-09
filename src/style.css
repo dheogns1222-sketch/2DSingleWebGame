@@ -490,3 +490,17 @@ body.on-title #dmgnums { display: none; }
 #slots .slot.lv3::after, #slots .slot.lv4::after { content: ''; position: absolute; right: 3px; top: 3px; width: 4px; height: 4px; background: var(--el); box-shadow: 0 0 3px var(--el); }
 #slots .slot.lv4::before { content: ''; position: absolute; left: 3px; bottom: 3px; width: 3px; height: 3px; background: var(--el); }
 #slots .slot.gold::after { background: #f7dc6f; box-shadow: 0 0 4px #f1c40f; }
+
+/* 스킬 티어(연금 승급) 배지 — 슬롯 오른쪽 아래 예약 칸. 강화 = 테두리·발광·모서리 점(계열색/금테), 티어 = 청록 육각 칩 + 로마 숫자 */
+#slots .slot .tier { position: absolute; right: 1px; bottom: 1px; z-index: 2; min-width: 13px; height: 11px; padding: 0 2px; display: grid; place-items: center;
+  font: 800 9px/1 Galmuri11, monospace; font-style: normal; color: #06201d; background: var(--tc); clip-path: polygon(3px 0, calc(100% - 3px) 0, 100% 50%, calc(100% - 3px) 100%, 3px 100%, 0 50%); }
+#slots .slot .tier.t3 { box-shadow: 0 0 4px var(--tc); color: #0b3b36; outline: 1px solid #2ad4c0; outline-offset: -1px; }
+#slots .slot .tier.asleep { background: #5c6b6a; color: #1a1a1a; }
+.stier { font-size: 10.5px; margin: 2px 0; color: #bfeee6; display: flex; flex-wrap: wrap; gap: 3px 6px; align-items: center; }
+.stier.next { color: var(--dim); }
+.stier.next .gain { color: #5ee6d0; }
+.stier .tchip { font: 800 10px/1 Galmuri11, monospace; padding: 2px 4px; color: #06201d; background: #2ad4c0; clip-path: polygon(3px 0, calc(100% - 3px) 0, 100% 50%, calc(100% - 3px) 100%, 3px 100%, 0 50%); }
+.stier .tchip.t1 { background: #9fe8dc; } .stier .tchip.t3 { background: #e8fffb; } .stier .tchip.asleep { background: #5c6b6a; }
+.stier.req span { padding: 0 3px; border-radius: 2px; background: rgba(255, 255, 255, 0.06); }
+.stier.req span.ok { color: #7bd389; } .stier.req span.no { color: #f5b7b1; }
+.stier .tierup { margin-left: auto; border-color: #2ad4c0; }

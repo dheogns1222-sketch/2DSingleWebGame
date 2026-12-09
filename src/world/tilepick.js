@@ -34,9 +34,14 @@ export function makeTileOf(grid, th, id) {
       if (ch !== '#') return th.house;
       // 벽 덩어리 안쪽 = 윗면(줄무늬 없는 무늬 + 미세 변형), 바닥과 맞닿는 앞면 줄만 아주 드물게 변형
       if (isWall(grid[y + 1]?.[x] ?? '#')) return variant(seed, x, y, 5, th.wallTop, th.wallTopVars, null, 0.4);
+      if (th.wallVars) return variant(seed, x, y, 6, th.wall, th.wallVars, null, 0.6); // 앞면 변형 여러 장(숲 가장자리 줄기 배치)
       return th.wallVar != null && r < 0.05 ? th.wallVar : th.wall;
     }
-    if (ch === '~') return th.hazA;
+    if (ch === '~') { // 위험지형 변형 짝(뒤집은 프레임): 같은 칸이 16px마다 똑같이 반복되던 용암·늪을 깬다
+      if (!th.hazVars) return th.hazA;
+      const k = Math.floor(lat(seed, x, y, 21) * (th.hazVars.length + 1));
+      return k ? th.hazVars[k - 1][0] : th.hazA;
+    }
     if (ch === ',') return th.pathVar != null && noise(seed, x, y, 4, 1) > 0.72 ? th.pathVar : variant(seed, x, y, 9, th.path, th.pathVars, th.pathDetail, 0.45, 0.03);
     if (ch === '*') return variant(seed, x, y, 17, th.star, th.starVars, null, 0.67);
     if (ch === '=') return th.bridge;

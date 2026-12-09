@@ -30,7 +30,7 @@ export const INTRO = [
 
 export const MEMORY_1 = [
   { img: 'cine_memory1_1', pan: { from: [50, 50, 1.3], to: [50, 40, 1.1] }, fx: 'flash', dur: 4400, bgTile: 12,
-    lines: ['김 너머로 얼굴 하나.', '희끗한 수염, 그을린 소맷자락.'],
+    lines: ['김 너머로 얼굴 하나.', '희끗한 수염, 그을린 소맷자락.', '김 끝이 잠깐, 검게 흐렸다.'], // 복선 A1 검은 김
     sprites: [{ key: 'npc_elder', x: 50, y: 58, s: 6, anim: 'float' }] },
   { img: 'cine_memory1_2', pan: { from: [45, 45, 1.1], to: [55, 50, 1.2] }, who: '에버렌', dur: 4600, bgTile: 12,
     lines: ['오늘도 잘 걸렀구나, 뭉치야.', '넌 참 착한 그릇이야.'],
@@ -42,7 +42,7 @@ export const MEMORY_1 = [
 
 export const MEMORY_2 = [
   { img: 'cine_memory2_1', pan: { from: [50, 50, 1], to: [50, 50, 1.2] }, fx: 'dark', dur: 4600, bgTile: 12,
-    lines: ['밤. 공방엔 등불 하나뿐.', '누군가 솥 앞에 서 있다.'],
+    lines: ['밤. 공방엔 등불 하나뿐.', '누군가 솥 앞에 서 있다.', '그 위로 검은 김이 고인다.'], // 복선 A5 검은 김
     sprites: [{ key: 'pl_up0', x: 46, y: 60, s: 5, anim: 'shadow' }, { key: 'cauldron', x: 62, y: 64, s: 6 }] },
   { img: 'cine_memory2_2', pan: { from: [40, 45, 1.2], to: [50, 45, 1.3] }, who: '그림자', fx: 'dark', dur: 4800, bgTile: 12,
     lines: ['선생님은 왜 버리기만 하세요?', '이 힘이면, 아무도 안 죽어요.'],
@@ -62,6 +62,17 @@ export const TRUTH = [
   { img: 'cine_truth_3', pan: { from: [50, 55, 1.1], to: [50, 55, 1.3] }, who: '뭉치', dur: 6000, bgTile: 0,
     lines: ['걔가 울면서 부탁했어. 열어 달라고.', '그래서 열어 줬어. 셋이 거기로 나갔어.', '군주들을 풀어 준 건…… 나야.'],
     sprites: [{ key: 'cauldron', x: 50, y: 60, s: 8 }] },
+];
+
+// 최종 보스 2페이즈 전환(가열 → 응축) 공명 컷(C) — boss.js fbResonance가 저장당 1회 재생. [scenario-writer 검수 대상]
+// 증류체 = 뭉치가 걸러 낸 것의 찌꺼기 → 같은 소리·같은 빛. '원인은 나' 고백은 TRUTH에 남긴다(형태만 공개)
+export const RESONANCE = [
+  { img: 'cine_resonance_1', pan: { from: [50, 50, 1.25], to: [50, 45, 1.05] }, who: '검은 증류체', fx: 'dark', dur: 3600, bgTile: 10,
+    lines: ['……그릇. 돌아와.', '네가 걸러 낸 것. 너와 같은 것.'],
+    sprites: [{ key: 'boss_distill_final', x: 62, y: 58, s: 4 }, { key: 'cauldron', x: 34, y: 64, s: 5, anim: 'shadow' }] },
+  { img: 'cine_resonance_2', pan: { from: [50, 55, 1], to: [50, 55, 1.3] }, who: '뭉치', fx: 'flash', dur: 4000, bgTile: 10,
+    lines: ['저 소리, 내가 끓는 소리야.', '……안 가. 리나 옆에 있을 거야.'],
+    sprites: [{ key: 'cauldron', x: 50, y: 60, s: 8, anim: 'bob' }] },
 ];
 
 // TRUTH 직후 선택지 (Task 7: ui.dialog 선택)
@@ -121,7 +132,7 @@ export const ENDINGS = {
   purify: { title: '엔딩 · 정화', sub: '찌꺼기를 함께 짊어졌다', last: lastLine(ENDING_PURIFY), scene: 'ENDING_PURIFY' },
 };
 
-export const SCENES = { INTRO, MEMORY_1, MEMORY_2, TRUTH, ENDING_RESEAL, ENDING_PURIFY };
+export const SCENES = { INTRO, MEMORY_1, MEMORY_2, TRUTH, RESONANCE, ENDING_RESEAL, ENDING_PURIFY };
 
 // Task 9 VARCO 프롬프트 조각 (공통 화풍 문구는 컨트롤러가 붙인다)
 export const CINE_PROMPTS = {
@@ -140,6 +151,8 @@ export const CINE_PROMPTS = {
   cine_truth_1: 'shadow priest in a ruined dark cathedral kneeling, cracked mask, stopped church bell above, cold purple light',
   cine_truth_2: 'broken mask on the floor, young gaunt face of the priest revealed, tired eyes, dust in a beam of light',
   cine_truth_3: 'girl apprentice kneeling beside the old cauldron in the village square at night, cauldron dim and sorrowful',
+  cine_resonance_1: 'black distilled mass shaped like a flask with a cauldron lid and ear handles, teal glow in its core, pulling a small old cauldron toward it with a teal thread, dark distillery',
+  cine_resonance_2: 'small old cauldron and a huge black flask-shaped creature glowing the same teal light in resonance, girl apprentice holding the cauldron back, steam',
   cine_reseal_1: 'cauldron lid slowly closing, steam fading, teal glow dimming, girl hand resting on the lid',
   cine_reseal_2: 'village square in spring, blossoms, distant cathedral bell swinging, a cold quiet cauldron in the center',
   cine_reseal_3: 'girl polishing the old cauldron at dawn, lid left slightly open, gentle hopeful mood',

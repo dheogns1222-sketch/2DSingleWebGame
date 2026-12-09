@@ -28,6 +28,6 @@ export default {
     '######################################################################################',
   ],
   signs: [['에버렌의 마지막 메모', '"숨, 심장, 눈. 그리고 그릇."', '"넷을 그 순서로 깨워라: 셋째, 첫째, 넷째, 둘째."']],
-  puzzle: { type: 'flowers', tex: 'crystal', order: [2, 0, 3, 1], hint: '세 군주의 시험. 증류기 넷을 순서대로 깨워야 열린다.' },
+  puzzle: { type: 'flowers' }, // 서사 힌트·상징·정답 순서는 src/sim/puzzle.js SEQ_PUZZLES.distillery
   links: { F: { to: 'town', at: 'G' } },
 };

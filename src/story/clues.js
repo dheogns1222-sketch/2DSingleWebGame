@@ -31,5 +31,10 @@ export const CLUES = {
     title: '성당 종의 기록', desc: '종은 백 년 전 그날 밤에 멎었다.',
     from: [{ type: 'read', target: 'cathedral:0', after: 'm3' }],
   },
+  // 요청 6 [scenario-writer 검수 대상] 성당 어둠 단서(자리표시 문구)
+  torch_chapel: {
+    title: '횃불지기의 예배실', desc: '정문 서쪽 그늘. 화로 셋이 붙으면 정문 횃불도 붙는다.',
+    from: [{ type: 'read', target: 'cathedral:2' }],
+  },
   cathedral_way: { title: '그림자 성당 가는 길', desc: '성당 지구 남쪽 끝, 멎은 종 아래 정문.' },
 };

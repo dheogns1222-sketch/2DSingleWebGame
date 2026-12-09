@@ -8,6 +8,7 @@ import { hitstopGate, fxPalette, fanOffsets, FX_R, FX_CAP, AWAKEN_FX, awakenLook
 import { BRANCHES, NODE_OF } from '../data/skillTree.js';
 import { autoUnlocks, nodeState } from '../sim/skillTree.js';
 import { pointsAvailable } from '../sim/skillLevels.js';
+import { skillFor } from '../sim/skillTier.js';
 
 
 export const skillsMethods = {
@@ -21,7 +22,7 @@ export const skillsMethods = {
   essenceGain(kill) {
     const s = this.state, lv = skillLv(s, 'essence');
     if (!lv) return;
-    const sk = resolveSkill('essence', lv), st = stats(s), n = kill ? sk.mpOnKill || 0 : sk.mpOnHit || 0;
+    const sk = skillFor(s, 'essence'), st = stats(s), n = kill ? sk.mpOnKill || 0 : sk.mpOnHit || 0;
     if (n) s.mp = Math.min(st.mp, s.mp + n);
   },
 
@@ -43,7 +44,7 @@ export const skillsMethods = {
       if (!key?.isDown || key.getDuration() < 250 || i >= maxSlots(s)) return;
       const id = s.slots[i];
       if (!id || this.cool[id] > 0) return;
-      const sk = resolveSkill(id, skillLv(s, id) || 1);
+      const sk = skillFor(s, id);                                  // 강화 + 티어(연금 승급)
       if (!sk || sk.type === 'passive' || s.mp < mpCost(s, sk)) return;
       if (sk.type === 'auto' && !this.nearestEnemy(p.x, p.y, sk.range)) return;
       this.castSkill(id);
@@ -52,7 +53,7 @@ export const skillsMethods = {
 
   /** 스킬 시전 — 데이터(SKILLS)의 type·필드 + 레벨 파라미터(resolveSkill)로 동작·외형이 정해진다 */
   castSkill(id) {
-    const s = this.state, sk = resolveSkill(id, skillLv(s, id) || 1), p = this.player;
+    const s = this.state, sk = skillFor(s, id), p = this.player; // 강화(resolveSkill) + 티어 효과(skillTier.applyTier)
     if (!sk || !p) return;
     if (this.cool[id] > 0) return;
     if (sk.type === 'passive') return;
@@ -213,6 +214,7 @@ export const skillsMethods = {
     this.skFx(sk, 'hitSpark', x, y, { angle: ang });
     if (sk.slv >= 3 && !exploded) this.skFx(sk, 'smallBoom', x, y + 2); // Lv3+: 작은 적중 폭발
     if (sk.shards) this.shards(sk, x, y, dmg, e);                        // Lv4 2차 효과: 파편
+    if (sk.embers) this.emberAt(sk, x, y, dmg);                          // 화염 티어: 잔불
     this.skillImpact(sk, x, y, e);
   },
 
@@ -231,12 +233,31 @@ export const skillsMethods = {
   skBlast(sk, x, y, r, dmg, fxName, onHit, impact = true) {
     this.ring(x, y, r, this.skCol(sk));
     if (sk.vis.palette) this.ring(x, y, r * 0.6, this.skCol(sk, 1), 260, 0.1);
+    if (sk.vis.tierRing) this.ring(x, y, r * 1.12, this.skCol(sk, 1), 380, 0);   // 티어 Ⅲ: 바깥 테
+    if (sk.drain && !sk.speed) onHit = this.drainWrap(sk, dmg, onHit);          // 그림자 티어: 범위 흡혈(탄은 bulletHit이 처리)
     // 픽셀 이펙트를 판정 반경에 맞춰 키운다(이펙트 기본 반경 FX_R 기준) — 그려진 폭발 = 실제 피격 범위
     if (fxName) this.skFx(sk, fxName, x, y + 4, { scale: Math.max(sk.vis.scale || 1, r / (FX_R[fxName] || r)) });
     this.aoe(x, y, r, dmg, onHit, sk);
     this.breakCracks(x, y, r);
     if (impact) this.skillHit(sk, x, y, null, dmg, 0, true);
+    else if (sk.embers) this.emberAt(sk, x, y, dmg);
     sfx('boom');
+  },
+
+  /** 화염 티어 잔불: 적중·폭발 자리에 작은 불 장판(피해 = 1타의 20%/0.5초). 같은 스킬은 0.35초에 하나 */
+  emberAt(sk, x, y, dmg) {
+    const g = (this.emberGate ||= {}), now = this.time.now;
+    if (now - (g[sk.id] || 0) < 350) return;
+    g[sk.id] = now;
+    this.zone(x, y, Math.max(14, Math.min(28, (sk.radius || 20) * 0.5)), sk, dmg * (0.2 / 0.3), sk.embers);
+  },
+  /** 그림자 티어 흡혈: 범위 피해 1회에 맞은 적(최대 3)마다 피해 × drain 회복 */
+  drainWrap(sk, dmg, onHit) {
+    let n = 0;
+    return (e) => {
+      if (n++ < 3) { const st = stats(this.state); this.state.hp = Math.min(st.hp, this.state.hp + dmg * sk.drain); }
+      if (onHit) onHit(e);
+    };
   },
 
   /** 파편 n개: 적중 지점에서 사방으로 짧게 날아감(이미 맞은 적 제외, 파편은 다시 파편을 만들지 않음) */
@@ -345,6 +366,7 @@ export const skillsMethods = {
         if (!e.active) return;
         this.skFx(sk, sk.id === 'chain' ? 'darkBoom' : 'hitSpark', e.x, e.y);
         this.damageEnemy(e, dmg, null, sk);
+        if (sk.drain && k < 3) { const st = stats(this.state); this.state.hp = Math.min(st.hp, this.state.hp + dmg * sk.drain); } // 그림자 티어 흡혈
         if (!e.active) return;
         if (sk.status) this.applyStatus(e, sk); else e.slow = 1;   // 사슬 Lv4: 기절
         this.skillImpact(sk, e.x, e.y, e);
@@ -482,7 +504,7 @@ export const skillsMethods = {
     if (why) {
       this.ui.toast(`✦ 새 마법 습득: ${SKILLS[id].name} (${why}) — K에서 슬롯 지정`, SKILLS[id].color);
       // 새 마법 습득은 레벨업과 다른 연출(레벨업 이펙트는 실제 레벨이 오를 때만)
-      if (this.player) this.fx.spawn('rune', this.player.x, this.player.y + 4, { follow: this.player, palette: ['#1b2631', SKILLS[id].color, '#ffffff'] });
+      if (this.player) this.fx.spawn('rune', this.player.x, this.player.y + 4, { follow: this.player, life: 1.2, palette: ['#1b2631', SKILLS[id].color, '#ffffff'] }); // rune은 반복 이펙트라 life 필수
     }
   },
   assignSlot(i, skill) {

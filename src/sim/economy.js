@@ -11,7 +11,8 @@ import { cost as upCost } from './upgrade.js';
 import { makeRng } from './rng.js';
 import { BRANCHES, TIER_LV } from '../data/skillTree.js';
 import { applyLevelDesign } from './tuning.js';
-import { playerAtM, mapTable, bossTable, totalHours } from './balance.js';
+import { playerAtM, playerDpsM, mapTable, bossTable, totalHours } from './balance.js';
+import { LEVEL_REWARDS, MILESTONES, TIER_REQ, MAX_TIER } from './skillTier.js';
 import { MAP_REGION, bandOf, mapsOf, GEAR_LV, REGION_LV } from './levelDesign.js';
 
 // ───────── 런타임 사본 (Phaser 모듈 안에 인라인이라 import 불가. tests/economy.test.mjs가 원본 소스와 대조한다) ─────────
@@ -219,6 +220,28 @@ export function expandRecipe(id, n = 1, out = {}) {
   return out;
 }
 
+// ───────── 스킬 티어(연금 승급) ─────────
+/** 레벨 lv에서 balance가 가정한 기대 티어 {id: tier} (balance.tierSkills) */
+export const tiersAt = (lv) => playerDpsM(lv).tier || {};
+/** 레벨 구간 (lo, hi]에서 새로 오른 티어 단계 수 [_, Ⅰ, Ⅱ, Ⅲ] — 각 단계 = 결정 1개 제작 + 승급 골드 */
+export function tierSteps(lo, hi) {
+  const cnt = (lv) => { const n = [0, 0, 0, 0]; for (const t of Object.values(tiersAt(lv))) for (let k = 1; k <= t; k++) n[k]++; return n; };
+  const a = lo >= 1 ? cnt(lo) : [0, 0, 0, 0], b = cnt(hi);
+  return b.map((x, k) => Math.max(0, x - a[k]));
+}
+/** 티어 표: 지역별 레벨 구간·마일스톤 지급·기대 티어 단계·결정 재료·승급 골드 */
+export function tierTable() {
+  return REGIONS.map((R) => {
+    const [lo, hi] = REGION_LV[R.id], lo0 = R.id === 'forest' ? 0 : lo;
+    const ms = MILESTONES.filter((m) => m > lo0 && m <= hi), steps = tierSteps(lo0, hi), mats = {}, give = {};
+    for (const m of ms) for (const [it, n] of Object.entries(LEVEL_REWARDS[m].items)) add(give, it, n);
+    let gold = 0;
+    for (let k = 1; k <= MAX_TIER; k++) if (steps[k]) { gold += steps[k] * TIER_REQ[k].gold; expandRecipe(TIER_REQ[k].item, steps[k], mats); } // 결정 Ⅱ·Ⅲ은 아래 결정을 다시 끓이므로 원석이 1·2·3개
+    const t = tiersAt(hi);
+    return { region: R.id, lo: lo0, hi, milestones: ms, give, steps, mats, gold, tiers: t };
+  });
+}
+
 // ───────── 지역 경제 표 ─────────
 /** 지역별 골드 유입·소비·순·누적 + 재료 수지. 반환 { rows, mats } */
 export function economyTable() {
@@ -228,7 +251,7 @@ export function economyTable() {
   let cum = 0;
   const rows = [], mats = [];
   for (const r of regions) {
-    const g = { start: 0, mob: 0, chest: 0, mini: 0, boss: 0, quest: 0, oldGear: 0, sell: 0 }, sink = { gear: 0, upgrade: 0, potion: 0, matBuy: 0, invest: 0, catalyst: 0 };
+    const g = { start: 0, mob: 0, chest: 0, mini: 0, boss: 0, quest: 0, oldGear: 0, sell: 0 }, sink = { gear: 0, upgrade: 0, potion: 0, matBuy: 0, invest: 0, catalyst: 0, tier: 0 };
     const ri = ['forest', 'volcano', 'cathedral', 'distillery'].indexOf(r);
     const mIn = {}, mOut = {};
     if (r === regions[0]) g.start = newState().gold;
@@ -270,6 +293,11 @@ export function economyTable() {
     if (A.SELL_OLD_GEAR) for (const gs of gearSteps().filter((y) => y.region === r)) for (const id of gs.dropped) g.oldGear += sellPrice(id);
     for (const u of ups.filter((y) => y.region === r)) { sink.upgrade += u.gold; for (const [m, n] of Object.entries(u.mats)) add(mOut, m, n); }
     if (A.INVEST) for (const v of VILLAGE_INVEST.filter((x) => x.stage === ri)) { sink.invest += v.gold; for (const [m, n] of Object.entries(v.mats)) add(mOut, m, n); }
+    // 스킬 티어: 레벨 마일스톤 지급(원석·촉매) → 기대 티어 단계만큼 결정 제작(원석 + 지역 재료)·승급 골드
+    const tt = tierTable().find((x) => x.region === r);
+    for (const [it, n] of Object.entries(tt.give)) add(mIn, it, n);
+    for (const [it, n] of Object.entries(tt.mats)) add(mOut, it, n);
+    sink.tier += tt.gold;
     // 재료 수지 → 부족분 구매(가게 재료) · 잉여 판매
     const keys = [...new Set([...Object.keys(mIn), ...Object.keys(mOut), ...Object.keys(inv)])];
     let sellAll = 0;

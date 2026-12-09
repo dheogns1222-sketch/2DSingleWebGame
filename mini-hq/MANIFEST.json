@@ -1,0 +1,1469 @@
+{
+ "name": "mini-HQ 마스터북",
+ "version": "1.5.0",
+ "builtAt": "2026-12-08",
+ "creator": {
+  "name": "오대훈",
+  "handle": "racoonboy",
+  "title": "로컬 LLM 개발 및 RAW 시스템 체계 설립자",
+  "credit": "제작·저작권: 오대훈(racoonboy) — 로컬 LLM 개발 및 RAW 시스템 체계 설립자"
+ },
+ "license": "LICENSE.md",
+ "notice": "NOTICE.md",
+ "files": [
+  {
+   "path": "mini-hq/AGENTS.md",
+   "sha256": "f95c14f2daf3e0d651fb14be845b46562dae695105a4541a7c5e158d045f59ce",
+   "bytes": 1644,
+   "origin": "①"
+  },
+  {
+   "path": "mini-hq/CLAUDE.md",
+   "sha256": "80c4cbb2ecccaf9d53ba8cf361360bbce2edac4ce0323e5eacb3734ecdf45991",
+   "bytes": 1332,
+   "origin": "①"
+  },
+  {
+   "path": "mini-hq/LICENSE.md",
+   "sha256": "0ee777247258c6eb683d12569ca08e6c617a3e55416135eccaa9ad73cca60253",
+   "bytes": 796,
+   "origin": "①"
+  },
+  {
+   "path": "mini-hq/NOTICE.md",
+   "sha256": "7705b9d520c6bcccad73c465bb406b5871bd81f95e0b7d7c074cadf5974e3ca4",
+   "bytes": 4948,
+   "origin": "①"
+  },
+  {
+   "path": "mini-hq/README.md",
+   "sha256": "57ccf7941026dc4620e2139bcabb3c2968dbf7db8ca164b09edbbb1107e6c08f",
+   "bytes": 2560,
+   "origin": "①"
+  },
+  {
+   "path": "mini-hq/START_HERE.md",
+   "sha256": "f204bc1f16416ccc65f1797f69bc8c494f98e78d173b8d5fbfc87222976da5dd",
+   "bytes": 14699,
+   "origin": "①"
+  },
+  {
+   "path": "mini-hq/catalog.json",
+   "sha256": "cd7a067a8e8b832184366a6bc0ded3796b037e2c972c2f3471f0eaa2994b5dd1",
+   "bytes": 97378,
+   "origin": "①"
+  },
+  {
+   "path": "mini-hq/agents/hq-builder.md",
+   "sha256": "9ccf4886052fb7ccc6458682e318d3e32b75ab76233c29cef8639f11e5123f5f",
+   "bytes": 1745,
+   "origin": "①"
+  },
+  {
+   "path": "mini-hq/agents/hq-gatekeeper.md",
+   "sha256": "372beac6d0f2d8eef33fc32e27063241d38d73927929032ef0e0b120f0662a6e",
+   "bytes": 1750,
+   "origin": "①"
+  },
+  {
+   "path": "mini-hq/agents/hq-researcher.md",
+   "sha256": "2577a825d0f141c7062fd56764fa6b84383ad26587f06e1e40866378a50c2bcd",
+   "bytes": 1322,
+   "origin": "①"
+  },
+  {
+   "path": "mini-hq/playbooks/backup.md",
+   "sha256": "77eba4c46658782239453fd0aec9e802116c82c6f272ebb8fe96e4d2e9ff3507",
+   "bytes": 6289,
+   "origin": "①"
+  },
+  {
+   "path": "mini-hq/playbooks/glossary.json",
+   "sha256": "14f136f9b12c159dcd0f50a13bd37442106fbd064332c36f45b0a810194e2d57",
+   "bytes": 17467,
+   "origin": "①"
+  },
+  {
+   "path": "mini-hq/playbooks/guardian-checklist.md",
+   "sha256": "63192e94dd6b5dbd32487d22a269e0328cc38afd45803dcace03bfafc8192f3f",
+   "bytes": 8682,
+   "origin": "①"
+  },
+  {
+   "path": "mini-hq/playbooks/meeting-kickoff.md",
+   "sha256": "82b1b372aa416e601c0ce3e81b9e01244d4bc2871d6de2a57da31534d08de211",
+   "bytes": 11710,
+   "origin": "①"
+  },
+  {
+   "path": "mini-hq/playbooks/meeting-retune.md",
+   "sha256": "e020093c570f0003f4a9ea4ffcca2a395b1d7f178434943e221ea4e56720cb84",
+   "bytes": 4378,
+   "origin": "①"
+  },
+  {
+   "path": "mini-hq/playbooks/model-routing.md",
+   "sha256": "e0548e28ad834048de45c8804746fe8ddbfb37b1d8da6fdab90959ae8746da56",
+   "bytes": 3250,
+   "origin": "①"
+  },
+  {
+   "path": "mini-hq/playbooks/project-types.md",
+   "sha256": "7c3e40b8b90cece799104c007d67fe07a4bd843dddd7007cb87ac500a5636ac7",
+   "bytes": 3222,
+   "origin": "①"
+  },
+  {
+   "path": "mini-hq/playbooks/response-format.md",
+   "sha256": "3fd346081d05b28746bbccb4520522f07eebfd3d3ba1211a2b54888c32ee0177",
+   "bytes": 2460,
+   "origin": "①"
+  },
+  {
+   "path": "mini-hq/skills/cli-anything-godot/CURATION.md",
+   "sha256": "2ca234e0245c693f8c64933db03ce83a4b0a32aacafcfc23c394d7978bc67825",
+   "bytes": 471,
+   "origin": "③",
+   "upstreamLicense": "Apache-2.0"
+  },
+  {
+   "path": "mini-hq/skills/cli-anything-godot/LICENSE",
+   "sha256": "aeef9ee70be439d6649469132590aa6a13f70ae7827ca806b267bd9410311d2d",
+   "bytes": 11558,
+   "origin": "③",
+   "upstreamLicense": "Apache-2.0"
+  },
+  {
+   "path": "mini-hq/skills/cli-anything-godot/SKILL.md",
+   "sha256": "55332cdc2cd12acc1f5cce2d7d42e674eb9a3a377a06250b9c91cc9800af5669",
+   "bytes": 2646,
+   "origin": "③",
+   "upstreamLicense": "Apache-2.0"
+  },
+  {
+   "path": "mini-hq/skills/cli-anything-godot/harness-src/GODOT.md",
+   "sha256": "31689eede83b058ee69f72f458c31ec7b0834481a43fb900f259b8b6bbcf180e",
+   "bytes": 2846,
+   "origin": "③",
+   "upstreamLicense": "Apache-2.0"
+  },
+  {
+   "path": "mini-hq/skills/cli-anything-godot/harness-src/setup.py",
+   "sha256": "9f86397f09f96e6f16b14414d4a80156752316ed8fae39520dae776f30ca4321",
+   "bytes": 1813,
+   "origin": "③",
+   "upstreamLicense": "Apache-2.0"
+  },
+  {
+   "path": "mini-hq/skills/cli-anything-godot/harness-src/cli_anything/__init__.py",
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "bytes": 0,
+   "origin": "③",
+   "upstreamLicense": "Apache-2.0"
+  },
+  {
+   "path": "mini-hq/skills/cli-anything-godot/harness-src/cli_anything/godot/README.md",
+   "sha256": "59b01355c734de93ae97a355bc83332c92b28a5a1061b892196e88ab1913f2c5",
+   "bytes": 2264,
+   "origin": "③",
+   "upstreamLicense": "Apache-2.0"
+  },
+  {
+   "path": "mini-hq/skills/cli-anything-godot/harness-src/cli_anything/godot/__init__.py",
+   "sha256": "f7ea864c552b0000099d5a66a03b32198f7d654e630bacffbdcc2a518c812ee0",
+   "bytes": 88,
+   "origin": "③",
+   "upstreamLicense": "Apache-2.0"
+  },
+  {
+   "path": "mini-hq/skills/cli-anything-godot/harness-src/cli_anything/godot/__main__.py",
+   "sha256": "ac41ade3a2872479e8479519bcdedd79f947884a7ce8f79bd591a690533d2c68",
+   "bytes": 108,
+   "origin": "③",
+   "upstreamLicense": "Apache-2.0"
+  },
+  {
+   "path": "mini-hq/skills/cli-anything-godot/harness-src/cli_anything/godot/godot_cli.py",
+   "sha256": "17b47e6514a46953b903d53d0030d9b6200ccdb971317210e2b60180f9e6cd2b",
+   "bytes": 13081,
+   "origin": "③",
+   "upstreamLicense": "Apache-2.0"
+  },
+  {
+   "path": "mini-hq/skills/cli-anything-godot/harness-src/cli_anything/godot/core/__init__.py",
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "bytes": 0,
+   "origin": "③",
+   "upstreamLicense": "Apache-2.0"
+  },
+  {
+   "path": "mini-hq/skills/cli-anything-godot/harness-src/cli_anything/godot/core/export.py",
+   "sha256": "938587db52fd59afcfdf659b3dd5095fe6970feb5403bad7f20522782f69429b",
+   "bytes": 3290,
+   "origin": "③",
+   "upstreamLicense": "Apache-2.0"
+  },
+  {
+   "path": "mini-hq/skills/cli-anything-godot/harness-src/cli_anything/godot/core/project.py",
+   "sha256": "4e341f0dc1a36fea32f0ff9e6a3a1842a0c832677c1f468bb6b75575f6d14345",
+   "bytes": 5856,
+   "origin": "③",
+   "upstreamLicense": "Apache-2.0"
+  },
+  {
+   "path": "mini-hq/skills/cli-anything-godot/harness-src/cli_anything/godot/core/scene.py",
+   "sha256": "d2aa9cf3b0a766d479fbf162814c6c44bba11991f319a79acb22de65fbbaa1b3",
+   "bytes": 5693,
+   "origin": "③",
+   "upstreamLicense": "Apache-2.0"
+  },
+  {
+   "path": "mini-hq/skills/cli-anything-godot/harness-src/cli_anything/godot/core/script.py",
+   "sha256": "19627c9a53b3f76c90a6b7e763e6d8dcd5fcc080c7bf7f22de4e8672b49de7c0",
+   "bytes": 4329,
+   "origin": "③",
+   "upstreamLicense": "Apache-2.0"
+  },
+  {
+   "path": "mini-hq/skills/cli-anything-godot/harness-src/cli_anything/godot/skills/SKILL.md",
+   "sha256": "55332cdc2cd12acc1f5cce2d7d42e674eb9a3a377a06250b9c91cc9800af5669",
+   "bytes": 2646,
+   "origin": "③",
+   "upstreamLicense": "Apache-2.0"
+  },
+  {
+   "path": "mini-hq/skills/cli-anything-godot/harness-src/cli_anything/godot/tests/__init__.py",
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "bytes": 0,
+   "origin": "③",
+   "upstreamLicense": "Apache-2.0"
+  },
+  {
+   "path": "mini-hq/skills/cli-anything-godot/harness-src/cli_anything/godot/tests/test_core.py",
+   "sha256": "90a54c1618ae891e709126460ba2601fad1451acbf646d40e85b2171035f6ec3",
+   "bytes": 14503,
+   "origin": "③",
+   "upstreamLicense": "Apache-2.0"
+  },
+  {
+   "path": "mini-hq/skills/cli-anything-godot/harness-src/cli_anything/godot/tests/test_full_e2e.py",
+   "sha256": "dc9267a14f23bcad343af65a168c26654d7552b11749eb7d52c32b9222e96098",
+   "bytes": 23939,
+   "origin": "③",
+   "upstreamLicense": "Apache-2.0"
+  },
+  {
+   "path": "mini-hq/skills/cli-anything-godot/harness-src/cli_anything/godot/utils/__init__.py",
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "bytes": 0,
+   "origin": "③",
+   "upstreamLicense": "Apache-2.0"
+  },
+  {
+   "path": "mini-hq/skills/cli-anything-godot/harness-src/cli_anything/godot/utils/godot_backend.py",
+   "sha256": "e8a9b45087b500d45847efd47b75179dba64b55fc5ce22b0cc5f53a10a26d090",
+   "bytes": 4021,
+   "origin": "③",
+   "upstreamLicense": "Apache-2.0"
+  },
+  {
+   "path": "mini-hq/skills/cli-anything-godot/harness-src/cli_anything/godot/utils/repl_skin.py",
+   "sha256": "efbbae140830bace95d11b3c4861d1f8a001477c18b7bc68f519066eb9c01b11",
+   "bytes": 22323,
+   "origin": "③",
+   "upstreamLicense": "Apache-2.0"
+  },
+  {
+   "path": "mini-hq/skills/crawl4ai-skill/.gitignore",
+   "sha256": "cb1f71184fb186aba0b6a98cf1446e25cfcb3d73dcbf71305a4f424802e23631",
+   "bytes": 323,
+   "origin": "③",
+   "upstreamLicense": "MIT OR Apache-2.0"
+  },
+  {
+   "path": "mini-hq/skills/crawl4ai-skill/.markdownlint-cli2.yaml",
+   "sha256": "0b49cdfede12ab80e8876ec94d8f70d03f1a3bf7b578252c1c97e78588048ada",
+   "bytes": 2269,
+   "origin": "③",
+   "upstreamLicense": "MIT OR Apache-2.0"
+  },
+  {
+   "path": "mini-hq/skills/crawl4ai-skill/AGENTS.md",
+   "sha256": "f3f22f99e40e98937d03481cd530d380be3295c5484baadd7f97f352af9c3f02",
+   "bytes": 2819,
+   "origin": "③",
+   "upstreamLicense": "MIT OR Apache-2.0"
+  },
+  {
+   "path": "mini-hq/skills/crawl4ai-skill/CHANGELOG.md",
+   "sha256": "036374d3bc25e565df3f3d49ad9409bef51a246c847e6c01e0042ce14eca4645",
+   "bytes": 7301,
+   "origin": "③",
+   "upstreamLicense": "MIT OR Apache-2.0"
+  },
+  {
+   "path": "mini-hq/skills/crawl4ai-skill/CONTRIBUTING.md",
+   "sha256": "c11133e5aa8cf4ea3209429038cad3d52b5ccaeddf29d78244d1befc622b70d0",
+   "bytes": 2263,
+   "origin": "③",
+   "upstreamLicense": "MIT OR Apache-2.0"
+  },
+  {
+   "path": "mini-hq/skills/crawl4ai-skill/CURATION.md",
+   "sha256": "4a60de837d1e704da7caf247419f086c021ba880878e03382bb2161a729c857c",
+   "bytes": 346,
+   "origin": "③",
+   "upstreamLicense": "MIT OR Apache-2.0"
+  },
+  {
+   "path": "mini-hq/skills/crawl4ai-skill/LICENSE",
+   "sha256": "ff11ac054ce57b50ad0af73bcec251ae2cfac5a29890cab9c9d0e3e270bf806d",
+   "bytes": 2076,
+   "origin": "③",
+   "upstreamLicense": "MIT OR Apache-2.0"
+  },
+  {
+   "path": "mini-hq/skills/crawl4ai-skill/LICENSE-APACHE",
+   "sha256": "da2bc18345aae002e82060539aabae69067de9c6e52b4cca0db8af5e573e7bf8",
+   "bytes": 11485,
+   "origin": "③",
+   "upstreamLicense": "MIT OR Apache-2.0"
+  },
+  {
+   "path": "mini-hq/skills/crawl4ai-skill/LICENSE-MIT",
+   "sha256": "5b9313ff1c06cc4a172fba9752098f280a8afed4c805a0c9f488bc5e6edcd7e3",
+   "bytes": 1090,
+   "origin": "③",
+   "upstreamLicense": "MIT OR Apache-2.0"
+  },
+  {
+   "path": "mini-hq/skills/crawl4ai-skill/README.md",
+   "sha256": "565404a27cf4a88a1c1bd84063cba69b3852604f3ac1a30d5bfe61395ddec370",
+   "bytes": 7079,
+   "origin": "③",
+   "upstreamLicense": "MIT OR Apache-2.0"
+  },
+  {
+   "path": "mini-hq/skills/crawl4ai-skill/SKILL.md",
+   "sha256": "5aec4750dd2197573c167249bde2cc3a711deccfb188a19e294844421701908b",
+   "bytes": 17087,
+   "origin": "③",
+   "upstreamLicense": "MIT OR Apache-2.0"
+  },
+  {
+   "path": "mini-hq/skills/crawl4ai-skill/VERSION",
+   "sha256": "3a8d3cd03177759d73479982f002e84cf1c97956a85bdceed5a53b7c34742d95",
+   "bytes": 7,
+   "origin": "③",
+   "upstreamLicense": "MIT OR Apache-2.0"
+  },
+  {
+   "path": "mini-hq/skills/crawl4ai-skill/.github/pull_request_template.md",
+   "sha256": "0e136d06f987ed6983f0aaffeaab84a2244f179ddf3c5fea0cf968115dfe0c78",
+   "bytes": 4714,
+   "origin": "③",
+   "upstreamLicense": "MIT OR Apache-2.0"
+  },
+  {
+   "path": "mini-hq/skills/crawl4ai-skill/evals/README.md",
+   "sha256": "53c04bdbd4af5beb1aaabd6b292eac88e11c470aec827215bc0312c0d341aac7",
+   "bytes": 2013,
+   "origin": "③",
+   "upstreamLicense": "MIT OR Apache-2.0"
+  },
+  {
+   "path": "mini-hq/skills/crawl4ai-skill/evals/eval-01-spa-markdown.md",
+   "sha256": "819ffa9d31f9b2c79deeb14bbaddded8970696b1d1e0579f79458cee50501f9d",
+   "bytes": 2866,
+   "origin": "③",
+   "upstreamLicense": "MIT OR Apache-2.0"
+  },
+  {
+   "path": "mini-hq/skills/crawl4ai-skill/evals/eval-02-extract-products.md",
+   "sha256": "541a5793c40159260e985e9610cdc553f66d2575c63dea31791dbb28c2bf2436",
+   "bytes": 3339,
+   "origin": "③",
+   "upstreamLicense": "MIT OR Apache-2.0"
+  },
+  {
+   "path": "mini-hq/skills/crawl4ai-skill/evals/eval-03-topic-domain-crawl.md",
+   "sha256": "d3cc980f650f8eedce7007e105810972ce40b9a66f842812d0bb3b21dd90e6e2",
+   "bytes": 3953,
+   "origin": "③",
+   "upstreamLicense": "MIT OR Apache-2.0"
+  },
+  {
+   "path": "mini-hq/skills/crawl4ai-skill/evals/eval-04-render-cached-html.md",
+   "sha256": "1c13bced3787bc482a4477cf261d5126f016ff9b92298dbfde211d1196477197",
+   "bytes": 5207,
+   "origin": "③",
+   "upstreamLicense": "MIT OR Apache-2.0"
+  },
+  {
+   "path": "mini-hq/skills/crawl4ai-skill/fixtures/README.md",
+   "sha256": "a76913c81f42a04d62bacdcff52daee3e2e95be3ed3befa8526a89574578f2c6",
+   "bytes": 1156,
+   "origin": "③",
+   "upstreamLicense": "MIT OR Apache-2.0"
+  },
+  {
+   "path": "mini-hq/skills/crawl4ai-skill/fixtures/sample-products-expected.json",
+   "sha256": "aeb4578132ab38af71025953ff6d3900773e2637a5b526d859aa04b4a75368ed",
+   "bytes": 230,
+   "origin": "③",
+   "upstreamLicense": "MIT OR Apache-2.0"
+  },
+  {
+   "path": "mini-hq/skills/crawl4ai-skill/fixtures/sample-products-schema.json",
+   "sha256": "9479467ecea5c4073f953f63486962b0355e6227b9e23f03b1c662c52b7c4069",
+   "bytes": 295,
+   "origin": "③",
+   "upstreamLicense": "MIT OR Apache-2.0"
+  },
+  {
+   "path": "mini-hq/skills/crawl4ai-skill/fixtures/sample-products.html",
+   "sha256": "3045682e0751ba03dd5c1969a6688741d2100654706ff250d277d1588d78fc8b",
+   "bytes": 725,
+   "origin": "③",
+   "upstreamLicense": "MIT OR Apache-2.0"
+  },
+  {
+   "path": "mini-hq/skills/crawl4ai-skill/references/anti-detection.md",
+   "sha256": "de01e9d239fa556365b24f7690eae11751ff0d67129ad37a7fdafb41de6718f4",
+   "bytes": 5962,
+   "origin": "③",
+   "upstreamLicense": "MIT OR Apache-2.0"
+  },
+  {
+   "path": "mini-hq/skills/crawl4ai-skill/references/cli-guide.md",
+   "sha256": "de29e0a84266fa2807b219256591c9d079f975598da2cfbf31b730b30673ce17",
+   "bytes": 8757,
+   "origin": "③",
+   "upstreamLicense": "MIT OR Apache-2.0"
+  },
+  {
+   "path": "mini-hq/skills/crawl4ai-skill/references/complete-sdk-reference.md",
+   "sha256": "1319f3380e0ceb1d29265a6c727661e271d9796cc204c223629c18b0cb486d3b",
+   "bytes": 236863,
+   "origin": "③",
+   "upstreamLicense": "MIT OR Apache-2.0"
+  },
+  {
+   "path": "mini-hq/skills/crawl4ai-skill/references/content-filters.md",
+   "sha256": "a3698d1ad01257fe878630cebf4a5c9c7acec7b4738d68496ad94d628afc3736",
+   "bytes": 5152,
+   "origin": "③",
+   "upstreamLicense": "MIT OR Apache-2.0"
+  },
+  {
+   "path": "mini-hq/skills/crawl4ai-skill/references/escalation.md",
+   "sha256": "27a4535d4d950c720aacdba08b550a30abdd881764a5373aa96e38aeca59c912",
+   "bytes": 7201,
+   "origin": "③",
+   "upstreamLicense": "MIT OR Apache-2.0"
+  },
+  {
+   "path": "mini-hq/skills/crawl4ai-skill/references/recipes.md",
+   "sha256": "aedd2fcd95557adad536329d5d8bb6eab491398c30445e8cc331f274b0fb0654",
+   "bytes": 5917,
+   "origin": "③",
+   "upstreamLicense": "MIT OR Apache-2.0"
+  },
+  {
+   "path": "mini-hq/skills/crawl4ai-skill/references/sdk-guide.md",
+   "sha256": "a70cae14deda41dd0b87cbf6e773b4b253d73a86c244be44b2a7dcfa544e78ca",
+   "bytes": 10618,
+   "origin": "③",
+   "upstreamLicense": "MIT OR Apache-2.0"
+  },
+  {
+   "path": "mini-hq/skills/crawl4ai-skill/references/troubleshooting.md",
+   "sha256": "9d89617e3a9cde1eedb164ec02900ffab3b3d53904ff359f4b38d2ffa77fe766",
+   "bytes": 6050,
+   "origin": "③",
+   "upstreamLicense": "MIT OR Apache-2.0"
+  },
+  {
+   "path": "mini-hq/skills/crawl4ai-skill/references/url-discovery.md",
+   "sha256": "9aa9d2fd5ee646f846665cf4a34cedbff5e5fbd50ae2d900b562a0d8be7fff9a",
+   "bytes": 5455,
+   "origin": "③",
+   "upstreamLicense": "MIT OR Apache-2.0"
+  },
+  {
+   "path": "mini-hq/skills/crawl4ai-skill/scripts/basic_crawler.py",
+   "sha256": "30787eb41afb34ef809ecf2b8ce13f40253ab0fe8d21ea47e01eb7729177ef5e",
+   "bytes": 2356,
+   "origin": "③",
+   "upstreamLicense": "MIT OR Apache-2.0"
+  },
+  {
+   "path": "mini-hq/skills/crawl4ai-skill/scripts/batch_crawl.py",
+   "sha256": "4f3b282da6155b1bb6c36a40d516a10ed3350787b4fedbd045f88584040364b2",
+   "bytes": 3850,
+   "origin": "③",
+   "upstreamLicense": "MIT OR Apache-2.0"
+  },
+  {
+   "path": "mini-hq/skills/crawl4ai-skill/scripts/batch_extract.py",
+   "sha256": "f53fd1608f32601cfebe1cb9293e75859201a13d395ba38c43eda4340be772c1",
+   "bytes": 3626,
+   "origin": "③",
+   "upstreamLicense": "MIT OR Apache-2.0"
+  },
+  {
+   "path": "mini-hq/skills/crawl4ai-skill/scripts/extract_with_llm.py",
+   "sha256": "9ffbaf28e6da61afa4180b8f5dae6ffec09a068690f21f3edeb4c7b1591e1b47",
+   "bytes": 2832,
+   "origin": "③",
+   "upstreamLicense": "MIT OR Apache-2.0"
+  },
+  {
+   "path": "mini-hq/skills/crawl4ai-skill/scripts/extract_with_schema.py",
+   "sha256": "f7076ec7042acfac54697d724a7c4c58aaa9292519053bfbd6048c7b949d63ca",
+   "bytes": 2290,
+   "origin": "③",
+   "upstreamLicense": "MIT OR Apache-2.0"
+  },
+  {
+   "path": "mini-hq/skills/crawl4ai-skill/scripts/generate_schema.py",
+   "sha256": "08b4e76d4dbb82dfb3b1b4ee34704defbde0d15da13d487b6a77dbb9dc206e8e",
+   "bytes": 3198,
+   "origin": "③",
+   "upstreamLicense": "MIT OR Apache-2.0"
+  },
+  {
+   "path": "mini-hq/skills/crawl4ai-skill/templates/browser.yml",
+   "sha256": "1355ba3481dd481e3f1339c4b30fb690f4291683cf0b3780a410537a3b5f0ef2",
+   "bytes": 941,
+   "origin": "③",
+   "upstreamLicense": "MIT OR Apache-2.0"
+  },
+  {
+   "path": "mini-hq/skills/crawl4ai-skill/templates/crawler.yml",
+   "sha256": "d641e17c566f12ef799dff9513a5e4c1f7e07cf1c63ab32fd9ba5c99b5e2aacd",
+   "bytes": 1357,
+   "origin": "③",
+   "upstreamLicense": "MIT OR Apache-2.0"
+  },
+  {
+   "path": "mini-hq/skills/crawl4ai-skill/templates/css_schema.json",
+   "sha256": "7fed24e4bf2bacd4ded94d37d8139d8521dcc7e7342107cd40d9480d4cb1d2ad",
+   "bytes": 424,
+   "origin": "③",
+   "upstreamLicense": "MIT OR Apache-2.0"
+  },
+  {
+   "path": "mini-hq/skills/crawl4ai-skill/templates/extract_css.yml",
+   "sha256": "05d44ae4bcaa3b4c831a0c542db99a5a39a5c272dfbeba60c86376f9a327fb56",
+   "bytes": 298,
+   "origin": "③",
+   "upstreamLicense": "MIT OR Apache-2.0"
+  },
+  {
+   "path": "mini-hq/skills/crawl4ai-skill/templates/extract_llm.yml",
+   "sha256": "dd4b5a3a848dc76a347af781d103bfe62b241a7909f2abac03ba2e721d0137cd",
+   "bytes": 650,
+   "origin": "③",
+   "upstreamLicense": "MIT OR Apache-2.0"
+  },
+  {
+   "path": "mini-hq/skills/crawl4ai-skill/templates/filter_bm25.yml",
+   "sha256": "b1d5373a087ba0390b033bfb62cb060c76152fddd255bf14291112cc2f3a6837",
+   "bytes": 352,
+   "origin": "③",
+   "upstreamLicense": "MIT OR Apache-2.0"
+  },
+  {
+   "path": "mini-hq/skills/crawl4ai-skill/templates/filter_pruning.yml",
+   "sha256": "63d0ba67a9d47381e66da4681278824142d89de489bccb4877a9ee889801c26a",
+   "bytes": 407,
+   "origin": "③",
+   "upstreamLicense": "MIT OR Apache-2.0"
+  },
+  {
+   "path": "mini-hq/skills/crawl4ai-skill/templates/login_crawler.yml",
+   "sha256": "ed073aa6d779e6afb2c6c00f2772356fc2f12a325617ed04939bdbc76b1af273",
+   "bytes": 656,
+   "origin": "③",
+   "upstreamLicense": "MIT OR Apache-2.0"
+  },
+  {
+   "path": "mini-hq/skills/crawl4ai-skill/tests/README.md",
+   "sha256": "bae8d8dc8fd1bf5a04878393d14112fde7347cbefe6ae30eec99a517fad1cb58",
+   "bytes": 2675,
+   "origin": "③",
+   "upstreamLicense": "MIT OR Apache-2.0"
+  },
+  {
+   "path": "mini-hq/skills/crawl4ai-skill/tests/run_all_tests.py",
+   "sha256": "e51db1ddaddcca16500ba8dccb3b367ddd2e061d28de54b658f3ab8b10783a69",
+   "bytes": 1651,
+   "origin": "③",
+   "upstreamLicense": "MIT OR Apache-2.0"
+  },
+  {
+   "path": "mini-hq/skills/crawl4ai-skill/tests/test_advanced_patterns.py",
+   "sha256": "fbc6dc59ebd967c4ee0a83463d381d436c3a39b6f0bd37dfc1293f6e6acc0100",
+   "bytes": 2477,
+   "origin": "③",
+   "upstreamLicense": "MIT OR Apache-2.0"
+  },
+  {
+   "path": "mini-hq/skills/crawl4ai-skill/tests/test_basic_crawling.py",
+   "sha256": "ac25ea2a7b4dd216d227e59a26adde70a05aa221928b321b5880d50c6b6e012c",
+   "bytes": 1815,
+   "origin": "③",
+   "upstreamLicense": "MIT OR Apache-2.0"
+  },
+  {
+   "path": "mini-hq/skills/crawl4ai-skill/tests/test_data_extraction.py",
+   "sha256": "fb79f5315462b713635f228ba472c12d032e64fc8236d9bf24cc23ea60272173",
+   "bytes": 2423,
+   "origin": "③",
+   "upstreamLicense": "MIT OR Apache-2.0"
+  },
+  {
+   "path": "mini-hq/skills/crawl4ai-skill/tests/test_fixtures.py",
+   "sha256": "e8ef194b2c7bcd9f9c84f2ef554847c242dc5b0d55cf4e45f8844d47a29eccf2",
+   "bytes": 2487,
+   "origin": "③",
+   "upstreamLicense": "MIT OR Apache-2.0"
+  },
+  {
+   "path": "mini-hq/skills/crawl4ai-skill/tests/test_markdown_generation.py",
+   "sha256": "659703447051bf5eef5d2d601169521f0e73452bce241edb1c85b5c8a687f70c",
+   "bytes": 3382,
+   "origin": "③",
+   "upstreamLicense": "MIT OR Apache-2.0"
+  },
+  {
+   "path": "mini-hq/skills/design-md-reference/CURATION.md",
+   "sha256": "94d1cf850e4f0962866551ea44868de6a3293a02dac460e7d037fbf8aeb9199f",
+   "bytes": 657,
+   "origin": "③",
+   "upstreamLicense": "MIT (저장소, 각 사이트 상표·시각 정체성은 별개) / 안내문은 HQ 작성"
+  },
+  {
+   "path": "mini-hq/skills/design-md-reference/SKILL.md",
+   "sha256": "fac00bc838a78be375313a5196d93eb9b0a34c3d0b0a0f363327eb5832ed3b84",
+   "bytes": 2200,
+   "origin": "③",
+   "upstreamLicense": "MIT (저장소, 각 사이트 상표·시각 정체성은 별개) / 안내문은 HQ 작성"
+  },
+  {
+   "path": "mini-hq/skills/design-md-reference/UPSTREAM-LICENSES.txt",
+   "sha256": "0424ab241525cd60792101bf2cfcc99dd50f4d1d93f82ed37e8d3d8276d8faf4",
+   "bytes": 290,
+   "origin": "③",
+   "upstreamLicense": "MIT (저장소, 각 사이트 상표·시각 정체성은 별개) / 안내문은 HQ 작성"
+  },
+  {
+   "path": "mini-hq/skills/diagram-design-guide/CURATION.md",
+   "sha256": "9ed4f4a2492f840d924e5f5a1b499f4bf88a31dbaa70cc0f05645afd00ee1890",
+   "bytes": 639,
+   "origin": "③",
+   "upstreamLicense": "MIT (+Tabler Icons MIT, Simple Icons CC0) / 안내문은 HQ 작성"
+  },
+  {
+   "path": "mini-hq/skills/diagram-design-guide/SKILL.md",
+   "sha256": "fbf96d7ddf14b3144edd6d07ad6502725146698fb60e20e5a55063f4c2d9b944",
+   "bytes": 2155,
+   "origin": "③",
+   "upstreamLicense": "MIT (+Tabler Icons MIT, Simple Icons CC0) / 안내문은 HQ 작성"
+  },
+  {
+   "path": "mini-hq/skills/diagram-design-guide/UPSTREAM-LICENSES.txt",
+   "sha256": "42560bf8da148aacc00cb7f379a46e56e9c1f39be38959c707a99f552735df9f",
+   "bytes": 267,
+   "origin": "③",
+   "upstreamLicense": "MIT (+Tabler Icons MIT, Simple Icons CC0) / 안내문은 HQ 작성"
+  },
+  {
+   "path": "mini-hq/skills/earshot-guide/CURATION.md",
+   "sha256": "53cd59c6fe9a57e9dacee7a1fc9413378e9c4cecbfad59360cfc352a1885be8e",
+   "bytes": 610,
+   "origin": "③",
+   "upstreamLicense": "코드 MIT, 모델 Apache-2.0·BSD-3 / 안내문은 HQ 작성"
+  },
+  {
+   "path": "mini-hq/skills/earshot-guide/SKILL.md",
+   "sha256": "58afd25ccd8a09bde11bf41a74dc54592e94763e51e1b608e8ae017a5d9e22f8",
+   "bytes": 2322,
+   "origin": "③",
+   "upstreamLicense": "코드 MIT, 모델 Apache-2.0·BSD-3 / 안내문은 HQ 작성"
+  },
+  {
+   "path": "mini-hq/skills/earshot-guide/UPSTREAM-LICENSES.txt",
+   "sha256": "c60dc22ffa7075b2baf74e5100f9b5900eeda78dbec683aaacae0ed8e6718d9a",
+   "bytes": 255,
+   "origin": "③",
+   "upstreamLicense": "코드 MIT, 모델 Apache-2.0·BSD-3 / 안내문은 HQ 작성"
+  },
+  {
+   "path": "mini-hq/skills/game-engine-mcp-guide/CURATION.md",
+   "sha256": "cac204930f46e75fad340ee57a102f1ee59f91710715dab726ebb5afbd26c17d",
+   "bytes": 1012,
+   "origin": "③",
+   "upstreamLicense": "도구별 상이: MIT(godot·CoplayDev unity·roblox) / Apache-2.0(IvanM"
+  },
+  {
+   "path": "mini-hq/skills/game-engine-mcp-guide/SKILL.md",
+   "sha256": "a94086faa9f8abbdd764cba2e56074b1f67afefa992475f82c4d760779f0a880",
+   "bytes": 6339,
+   "origin": "③",
+   "upstreamLicense": "도구별 상이: MIT(godot·CoplayDev unity·roblox) / Apache-2.0(IvanM"
+  },
+  {
+   "path": "mini-hq/skills/game-engine-mcp-guide/UPSTREAM-LICENSES.txt",
+   "sha256": "aa8e7a052702943ba08f82023870d8fcf886b03ad8063b4d5c4cff7f361f14dd",
+   "bytes": 356,
+   "origin": "③",
+   "upstreamLicense": "도구별 상이: MIT(godot·CoplayDev unity·roblox) / Apache-2.0(IvanM"
+  },
+  {
+   "path": "mini-hq/skills/hq-art-style-presets/SKILL.md",
+   "sha256": "ad4846603eeadc8f388d872037932434876d6c10dab4dd3b738997dcb0940f29",
+   "bytes": 5511,
+   "origin": "②"
+  },
+  {
+   "path": "mini-hq/skills/hq-audio-director-roles/SKILL.md",
+   "sha256": "cdb3c3f6985b33fbf440dd090e443be0eece9e38406c50be0d46e5268da89b2c",
+   "bytes": 5453,
+   "origin": "②"
+  },
+  {
+   "path": "mini-hq/skills/hq-audio-production/SKILL.md",
+   "sha256": "6a33f06cfa436c2d7354b5fa4cc59db1d99f972092b2540fa35cfec17f46877d",
+   "bytes": 6915,
+   "origin": "②"
+  },
+  {
+   "path": "mini-hq/skills/hq-audio-production/scripts/loudness.py",
+   "sha256": "234d3bc4df575e7df1994c0a4c95ece2e5b771822db2e820f04d0cf30fa6b648",
+   "bytes": 1559,
+   "origin": "②"
+  },
+  {
+   "path": "mini-hq/skills/hq-coding-discipline/SKILL.md",
+   "sha256": "7d2f55d5960cfeb6347de63c500ef1a021926e5ca4c0cdb8f94b2baada57d907",
+   "bytes": 4236,
+   "origin": "②"
+  },
+  {
+   "path": "mini-hq/skills/hq-doc-toolchain-lite/SKILL.md",
+   "sha256": "d5f13157510d7844f219f451788235094b742a5f28a01c5770c03b45297d1040",
+   "bytes": 4348,
+   "origin": "①"
+  },
+  {
+   "path": "mini-hq/skills/hq-fact-check/SKILL.md",
+   "sha256": "ac0c932632cbdf9b86c9a01f605708497e636513ae13fe14508d42b7217d2aa4",
+   "bytes": 4802,
+   "origin": "②"
+  },
+  {
+   "path": "mini-hq/skills/hq-game-audio-middleware/SKILL.md",
+   "sha256": "6e38b0655795b855491b72699e249f0c7a9d069890253a2f5641914889da8241",
+   "bytes": 6347,
+   "origin": "②"
+  },
+  {
+   "path": "mini-hq/skills/hq-game-design-kit/SKILL.md",
+   "sha256": "196f0d0ac1bc29987a69197bda55d9321d9ecf7d898790fd021d157bf59e7f00",
+   "bytes": 6852,
+   "origin": "②"
+  },
+  {
+   "path": "mini-hq/skills/hq-game-design-kit/references/AI.md",
+   "sha256": "c3214b6519549cc9e391d618ecb296ea17257919c07e91afff09c59da5ff9a64",
+   "bytes": 2340,
+   "origin": "②"
+  },
+  {
+   "path": "mini-hq/skills/hq-game-design-kit/references/ref-01.md",
+   "sha256": "437002fc7b65b70aa9d58b5459553045c43844466a1b9166d147f3a5e8448be2",
+   "bytes": 2004,
+   "origin": "②"
+  },
+  {
+   "path": "mini-hq/skills/hq-game-design-kit/references/ref-02.md",
+   "sha256": "624e2d190d3bd2e82eeb609e703c877ed25b748432cc43aaca28a6d87a8e64f0",
+   "bytes": 1989,
+   "origin": "②"
+  },
+  {
+   "path": "mini-hq/skills/hq-game-design-kit/references/ref-03.md",
+   "sha256": "f689a4c577c8b93522a749a045642ff94659977563acbdf6f9aefff5137a0eed",
+   "bytes": 2088,
+   "origin": "②"
+  },
+  {
+   "path": "mini-hq/skills/hq-game-design-kit/references/ref-04.md",
+   "sha256": "4ade97f94c0a6bb66b1ddc81c78149d0204fd2a86e6922f99ddc6b95734bcc30",
+   "bytes": 1999,
+   "origin": "②"
+  },
+  {
+   "path": "mini-hq/skills/hq-game-design-kit/references/ref-06.md",
+   "sha256": "014bfefaeca230b84b5f1af7c71a091bda202c1984113c325bcb69713026f880",
+   "bytes": 2231,
+   "origin": "②"
+  },
+  {
+   "path": "mini-hq/skills/hq-game-design-kit/references/ref-07.md",
+   "sha256": "f3054c8c501c55d0542106e6ea6f121df29780496e002587d2a0f45231ba6776",
+   "bytes": 3151,
+   "origin": "②"
+  },
+  {
+   "path": "mini-hq/skills/hq-game-design-kit/references/ref-08.md",
+   "sha256": "ae616d77647ba45250b994a82163f399a01a07d418e029222d4488c30904be5b",
+   "bytes": 890,
+   "origin": "②"
+  },
+  {
+   "path": "mini-hq/skills/hq-game-toolchain-lite/SKILL.md",
+   "sha256": "77ea0ab3cfefc1d36939f405f2d925e0002ad347256ffb109275a00001fe0a3d",
+   "bytes": 4190,
+   "origin": "①"
+  },
+  {
+   "path": "mini-hq/skills/hq-genui-patterns/SKILL.md",
+   "sha256": "b115b172fa98275899f02e6d61f7ff4072a87a1f737c8140cf898bcecdc99d0d",
+   "bytes": 6622,
+   "origin": "②"
+  },
+  {
+   "path": "mini-hq/skills/hq-genui-patterns/references/ref-01.md",
+   "sha256": "e341852e2a246db1ca3cb0ff8224b2f197cdf5c566a198e514b95661a280ae0e",
+   "bytes": 1898,
+   "origin": "②"
+  },
+  {
+   "path": "mini-hq/skills/hq-handoff-note/SKILL.md",
+   "sha256": "5e44312b0e86d1cdc28043b91b981c78f45ee69160f66723fbc25a71ae14c9ca",
+   "bytes": 3352,
+   "origin": "②"
+  },
+  {
+   "path": "mini-hq/skills/hq-interview-grill/SKILL.md",
+   "sha256": "484abb1c86dd657017bc8e1d045a5e985f12334dd95958bff9f8fd390388fdda",
+   "bytes": 3386,
+   "origin": "②"
+  },
+  {
+   "path": "mini-hq/skills/hq-korean-writing/SKILL.md",
+   "sha256": "cef78b4631e5a8aebd9966e79a033c490a0254a015f537c70103ea00d9093499",
+   "bytes": 5675,
+   "origin": "②"
+  },
+  {
+   "path": "mini-hq/skills/hq-korean-writing/references/ref-01.md",
+   "sha256": "bbd78452826ab6d824ba0290678be4457423e8c38fa21a0f3d332b74e3f7f411",
+   "bytes": 1202,
+   "origin": "②"
+  },
+  {
+   "path": "mini-hq/skills/hq-mascot-ip/SKILL.md",
+   "sha256": "7b74815df6bbac36a2b4c81b5d3d9908d6c069a04b7d0432ef52ef285599e85e",
+   "bytes": 4370,
+   "origin": "②"
+  },
+  {
+   "path": "mini-hq/skills/hq-model-routing/SKILL.md",
+   "sha256": "ef7c2aa120ef20fdccbd87fe9b70e7d1ac20ea7b84ce0217ffdbf6c56f9e28d7",
+   "bytes": 2959,
+   "origin": "①"
+  },
+  {
+   "path": "mini-hq/skills/hq-oss-license/SKILL.md",
+   "sha256": "6d8629c1b0f4511c3d5fe30499a002d5b66d446cc885c8a22c216b9e87f360b2",
+   "bytes": 6842,
+   "origin": "②"
+  },
+  {
+   "path": "mini-hq/skills/hq-paper-search/SKILL.md",
+   "sha256": "ac012273a72ce981da53c59b2f79bd5d9822967acaee3e99f389613b9078559e",
+   "bytes": 3188,
+   "origin": "②"
+  },
+  {
+   "path": "mini-hq/skills/hq-paper-search/scripts/openalex.py",
+   "sha256": "93671a49a999c98446a00b30442379c52547c1e467aff8236c5160f3c3e4ac94",
+   "bytes": 3312,
+   "origin": "②"
+  },
+  {
+   "path": "mini-hq/skills/hq-pixel-pipeline/SKILL.md",
+   "sha256": "7ab9b57300d206d6754ef4b1c0d7fdbf44a474767f63c80182dfe0640cfc1787",
+   "bytes": 5216,
+   "origin": "②"
+  },
+  {
+   "path": "mini-hq/skills/hq-playground/SKILL.md",
+   "sha256": "0ba2936b046ec77940c7f6e304934194308db535faff05faf12efe37212d19c9",
+   "bytes": 7121,
+   "origin": "②"
+  },
+  {
+   "path": "mini-hq/skills/hq-playground/references/ref-01.md",
+   "sha256": "fd95d13956acb402a849c05d54e9f5bcc196c2baed83189d82f05ac2b891ba02",
+   "bytes": 3080,
+   "origin": "②"
+  },
+  {
+   "path": "mini-hq/skills/hq-taste-extract/SKILL.md",
+   "sha256": "51bbb3628832456c462bcc38357ccd6ffacf9740d8ddb2b90c809c33c33cc020",
+   "bytes": 6243,
+   "origin": "②"
+  },
+  {
+   "path": "mini-hq/skills/hq-taste-extract/references/ref-01.md",
+   "sha256": "e83892c39fbeba861a66e2f6fab43ef3d379cdb4f0701c3845a26d1e8bde60b0",
+   "bytes": 1763,
+   "origin": "②"
+  },
+  {
+   "path": "mini-hq/skills/hq-terse-mode/SKILL.md",
+   "sha256": "e2bc8da40824ff6015baad4c10ea70391d7b0ff362739dd21b4ecc119fa4f230",
+   "bytes": 3880,
+   "origin": "②"
+  },
+  {
+   "path": "mini-hq/skills/hq-ui-slop-audit/SKILL.md",
+   "sha256": "00935f54cc399bd04c989c4a9bed4a5c1d2569ca786fd451e72b016b4429818e",
+   "bytes": 6851,
+   "origin": "②"
+  },
+  {
+   "path": "mini-hq/skills/hq-ui-slop-audit/scripts/scan.py",
+   "sha256": "a67fe72dd3fcaaf87f3c3c6db46b6daebeadab77d7ab7cd8ae0d257459a2af95",
+   "bytes": 3543,
+   "origin": "②"
+  },
+  {
+   "path": "mini-hq/skills/hq-video-source-safety/SKILL.md",
+   "sha256": "76e2545f81b413175e00869dfc629bfce655f06dc945d832ba74d7a7ff8aa226",
+   "bytes": 1929,
+   "origin": "②"
+  },
+  {
+   "path": "mini-hq/skills/hq-web-game-kit/SKILL.md",
+   "sha256": "839ead3873ccb555a8696bc5addbfa8577c5aa00ee9c8c110c60975bc20b24b9",
+   "bytes": 7240,
+   "origin": "②"
+  },
+  {
+   "path": "mini-hq/skills/hq-web-game-kit/references/ref-01.md",
+   "sha256": "c6a10f7f7380f58880410031a7838f25c3ecfc12f3ed51291bc8a63525723e69",
+   "bytes": 3332,
+   "origin": "②"
+  },
+  {
+   "path": "mini-hq/skills/hq-writing-craft/README.md",
+   "sha256": "467bc416d499794f1acffca5e2cdf635585404560f5050bc21ed40c9b2164cbc",
+   "bytes": 944,
+   "origin": "①"
+  },
+  {
+   "path": "mini-hq/skills/hq-writing-craft/_manifest.json",
+   "sha256": "420b5d722b32aff28113c3189227c62d4640eb5325a1ce31bcaf53821da25fa0",
+   "bytes": 5147,
+   "origin": "①"
+  },
+  {
+   "path": "mini-hq/skills/hq-writing-craft/knowledge/00.md",
+   "sha256": "06c739c1a3fc362729fdf85a05dd92e1f8463aea3bbf557f15a13ca491a84e04",
+   "bytes": 3021,
+   "origin": "①"
+  },
+  {
+   "path": "mini-hq/skills/hq-writing-craft/knowledge/01.md",
+   "sha256": "aee5111e9240e48c00eee3b9761d01895a8419b73a4e7d1728c47730f6946f91",
+   "bytes": 4544,
+   "origin": "①"
+  },
+  {
+   "path": "mini-hq/skills/hq-writing-craft/knowledge/02.md",
+   "sha256": "41a4bcbc2d608975b82e39867d184ee81098035a770a7bd4f84d63f5e3e5369e",
+   "bytes": 3928,
+   "origin": "①"
+  },
+  {
+   "path": "mini-hq/skills/hq-writing-craft/skills/incident-notice/SKILL.md",
+   "sha256": "3eae10118b84ffa2e20a10dbee59451805aaf58a019c73cb4665c0768f65b3c9",
+   "bytes": 4280,
+   "origin": "①"
+  },
+  {
+   "path": "mini-hq/skills/hq-writing-craft/skills/release-notes/SKILL.md",
+   "sha256": "2ba73770048380e4a76afe2ea6c63352795f8bbc51aa1871d16ad5980e2cc1a7",
+   "bytes": 4092,
+   "origin": "①"
+  },
+  {
+   "path": "mini-hq/skills/hq-writing-craft/skills/report-drafting/SKILL.md",
+   "sha256": "6978027b4543e2b4310ea4cf0db677b57df47b7ba2c9bd8db2c59d936da2f5b6",
+   "bytes": 3830,
+   "origin": "①"
+  },
+  {
+   "path": "mini-hq/skills/hq-writing-craft/skills/request-message/SKILL.md",
+   "sha256": "61a30488745923b97cd650a9a6925c50ad378f86c1740c503731e1f473ae824d",
+   "bytes": 3900,
+   "origin": "①"
+  },
+  {
+   "path": "mini-hq/skills/kill-ai-slop/CURATION.md",
+   "sha256": "9bd997f599f6d784315779ff597d38b4146f7cf3261e1d1c492e7a47bd4a5cfb",
+   "bytes": 325,
+   "origin": "③",
+   "upstreamLicense": "Apache-2.0"
+  },
+  {
+   "path": "mini-hq/skills/kill-ai-slop/LICENSE",
+   "sha256": "b281a6e54f362c785681f8d50f98a1893930e1cd2e5db40708c63f67354ebc72",
+   "bytes": 11363,
+   "origin": "③",
+   "upstreamLicense": "Apache-2.0"
+  },
+  {
+   "path": "mini-hq/skills/kill-ai-slop/README.md",
+   "sha256": "72e9ca56e61b9afaf0ecd3da5ac21fb5868c12137b4b301d4f740288688047ef",
+   "bytes": 5104,
+   "origin": "③",
+   "upstreamLicense": "Apache-2.0"
+  },
+  {
+   "path": "mini-hq/skills/kill-ai-slop/SKILL.md",
+   "sha256": "7a9d104edaa24d5b6fb5d049e67597c10bf770f564299ca33fb8eff9b829e37f",
+   "bytes": 5674,
+   "origin": "③",
+   "upstreamLicense": "Apache-2.0"
+  },
+  {
+   "path": "mini-hq/skills/kill-ai-slop/references/detection.md",
+   "sha256": "d6653ca8e6ae4e06e32a84a64b857c034328e2ce5e411f15a42cc9ef9d7f327f",
+   "bytes": 20020,
+   "origin": "③",
+   "upstreamLicense": "Apache-2.0"
+  },
+  {
+   "path": "mini-hq/skills/kill-ai-slop/references/fixes.md",
+   "sha256": "9f3f457126c9b0d07487f2ac2b89de1d87f033dcf462caf3e6390a3a1ff5fd34",
+   "bytes": 15725,
+   "origin": "③",
+   "upstreamLicense": "Apache-2.0"
+  },
+  {
+   "path": "mini-hq/skills/kill-ai-slop/references/taxonomy.md",
+   "sha256": "980a3eeb44feebf088f81955fbcab663a93f70c059a1a61bd6ec95c8bf90daef",
+   "bytes": 20372,
+   "origin": "③",
+   "upstreamLicense": "Apache-2.0"
+  },
+  {
+   "path": "mini-hq/skills/kill-ai-slop/scripts/rules.ru.mjs",
+   "sha256": "802fbf258f9e4f07fa189142c601bdc76deb0d734523cac388fd6d53ec98f682",
+   "bytes": 1198,
+   "origin": "③",
+   "upstreamLicense": "Apache-2.0"
+  },
+  {
+   "path": "mini-hq/skills/kill-ai-slop/scripts/scan.mjs",
+   "sha256": "7670c75400afe41007a16c87eb93551e700b1a54f533437433935afb086bbe3b",
+   "bytes": 22085,
+   "origin": "③",
+   "upstreamLicense": "Apache-2.0"
+  },
+  {
+   "path": "mini-hq/skills/kill-ai-slop/scripts/scan.test.mjs",
+   "sha256": "1239a3b840ea9a2c259ea6fe596b7cebcae181a7a0072144e8afbd56ec8af869",
+   "bytes": 7595,
+   "origin": "③",
+   "upstreamLicense": "Apache-2.0"
+  },
+  {
+   "path": "mini-hq/skills/korean-humanizer/CURATION.md",
+   "sha256": "691293c144f9c24ac47c9c79075844a8da760863503b89f9b1018c1f1b715434",
+   "bytes": 323,
+   "origin": "③",
+   "upstreamLicense": "MIT"
+  },
+  {
+   "path": "mini-hq/skills/korean-humanizer/LICENSE.md",
+   "sha256": "1126322e2cc8d165adc4c792eeb195717de2bcc7b39be1ce77959d78e87ef685",
+   "bytes": 1056,
+   "origin": "③",
+   "upstreamLicense": "MIT"
+  },
+  {
+   "path": "mini-hq/skills/korean-humanizer/SKILL.md",
+   "sha256": "c43878de754f2a981a7e31953ce2147fb131fc6b19d7d80dfb397e0a3bed9147",
+   "bytes": 1960,
+   "origin": "③",
+   "upstreamLicense": "MIT"
+  },
+  {
+   "path": "mini-hq/skills/korean-humanizer/instruction.md",
+   "sha256": "681e938e9414233a495b056f1778c5bd5dd35f78bd40185398ea4c5d46b48e63",
+   "bytes": 31632,
+   "origin": "③",
+   "upstreamLicense": "MIT"
+  },
+  {
+   "path": "mini-hq/skills/korean-humanizer/skill.json",
+   "sha256": "9069efd48e294c9ce30079203596a2c4f36063df977e8e80618ff400bb582b0a",
+   "bytes": 1545,
+   "origin": "③",
+   "upstreamLicense": "MIT"
+  },
+  {
+   "path": "mini-hq/skills/korean-humanizer/references/ai-tell-taxonomy.md",
+   "sha256": "d6feaf0ccda3818b29d59931b7b80baeec8178d5f3fe807eaad949804f5117d6",
+   "bytes": 9089,
+   "origin": "③",
+   "upstreamLicense": "MIT"
+  },
+  {
+   "path": "mini-hq/skills/leira-pixelfx-guide/CURATION.md",
+   "sha256": "b336c10ddbccf71bea921689ae8008aa41e3a0ab637e12de1810513a7ae1d6de",
+   "bytes": 708,
+   "origin": "③",
+   "upstreamLicense": "프로그램 Leira Studio 저작권 / 이펙트별 상이(Leira 원본 미확인, pixelfx.io MIT"
+  },
+  {
+   "path": "mini-hq/skills/leira-pixelfx-guide/SKILL.md",
+   "sha256": "f9606e4b0002606dc267bf3467a30c84f6562c9dcc02347860c1160e9dd1ece8",
+   "bytes": 3955,
+   "origin": "③",
+   "upstreamLicense": "프로그램 Leira Studio 저작권 / 이펙트별 상이(Leira 원본 미확인, pixelfx.io MIT"
+  },
+  {
+   "path": "mini-hq/skills/leira-pixelfx-guide/UPSTREAM-LICENSES.txt",
+   "sha256": "7171f4a727d277bf04a413ed2531b02dcb69f8cf81e4ceaca7087cdf9eb656bc",
+   "bytes": 339,
+   "origin": "③",
+   "upstreamLicense": "프로그램 Leira Studio 저작권 / 이펙트별 상이(Leira 원본 미확인, pixelfx.io MIT"
+  },
+  {
+   "path": "mini-hq/skills/mini-hq-assistant/SKILL.md",
+   "sha256": "482e9fbc4053724369e46cbd2d375253e0c7e6eb0b03f23beea71e09d6357169",
+   "bytes": 4698,
+   "origin": "①"
+  },
+  {
+   "path": "mini-hq/skills/mini-hq-guardian/SKILL.md",
+   "sha256": "583444b9b8788ab543a92bc990e63c754d2496d0c5993aacb4d8c3d67d950cee",
+   "bytes": 4117,
+   "origin": "①"
+  },
+  {
+   "path": "mini-hq/skills/mini-hq-onboarding/SKILL.md",
+   "sha256": "65f63b883cfe34c5ff847cf651eaf9854e27aa5b78f4ae118db71721d02c5a37",
+   "bytes": 6647,
+   "origin": "①"
+  },
+  {
+   "path": "mini-hq/skills/openmontage-guide/CURATION.md",
+   "sha256": "40b79afb1c33d057853c35d01f10e64122519b0b5d935c1cd88b3edf26a110ac",
+   "bytes": 601,
+   "origin": "③",
+   "upstreamLicense": "AGPL-3.0 (도구) / 안내문은 HQ 작성"
+  },
+  {
+   "path": "mini-hq/skills/openmontage-guide/SKILL.md",
+   "sha256": "6860f4af75cafec6c926c13354b5af194f836585b4174dc0fbdf0dd1018f82fc",
+   "bytes": 2358,
+   "origin": "③",
+   "upstreamLicense": "AGPL-3.0 (도구) / 안내문은 HQ 작성"
+  },
+  {
+   "path": "mini-hq/skills/openmontage-guide/UPSTREAM-LICENSES.txt",
+   "sha256": "7733909f1d558a318c457901687205499c7e6d90af2c68921497d4fbaa562e6f",
+   "bytes": 240,
+   "origin": "③",
+   "upstreamLicense": "AGPL-3.0 (도구) / 안내문은 HQ 작성"
+  },
+  {
+   "path": "mini-hq/skills/pixelcore-guide/CURATION.md",
+   "sha256": "339da36777241c2f82dc6f60f6d77c1e8b74563a625ac43d1b283c1797914d3f",
+   "bytes": 586,
+   "origin": "③",
+   "upstreamLicense": "MIT (도구) / 안내문은 HQ 작성"
+  },
+  {
+   "path": "mini-hq/skills/pixelcore-guide/SKILL.md",
+   "sha256": "e2428abee3362907d639970409396a8bf25f5376619471423edbdd1ce7f9a0d3",
+   "bytes": 2382,
+   "origin": "③",
+   "upstreamLicense": "MIT (도구) / 안내문은 HQ 작성"
+  },
+  {
+   "path": "mini-hq/skills/pixelcore-guide/UPSTREAM-LICENSES.txt",
+   "sha256": "ba05a6fb2bf7bec7e52789bb4a121ce7a342891506ef145a29f3c0edb0783542",
+   "bytes": 233,
+   "origin": "③",
+   "upstreamLicense": "MIT (도구) / 안내문은 HQ 작성"
+  },
+  {
+   "path": "mini-hq/skills/privacy-terms-kr-skillpack-v1/README.md",
+   "sha256": "8650d70c650c422578aa913c26f3cf46c3d56617a18ff6a097d82b610bf97fda",
+   "bytes": 2615,
+   "origin": "①"
+  },
+  {
+   "path": "mini-hq/skills/privacy-terms-kr-skillpack-v1/knowledge/01-pipa-checklist.md",
+   "sha256": "9340ad3ffa268195aede8e89cef78e1ac261c5196cf981c19d8981bf81e0508d",
+   "bytes": 3296,
+   "origin": "①"
+  },
+  {
+   "path": "mini-hq/skills/privacy-terms-kr-skillpack-v1/knowledge/02-terms-and-privacy-policy-templates.md",
+   "sha256": "95e7a17dba2be60dfef1a82279a7b3289d622f1b1c27152f9b58bbe4ee6e245c",
+   "bytes": 3025,
+   "origin": "①"
+  },
+  {
+   "path": "mini-hq/skills/privacy-terms-kr-skillpack-v1/knowledge/03-copyright-ai-content-kr.md",
+   "sha256": "87b24e304974bfbe6f3c36984b912583d7b541f88204b4ff26e6a04f7518badc",
+   "bytes": 2437,
+   "origin": "①"
+  },
+  {
+   "path": "mini-hq/skills/privacy-terms-kr-skillpack-v1/skills/pipa-privacy-review/SKILL.md",
+   "sha256": "77eeb4f68656ad52e6ca804d94548f86d1e8d3c45083290a2b8dd4171275faee",
+   "bytes": 1488,
+   "origin": "①"
+  },
+  {
+   "path": "mini-hq/skills/privacy-terms-kr-skillpack-v1/skills/pipa-privacy-review/knowledge/01-pipa-checklist.md",
+   "sha256": "9340ad3ffa268195aede8e89cef78e1ac261c5196cf981c19d8981bf81e0508d",
+   "bytes": 3296,
+   "origin": "①"
+  },
+  {
+   "path": "mini-hq/skills/privacy-terms-kr-skillpack-v1/skills/pipa-privacy-review/knowledge/02-terms-and-privacy-policy-templates.md",
+   "sha256": "95e7a17dba2be60dfef1a82279a7b3289d622f1b1c27152f9b58bbe4ee6e245c",
+   "bytes": 3025,
+   "origin": "①"
+  },
+  {
+   "path": "mini-hq/skills/privacy-terms-kr-skillpack-v1/skills/pipa-privacy-review/knowledge/03-copyright-ai-content-kr.md",
+   "sha256": "87b24e304974bfbe6f3c36984b912583d7b541f88204b4ff26e6a04f7518badc",
+   "bytes": 2437,
+   "origin": "①"
+  },
+  {
+   "path": "mini-hq/skills/privacy-terms-kr-skillpack-v1/skills/terms-drafting/SKILL.md",
+   "sha256": "a8cc20301b8bf4b3dee4c8eb434e1319c8df1a843a1196e0eea8f0f5b60aadad",
+   "bytes": 1652,
+   "origin": "①"
+  },
+  {
+   "path": "mini-hq/skills/privacy-terms-kr-skillpack-v1/skills/terms-drafting/knowledge/01-pipa-checklist.md",
+   "sha256": "9340ad3ffa268195aede8e89cef78e1ac261c5196cf981c19d8981bf81e0508d",
+   "bytes": 3296,
+   "origin": "①"
+  },
+  {
+   "path": "mini-hq/skills/privacy-terms-kr-skillpack-v1/skills/terms-drafting/knowledge/02-terms-and-privacy-policy-templates.md",
+   "sha256": "95e7a17dba2be60dfef1a82279a7b3289d622f1b1c27152f9b58bbe4ee6e245c",
+   "bytes": 3025,
+   "origin": "①"
+  },
+  {
+   "path": "mini-hq/skills/privacy-terms-kr-skillpack-v1/skills/terms-drafting/knowledge/03-copyright-ai-content-kr.md",
+   "sha256": "87b24e304974bfbe6f3c36984b912583d7b541f88204b4ff26e6a04f7518badc",
+   "bytes": 2437,
+   "origin": "①"
+  },
+  {
+   "path": "mini-hq/skills/sprite-stacking/CURATION.md",
+   "sha256": "d13bbaecf6deeb4fac2c87fd50cb7150dbc8080ff5b38cc9f3576812c72ce250",
+   "bytes": 472,
+   "origin": "③",
+   "upstreamLicense": "MIT"
+  },
+  {
+   "path": "mini-hq/skills/sprite-stacking/LICENSE",
+   "sha256": "dbfaff7294cde71cc601aee1cde3f85e34bbc22ab2a2af6759e2be439774ee37",
+   "bytes": 1090,
+   "origin": "③",
+   "upstreamLicense": "MIT"
+  },
+  {
+   "path": "mini-hq/skills/sprite-stacking/SKILL.md",
+   "sha256": "4ed87b1cdbb9a784c1604440bb2b9e03e1c4cc85dc21a148a5f52f6165836095",
+   "bytes": 25628,
+   "origin": "③",
+   "upstreamLicense": "MIT"
+  },
+  {
+   "path": "mini-hq/skills/sprite-stacking/references/engines.md",
+   "sha256": "5cfc37bb4aba42cf2642b0b536300cb9f86371009734bf6cc7b660ecc836b9e7",
+   "bytes": 6598,
+   "origin": "③",
+   "upstreamLicense": "MIT"
+  },
+  {
+   "path": "mini-hq/skills/sprite-stacking/scripts/articulate.py",
+   "sha256": "6745a7820fed2599eb267b8c690feabef035ad8a757209ffe3e487082799a652",
+   "bytes": 28553,
+   "origin": "③",
+   "upstreamLicense": "MIT"
+  },
+  {
+   "path": "mini-hq/skills/sprite-stacking/scripts/rig_viewer.html",
+   "sha256": "f08d8ab721c6808dfabbb8ff12b28b559acca0509bd348d20f6254bc1d871028",
+   "bytes": 49797,
+   "origin": "③",
+   "upstreamLicense": "MIT"
+  },
+  {
+   "path": "mini-hq/skills/sprite-stacking/scripts/viewer.html",
+   "sha256": "f80e42402fbcfff794c029629483128fb8924ebfebb3900ec77be1d800d0b008",
+   "bytes": 112275,
+   "origin": "③",
+   "upstreamLicense": "MIT"
+  },
+  {
+   "path": "mini-hq/skills/sprite-stacking/scripts/views_to_slices.py",
+   "sha256": "1806ea1bc108ac24d0a7b688cdee1d3fcfda8301c2e96a67e6b27dca57b8926a",
+   "bytes": 32791,
+   "origin": "③",
+   "upstreamLicense": "MIT"
+  },
+  {
+   "path": "mini-hq/skills/watch-video-guide/CURATION.md",
+   "sha256": "5c8b989fc1b5ee33ec41a0df441a60ab78d83bfb8646e9f1ae2b588fe2bfcb06",
+   "bytes": 605,
+   "origin": "③",
+   "upstreamLicense": "MIT (도구) / 안내문은 HQ 작성"
+  },
+  {
+   "path": "mini-hq/skills/watch-video-guide/SKILL.md",
+   "sha256": "d60f896d3d8dde5028bbb1c90dcf5a7f74087d1a568ecef83a93599c9f0ca26d",
+   "bytes": 2381,
+   "origin": "③",
+   "upstreamLicense": "MIT (도구) / 안내문은 HQ 작성"
+  },
+  {
+   "path": "mini-hq/skills/watch-video-guide/UPSTREAM-LICENSES.txt",
+   "sha256": "0dc52e8de4300b4d7476c684261590b923c4e3cf0cbd7dd74de2ed1e6620a146",
+   "bytes": 235,
+   "origin": "③",
+   "upstreamLicense": "MIT (도구) / 안내문은 HQ 작성"
+  },
+  {
+   "path": "mini-hq/templates/decision-record.md",
+   "sha256": "78f12cbe56102e3d8fb9fbb443b091ac036fae1e632991867ac570d775c70d11",
+   "bytes": 710,
+   "origin": "①"
+  },
+  {
+   "path": "mini-hq/templates/folder-game-studio.md",
+   "sha256": "8886f4f1ae7ca0a8baa95b81f29194e1effb5d02aeac7b21471d7dbc5156b842",
+   "bytes": 3098,
+   "origin": "①"
+  },
+  {
+   "path": "mini-hq/templates/folder-generic.md",
+   "sha256": "ee1f38a62a96ff2fca522e386bd2cde47200b19072eaf3f7ff82fa2a3eb39976",
+   "bytes": 1876,
+   "origin": "①"
+  },
+  {
+   "path": "mini-hq/templates/gitignore-godot.txt",
+   "sha256": "a50f8bdf8beff6faaa48b3888e38ecbc46dc17b29d1e79beab15d8c79508123c",
+   "bytes": 547,
+   "origin": "①"
+  },
+  {
+   "path": "mini-hq/templates/gitignore-unity.txt",
+   "sha256": "5fdb2c2d947f766efa6eb10a59eb3949e8bc322371896e8743c0323c3092b6dc",
+   "bytes": 595,
+   "origin": "①"
+  },
+  {
+   "path": "mini-hq/templates/gitignore-web.txt",
+   "sha256": "45a0dfa4cd35a0e4130a14b67162cf9a0ad651b9b91e0b92f0c864f530d38fac",
+   "bytes": 635,
+   "origin": "①"
+  },
+  {
+   "path": "mini-hq/templates/handoff-note.md",
+   "sha256": "206957921ab3d08be0549debf0121469a5bb387911e18889522abe6b939cfb43",
+   "bytes": 753,
+   "origin": "①"
+  },
+  {
+   "path": "mini-hq/templates/install-log.schema.json",
+   "sha256": "8bec7645afd9e6e51939a0b6fe4ed2e39fc13ca100d8278dad92be8736ac8596",
+   "bytes": 1724,
+   "origin": "①"
+  },
+  {
+   "path": "mini-hq/templates/meeting-notes.md",
+   "sha256": "874b445faef4098699b1b8ae41f462b478f1da85979bd78644bff7a68608a0aa",
+   "bytes": 726,
+   "origin": "①"
+  },
+  {
+   "path": "mini-hq/templates/project-AGENTS-block.md",
+   "sha256": "bec32af7dd74fcca85c21b097443d8905542b305f8bcd6d4e802e9a64ee76e97",
+   "bytes": 2103,
+   "origin": "①"
+  },
+  {
+   "path": "mini-hq/templates/project-CLAUDE-block.md",
+   "sha256": "7099b2bf331786249be6122a381cd5de6e033571736626aeca3026d18886ca87",
+   "bytes": 2852,
+   "origin": "①"
+  },
+  {
+   "path": "mini-hq/viewers/atlas.html",
+   "sha256": "559d7bf24ccd5dae23f3108d895a4f5601084e3eaa91a5a5716d6061d46c3175",
+   "bytes": 392103,
+   "origin": "①"
+  },
+  {
+   "path": "mini-hq/viewers/index.html",
+   "sha256": "cce176215e36d24d0681bb06b5976ea86b125a8db202d46d515d972bc319b16d",
+   "bytes": 139480,
+   "origin": "①"
+  },
+  {
+   "path": "mini-hq/viewers/installed.js",
+   "sha256": "e7363bb226916ad7eb3dcdad2a216ba9c6c27340c59657143e2a111398400c49",
+   "bytes": 95,
+   "origin": "①"
+  },
+  {
+   "path": "mini-hq/viewers/library.html",
+   "sha256": "b9eb5207f568f4a3c3cb621db7886fc4b59d6263118d10e806ea2bab3034f733",
+   "bytes": 217368,
+   "origin": "①"
+  },
+  {
+   "path": "mini-hq/viewers/lookup.tsv",
+   "sha256": "584a9e956cb251f99d215257490cd061afe7f14ce65500afefd6787822b70946",
+   "bytes": 75629,
+   "origin": "①"
+  },
+  {
+   "path": "mini-hq/viewers/match.js",
+   "sha256": "fd6f15c39c81a06d2f7b63c80e1270f433b53a777c4533a0ee3dad3655475017",
+   "bytes": 21101,
+   "origin": "①"
+  },
+  {
+   "path": "mini-hq/viewers/ui-patterns.html",
+   "sha256": "a5e77e5558a18e70187064c764f7b1bcef226f89e085ba7a312682b8ac72df27",
+   "bytes": 108899,
+   "origin": "①"
+  }
+ ]
+}

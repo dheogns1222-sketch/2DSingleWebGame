@@ -53,6 +53,11 @@ export const ITEMS = {
   rage_potion: { name: '분노 물약', kind: 'potion', price: 40, color: '#ff8c00', buff: 'rage', dur: 45, desc: '45초간 공격 +50%.' },
   light_potion:{ name: '빛의 물약', kind: 'potion', price: 45, color: '#fff3a0', buff: 'light', dur: 120, desc: '120초간 어둠을 밝힌다.' },
   frost_potion:{ name: '서리 물약', kind: 'key', price: 40, color: '#a8e6ff', desc: '무엇이든 얼린다. 뜨거운 바위도.' },
+  // 스킬 티어(연금 승급) — docs/superpowers/specs/2026-12-07-skill-tier-design.md. 결정은 스킬 창(K)에서 스킬에 쓴다. 문구: 자리표시(scenario-writer 검수 대상)
+  crystal_ore: { name: '결정 원석', kind: 'mat', price: 40, color: '#8fd3c8', desc: '레벨이 10 오를 때마다 뭉치 바닥에 맺힌다. 스킬 결정을 끓이는 바탕.' },
+  crystal_1:   { name: '흐린 스킬 결정', kind: 'mat', price: 60, color: '#9fe8dc', tier: 1, desc: '속이 뿌옇다. 스킬 창(K)에서 강화 Lv.2 이상 마법을 티어 Ⅰ로 올린다(골드 40).' },
+  crystal_2:   { name: '맑은 스킬 결정', kind: 'mat', price: 150, color: '#2ad4c0', tier: 2, desc: '들여다보면 건너편이 비친다. 스킬 창(K)에서 강화 Lv.3 이상, 티어 Ⅰ 마법을 Ⅱ로 올린다(골드 120).' },
+  crystal_3:   { name: '빛나는 스킬 결정', kind: 'mat', price: 400, color: '#e8fffb', tier: 3, desc: '불을 꺼도 혼자 빛난다. 스킬 창(K)에서 각성(Lv.5)한 티어 Ⅱ 마법을 Ⅲ으로 올린다(골드 200).' },
 
   moss_robe:   { name: '이끼 로브', kind: 'equip', slot: 'robe', price: 50, color: '#58d68d', stats: { def: 3, hp: 15 }, desc: '방어 +3, 체력 +15' },
   shell_robe:  { name: '껍질 로브', kind: 'equip', slot: 'robe', price: 120, color: '#c49a6c', stats: { def: 7, hp: 30 }, desc: '방어 +7, 체력 +30' },
@@ -92,6 +97,10 @@ export const RECIPES = [
   { id: 'mana_elixir',  in: ['fish_gold', 'ghost_ess'] },
   { id: 'mana_charm',   in: ['ghost_ess', 'bat_wing', 'glowshroom'] },
   { id: 'hp_elixir',    in: ['hp_potion2', 'ghost_ess', 'ember_dust'] },
+  // 스킬 결정(티어 승급): 원석 + 지역 재료. 위 단계 결정은 아래 단계 결정을 다시 끓인다(힌트 = 레벨 마일스톤 10·30·50)
+  { id: 'crystal_1',    in: ['crystal_ore', 'glowshroom', 'water'] },
+  { id: 'crystal_2',    in: ['crystal_1', 'crystal_ore', 'ember_dust'] },
+  { id: 'crystal_3',    in: ['crystal_2', 'crystal_ore', 'ghost_ess'] },
 ];
 export const recipeKey = (arr) => [...arr].sort().join('+');
 export const RECIPE_BY_KEY = Object.fromEntries(RECIPES.map((r) => [recipeKey(r.in), r]));
@@ -147,14 +156,19 @@ export const BOSSES = {
   boss3: { name: '그림자 사제', hp: 95750, spd: 48, dmg: 125, exp: 800,  type: 'caster',   drop: 'shadow_gem', skill: 'chain', tex: 'boss3', sub: '그림자 성당의 군주',
     phases: [
     // 링 2.2초 간격 ×2 + 순간이동(6초 주기, 유령 2) / 절반 미만: 링 18발, 간격 ÷1.35
+    // 요청 6 blind(사제 전용): 예고 1.2~1.4초(화면이 서서히 어두워짐) → dur초간 플레이어 주변만 보임(사제·소환물은 보라 윤곽+속삭임).
+    //   recover ≥ dur 이라 어둠 동안 사제의 새 공격 없음 → 반드시 회피 가능 (tests/bossPattern.test.mjs checkBlind)
     { hpBelow: 1, cycle: [
       { telegraph: 0.4, action: { type: 'ring', n: 12, dmg: 88 }, recover: 1.8 },
       { telegraph: 0.4, action: { type: 'ring', n: 12, dmg: 88 }, recover: 1.8 },
-      { telegraph: 0.4, action: { type: 'teleport', summon: { kind: 'ghost', n: 2 } }, recover: 1.2 }] },
+      { telegraph: 0.4, action: { type: 'teleport', summon: { kind: 'ghost', n: 2 } }, recover: 1.2 },
+      { telegraph: 0.4, action: { type: 'ring', n: 12, dmg: 88 }, recover: 1.8 },
+      { telegraph: 1.4, action: { type: 'blind', dur: 3.5 }, recover: 3.8 }] },
     { hpBelow: 0.5, cycle: [
       { telegraph: 0.4, action: { type: 'ring', n: 18, dmg: 88 }, recover: 1.23 },
       { telegraph: 0.4, action: { type: 'ring', n: 18, dmg: 88 }, recover: 1.23 },
-      { telegraph: 0.4, action: { type: 'teleport', summon: { kind: 'ghost', n: 2 } }, recover: 1.74 }] },
+      { telegraph: 0.4, action: { type: 'teleport', summon: { kind: 'ghost', n: 2 } }, recover: 1.74 },
+      { telegraph: 1.2, action: { type: 'blind', dur: 4.5 }, recover: 4.8 }] },
   ] },
   // ── Phase 5: 던전 1층 부하 (lt*) · 최종 (boss4). tex = VARCO 시트 키(없으면 ph 자리표시: 기존 텍스처+틴트+배율)
   // 행동: slam = 예고 원(플레이어 발밑) 뒤 내려찍기(jump: 보스가 그 자리로 도약) / fan = 예고 부채꼴 뒤 부채 탄막
@@ -196,25 +210,37 @@ export const BOSSES = {
       { telegraph: 0.8, action: { type: 'slam', r: 44, dmg: 96 }, recover: 0.8 },
       { telegraph: 0.5, action: { type: 'teleport', summon: { kind: 'ghost', n: 2 } }, recover: 1 }] },
   ] },
-  // 검은 증류체: 3페이즈 = 포자 군주(소환·독) → 용암 골렘(돌진·충격파) → 그림자 사제(링·순간이동) 융합
+  // 검은 증류체: 가열 → 응축 → 추출 (설계 docs/superpowers/specs/2026-12-07-final-boss-design.md · 규칙 src/sim/finalBoss.js checkFinal)
+  // 가열 = 바닥 화구(열 단위 예고 1.1s → 폭발)·열기 고리(도넛) / 응축 = 흘림 → 흡수(드롭 → 반대 효과) / 추출 = 뚜껑 열림 2.4s만 약점(guard), 그 사이 군주의 '증류된 기억'
+  // dmg는 보정 전 상대값: tuning이 HIT_PCT.final 목표로 dmgScale을 곱한다(접촉 155가 최대 → 피격률 기준 유지)
   boss4: { name: '검은 증류체', sub: '검은 증류의 잔재', hp: 139400, spd: 44, dmg: 155, exp: 1500, gold: 400, type: 'charger', drop: 'shadow_gem', tex: 'boss_distill_final', ph: { base: 'boss3', tint: 0x6a2a8a, scale: 1.5 },
     phases: [
-    { hpBelow: 1, cycle: [
-      { telegraph: 0, action: { type: 'chase' }, recover: 1.8 },
-      { telegraph: 0.7, action: { type: 'summon', n: 2, kinds: ['shroom', 'slime'] }, recover: 0.6 },
-      { telegraph: 0.7, action: { type: 'puddle', n: 3 }, recover: 0.8 },
-      { telegraph: 0.7, action: { type: 'fan', n: 5, spread: 0.8, dmg: 91 }, recover: 1 }] },
-    { hpBelow: 0.66, cycle: [
+    { hpBelow: 1, name: 'heat', cycle: [
+      { telegraph: 0, action: { type: 'chase' }, recover: 1.6 },
+      { telegraph: 0.5, action: { type: 'burners', pattern: 'sweep', warn: 1.1, step: 0.3, r: 22, dmg: 130 }, recover: 2.2 },
+      { telegraph: 0.9, action: { type: 'heatRing', rIn: 30, rOut: 72, dmg: 120 }, recover: 1.0 },
       { telegraph: 0, action: { type: 'chase' }, recover: 1.4 },
-      { telegraph: 0.55, action: { type: 'charge', speed: 300, dur: 0.7 }, recover: 0.5 },
-      { telegraph: 0.4, action: { type: 'shockwave', n: 12, dmg: 91 }, recover: 0.6 },
-      { telegraph: 0.7, action: { type: 'puddle', n: 3, lava: true }, recover: 1 }] },
-    { hpBelow: 0.33, cycle: [
-      { telegraph: 0.5, action: { type: 'ring', n: 18, dmg: 97 }, recover: 0.7 },
-      { telegraph: 0.5, action: { type: 'teleport', summon: { kind: 'ghost', n: 1 } }, recover: 0.4 },
-      { telegraph: 0.7, action: { type: 'slam', r: 46, dmg: 129 }, recover: 0.5 },
-      { telegraph: 0.5, action: { type: 'charge', speed: 320, dur: 0.6 }, recover: 0.4 },
-      { telegraph: 0.6, action: { type: 'fan', n: 9, spread: 1.4, dmg: 97 }, recover: 1 }] },
+      { telegraph: 0.5, action: { type: 'burners', pattern: 'ring', warn: 1.1, step: 0.35, r: 22, dmg: 130 }, recover: 2.0 },
+      { telegraph: 0.8, action: { type: 'heatRing', rIn: 26, rOut: 64, dmg: 120 }, recover: 1.0 }] },
+    { hpBelow: 0.66, name: 'condense', cycle: [
+      { telegraph: 0.6, action: { type: 'spill', n: 4 }, recover: 0.8 },
+      { telegraph: 0, action: { type: 'chase' }, recover: 2.0 },
+      { telegraph: 0.5, action: { type: 'drip', pattern: 'scatter', n: 5, warn: 1.0, step: 0.2, r: 18, dmg: 110 }, recover: 1.6 },
+      { telegraph: 1.5, action: { type: 'absorb', dmg: 70 }, recover: 1.4 },
+      { telegraph: 0.9, action: { type: 'heatRing', rIn: 30, rOut: 64, dmg: 120 }, recover: 1.0 }] },
+    { hpBelow: 0.33, name: 'extract', guard: { closed: 0.2, open: 1.5 }, cycle: [
+      { telegraph: 0.8, action: { type: 'lid', open: 2.4 }, recover: 0 },
+      { telegraph: 0.6, action: { type: 'memory', of: 'boss1', act: { type: 'puddle', n: 3 } }, recover: 1.6 },
+      { telegraph: 0, action: { type: 'chase' }, recover: 2.0 },
+      { telegraph: 0.9, action: { type: 'heatRing', rIn: 30, rOut: 72, dmg: 120 }, recover: 0.9 },
+      { telegraph: 0.8, action: { type: 'lid', open: 2.4 }, recover: 0 },
+      { telegraph: 0.5, action: { type: 'memory', of: 'boss2', act: { type: 'shockwave', n: 10, dmg: 91 } }, recover: 1.7 },
+      { telegraph: 0, action: { type: 'chase' }, recover: 2.0 },
+      { telegraph: 0.4, action: { type: 'burners', pattern: 'sweep', warn: 1.0, step: 0.25, r: 22, dmg: 130 }, recover: 1.6 },
+      { telegraph: 0.8, action: { type: 'lid', open: 2.4 }, recover: 0 },
+      { telegraph: 0.5, action: { type: 'memory', of: 'boss3', act: { type: 'ring', n: 14, dmg: 97 } }, recover: 1.7 },
+      { telegraph: 0, action: { type: 'chase' }, recover: 2.0 },
+      { telegraph: 0.4, action: { type: 'drip', pattern: 'scatter', n: 4, warn: 1.0, step: 0.2, r: 18, dmg: 110 }, recover: 1.4 }] },
   ] },
 };
 
@@ -272,3 +298,5 @@ export const FORGET = { items: { forest: 'forget_moss', volcano: 'forget_ember',
 export const REGION_OF_MAP = { forest: 'forest', d1: 'forest', d1b: 'forest', volcano: 'volcano', d2: 'volcano', d2b: 'volcano', cathedral: 'cathedral', d3: 'cathedral', d3b: 'cathedral', distillery: 'distillery' };
 // 퍼즐 보상 힌트
 export const PUZZLE_HINTS = { d1: 'mp_potion', d2: 'ember_staff', d3: 'ghost_ring' };
+// 레벨 마일스톤이 주는 레시피 힌트(스킬 결정) — 정본은 src/sim/skillTier.js LEVEL_REWARDS. 표시·검사용 사본
+export const LEVEL_HINTS = { 10: 'crystal_1', 30: 'crystal_2', 50: 'crystal_3' };

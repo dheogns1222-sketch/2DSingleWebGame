@@ -20,6 +20,9 @@ const R = {
   gold: ['#1a1204', '#3a280a', '#6a4a12', '#a07a1e', '#d0a830', '#f0d060', '#fff0a0', '#ffffff'],
 };
 
+// 등장 연출(src/sim/bossIntro.js)도 같은 램프를 쓴다
+export const ENV_RAMP = R;
+
 export const BOSS_ENV = {
   // ── 군주 ──
   boss1: { name: '썩은 숲의 포자 안개', tint: ['#2a4a1a', 0.06], layers: [
@@ -55,3 +58,5 @@ export const BOSS_ENV = {
 export const ENV_FADE = { in: 1.4, out: 1.2 };
 // 환경 연출 층 전체 투명도 상한 — 보스·탄·바닥 예고가 늘 보이도록(레이어 alpha에 곱해진다)
 export const ENV_OPACITY = 0.5;
+// 등장 연출 색 그림자 맥동(pulse) 최대 세기 상한 — ENV_OPACITY가 곱해져 화면 기준 최대 0.45
+export const ENV_PULSE_MAX = 0.9;

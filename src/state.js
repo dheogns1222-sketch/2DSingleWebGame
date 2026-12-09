@@ -3,6 +3,7 @@ import { giveHint } from './sim/recipeHints.js';
 import { DEV } from './devhook.js';
 import { upStat } from './sim/upgrade.js';
 import { migrateSkills } from './sim/skillLevels.js';
+import { migrateTier } from './sim/skillTier.js';
 import { PLAYER_BASE, RECIPES, LEVEL_GAIN, ITEMS, START_SKILLS, expToNext, slotsForLevel, MAX_LV } from './data.js';
 
 // 개발 빌드는 저장 키를 분리(같은 브라우저에서 출시판 세이브를 건드리지 않음)
@@ -36,6 +37,9 @@ export function newState() {
     brewed: {},                       // 실제 제작해 본 레시피
     seenHints: {},
     treePaid: {},              // 스킬 트리: 포인트로 해금한 원소 노드 {id: true} (src/sim/skillTree.js)
+    skillTier: {},             // 스킬 티어(연금 승급) {id: 1..3}. 없음 = 0 (src/sim/skillTier.js)
+    lvRewards: {},             // 받은 레벨 마일스톤 보상 {10: true, ...}
+    overExp: 0,                // 만렙 이후 넘친 경험치(OVERFLOW_EXP마다 결정 원석 1)
   };
 }
 
@@ -164,6 +168,7 @@ export function migrate(raw) {
   // Phase 4: 스킬 체계 개편(구 id 변환·제거, 슬롯 재배치)
   for (const n of [1, 2, 3]) if (s.flags?.['boss' + n]) s.flags['lt' + n] = true; // Phase 5: 던전 2층화 이전 세이브
   migrateSkills(s);
+  migrateTier(s); // 스킬 티어: skillTier 없음 = 0, 값 범위·모르는 스킬 정리
   // v3 스킬 트리: 기존 투자·레벨 해금 스킬을 모두 돌려주고 root부터 다시 고른다(조건 스킬은 게임이 자동 해금)
   if (!(isObj(raw) && raw.ver >= 3)) {
     s.skillLv = {}; s.treePaid = {};

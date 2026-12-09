@@ -1,0 +1,72 @@
+{
+  "id": "hq-writing-craft",
+  "name": "글쓰기 심화 원장 (보고서 · 요청 · 릴리즈노트 · 장애 공지)",
+  "purpose": "문서 유형별 「어느 칸에 무엇을 쓰나」를 정하는 원장. ①보고서 5칸(결론 먼저 · 한 것/못 한 것 두 칸 · 근거에 출처와 기준일 · 판단 필요 · 다음)과 발행 전 4문 ②요청 메시지 5칸과 🔴답의 형태 지정(예/아니오·날짜·선택지) ③릴리즈노트 6칸(증상 언어 번역 · 되돌릴 수 없는 변경 맨 위 · 아직 안 되는 것 필수 · 버전 대조) ④장애 공지·사과문 6칸과 첫 공지 3금지(원인 추정·책임자 지목·완료 단정)까지 수행 가능. 실측 진단상 문서 「생성기」(office-design-skills·docx/pptx/xlsx)는 있었지만 「지금 이 글을 어떻게 써야 하나」에 답하는 원장이 0이었다. 🔎 조회 어휘(우리말 동의어) — 보고서 · 이메일 · 요청문 · 릴리즈노트 · 공지 · 사과문 · 장애 · 초안",
+  "scope": {
+    "axes": 4,
+    "knowledgeFiles": 3,
+    "skills": 4,
+    "covers": [
+      "보고서 — 5칸 골격 · 발행 전 4문 · 「두 칸이 정직을 강제한다」",
+      "요청·이메일 — 제목 3요소 · 5칸 · 답의 형태 지정 · 거절 가능한 형태로 쓰기 · 외부 발신 금지선",
+      "릴리즈노트 — 6칸 · 커밋→노트 번역 3규칙 · 「아직 안 되는 것」 필수화 · APP_VERSION 대조 게이트",
+      "장애 공지·사과문 — 6칸 · 첫 공지 3금지 · 시간축 3문서 분리 · 사과 3줄",
+      "문장 실전 — 제목/첫 문장 · 문장 6규칙 · 이 회사 금지 문장표 · 길이 판정 · 발행 전 체크"
+    ],
+    "notCovers": [
+      "존대·호칭·사용자 문체 선호 → hq-korean-workplace (말투 축)",
+      "결정 문서·회의 결론·반대 기록 → hq-collaboration (결정 축)",
+      "원고 전면 재작성·글자수 맞춤·AI 티 제거 → combo-planning-writing-v1 · hq-korean-writing",
+      "docx/pptx/xlsx 파일 생성 → office-design-skills 계열(포맷 축)",
+      "장애 원인 규명·재발 방지 → hq-crisis-response · hq-management blameless-postmortem"
+    ]
+  },
+  "sourcePath": "F:\\AI Company HQ\\03_PROJECTS\\ai-company-hq\\data\\skill_packs\\hq-writing-craft",
+  "drawer": "① 정본",
+  "offlineCapable": true,
+  "externalCallsRequired": false,
+  "source": "자체 저작(2026-08-09, 프로젝트 오너 지시 「자산실 박물관 도서관처럼 … 풀코스로」). 외부 원전 인용 0 — 골격은 전부 이 회사 규약(§0 형식 충족을 결과로 착각 · §1 두 칸 보고 · §2 정직 표기 · §3 종착역 존재 · §7 안전선)에서 도출했다. 기존 팩과의 겹침은 knowledge/00 에 §8-D 4칸(겹침/각자만/우열/처리)으로 적었다.",
+  "externalConcepts": [],
+  "internalGrounding": [
+    "docs/작업원칙_카드.md §0 §1 §2 §3 §7 §8-L",
+    "docs/인계_미해결_2026-08-05.md (릴리즈노트 ⑤ 「아직 안 되는 것」의 형식 원형)",
+    "app/version.py APP_VERSION (릴리즈노트 버전 대조의 단일 출처)",
+    "app/approvals.py (사내 요청은 메일이 아니라 결재 카드)",
+    "app/escalation.py · 위험등급 3단계 (외부 발신은 사람 승인 게이트)"
+  ],
+  "usageMode": "RAG 호출형 + 산출물형. 각 skills/<name>/SKILL.md 가 진입점이고, 겹침 판단이 필요하면 knowledge/00 을 먼저 연다.",
+  "targetReader": "로컬 12B 는 각 SKILL.md 의 「🟦 12B 판정형」 절(칸 목록·금지표)만 읽어도 초안이 나오고, 리드 에이전트 는 「🟧 심화」에서 왜 그 칸인지를 본다.",
+  "recommendedEquip": {
+    "all": [],
+    "byRole": [
+      {
+        "target": "master-pd (리드 에이전트)",
+        "skills": ["report-drafting", "incident-notice", "release-notes"],
+        "why": "보고·공지·릴리즈노트의 실제 작성자"
+      },
+      {
+        "target": "qa-gate-lead · 품질본부",
+        "skills": ["release-notes", "incident-notice"],
+        "why": "배포 게이트 통과분의 변경 안내와 장애 첫 공지의 작성 주체"
+      },
+      {
+        "target": "경영분석 탭 · 리포트 담당",
+        "skills": ["report-drafting"],
+        "why": "주간·월간 산출물의 골격"
+      },
+      {
+        "target": "코러스 · 사내 커뮤니케이션 담당",
+        "skills": ["incident-notice", "request-message"],
+        "why": "사내 공지·협조 요청의 발행 창구"
+      },
+      {
+        "target": "전 프로젝트 리드",
+        "skills": ["report-drafting", "request-message"],
+        "why": "보고와 요청이 프로젝트 리드의 일상 산출물"
+      }
+    ]
+  },
+  "registeredAt": "2026-08-09",
+  "registeredBy": "리드 에이전트",
+  "note": "🔴 이 팩은 골격까지다. 말투는 hq-korean-workplace, 문장 재작성은 combo-planning-writing-v1 이 맡는다 — 세 팩을 함께 끼면 골격→문장→말투 순으로 흐른다. 외부 발신·게시 실행은 어느 스킬도 하지 않는다(§7)."
+}

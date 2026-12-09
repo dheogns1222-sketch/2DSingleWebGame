@@ -7,6 +7,9 @@ import { sfx, setRegion } from '../audio.js';
 import { OBJ, pad } from './constants.js';
 import { makeTileOf, hashStr } from './tilepick.js';
 import { autotile } from './autotile.js';
+import { isDarkMap, linkSealed, migrateCathedral } from '../sim/storyFlow.js';
+import { seqOf, slotSymbol } from '../sim/puzzle.js';
+import { buildSeal, symbolTex } from './sealdevice.js';
 
 export const maploaderMethods = {
 
@@ -42,6 +45,8 @@ export const maploaderMethods = {
     for (const g of ['solids', 'objects', 'enemies', 'bullets', 'ebullets', 'drops', 'zones', 'traps', 'npcs']) if (this[g]) this[g].clear(true, true);
     if (this.player) { this.player.destroy(); this.player = null; this.pshadow.destroy(); }
     if (this.dark) { this.dark.destroy(); this.dark = null; }
+    this.endBlind?.(); // 그림자 사제 시야 제한(boss.js) 잔여물
+    this.torchParts = []; this.dimTorches = [];
     this.boss = null;
     this.arena = null;
     this.cutscene = false;
@@ -84,6 +89,7 @@ export const maploaderMethods = {
       c = this.autoCache[id] = { key, baseN, cells: res.cells };
     }
     const solid = new Set(th.solid), fwd = new Map([[th.hazA, th.hazB]]), back = new Map([[th.hazB, th.hazA]]);
+    for (const [a, b] of th.hazVars || []) { fwd.set(a, b); back.set(b, a); }
     for (const cell of c.cells) {
       data[cell.y][cell.x] = c.baseN + cell.u;
       if (solid.has(cell.base)) solid.add(c.baseN + cell.u);
@@ -102,6 +108,7 @@ export const maploaderMethods = {
     const grid = pad(M.grid);
     const th = THEMES[M.theme];
     const s = this.state;
+    migrateCathedral(s); // 요청 6 구 세이브 이관: d3 이후 진행이면 성당 횃불 완료로 간주(멱등)
     s.map = id;
     setRegion(id); // 지역 음악·앰비언스 크로스페이드
     this.mapId = id;
@@ -146,6 +153,8 @@ export const maploaderMethods = {
         this.placeObject(ch, cx, cy, x, y, signIdx);
       }),
     );
+    this.placeTorches(); // 요청 6: 성당 지구 예배실 화로
+    buildSeal(this); // 퍼즐방 봉인 문장 + 보스방 봉인문 문장(퍼즐 파츠·봉인문 배치 뒤)
     this.placeBuildings(th); // 마을 건물·이름표
     this.scatterDecor(); // 빈 평지 바닥 장식(충돌 없음)
     this.placeMinis();
@@ -183,8 +192,11 @@ export const maploaderMethods = {
     this.flowerSeq = [];
     this.puzzleFails = 0;
 
-    if (M.dark) {
-      this.dark = this.add.image(sx, sy, 'dark_small').setDepth(800);
+    // 어둠: dark=true 항상 · darkUntil=플래그 전까지 (요청 6: 성당 지구·d3·d3b는 횃불 puzzle_cathedral 전까지)
+    if (isDarkMap(M, s.flags)) {
+      // y정렬 오브젝트 깊이 = 월드 y. 800px보다 긴 맵(성당 지구 896px)은 아래쪽 오브젝트가 어둠 위로 새므로 902로 올린다
+      // (플레이어 FX층 900 위, 적 탄 905 아래 → 어둠 속에서도 날아오는 탄은 보인다)
+      this.dark = this.add.image(sx, sy, 'dark_small').setDepth(H > 780 ? 902 : 800);
     }
     this.spawnTimer = 0;
     // 처음 들어올 때 지점별 스포너 생성 + 초기 배치
@@ -220,7 +232,9 @@ export const maploaderMethods = {
     else if (ch === 'b') { if (!this.placeDecorChar(cx, cy, tx, ty)) add('deco_' + (this.M.theme === 'town' ? 'field' : this.M.theme)); }
     else if (ch === 't') {
       const o = add('torch');
-      this.tweens.add({ targets: o, alpha: 0.75, yoyo: true, repeat: -1, duration: 220 + Math.random() * 200 });
+      // 요청 6: 횃불 기믹 맵(torches)에선 기믹 전까지 꺼진 횃불(어두운 틴트·흔들림 없음) → lightCathedral()이 점화
+      if (this.M.torches && this.M.darkUntil && !s.flags[this.M.darkUntil]) { o.setTint(0x3a3448); this.dimTorches.push(o); }
+      else this.flickTorch(o);
     } else if (ch === 'o') {
       const key = `chest_${id}_${tx}_${ty}`;
       const o = add(s.flags[key] ? 'chest_open' : 'chest');
@@ -232,8 +246,14 @@ export const maploaderMethods = {
       const pz = this.M.puzzle;
       const i = this.puzzleParts.length;
       const done = s.flags['puzzle_' + id];
-      const o = add(pz.type === 'flowers' ? (pz.tex || 'flower' + i) : done ? 'crystal_on' : 'crystal');
+      // 순서 퍼즐: X 왼→오 = src/sim/puzzle.js slots[i] 상징(꽃·크기별 버섯·종·군주의 유물·솥)
+      const sym = pz.type === 'flowers' ? slotSymbol(seqOf(id), i) : null;
+      const o = add(sym ? symbolTex(this, sym.tex, sym.size) : pz.type === 'flowers' ? 'flower' + i : done ? 'crystal_on' : 'crystal');
       o.kind = 'puzzle'; o.idx = i; o.on = !!done;
+      if (sym) {
+        o.sym = sym; o.label = `${sym.name} 깨우기`; o.desc = sym.desc;
+        if (o.height > TILE) { o.setOrigin(0.5, 1); o.y = cy + 8; o.refreshBody(); } // 큰 상징(종)은 칸 바닥에 세운다
+      }
       if (pz.type === 'flowers' && done) o.setTint(0xffffaa);
       this.puzzleParts.push(o);
     } else if (ch === 'R') {
@@ -241,7 +261,7 @@ export const maploaderMethods = {
     } else if (ch === 'G' && !link) {
       if (!s.flags['puzzle_' + id]) { const o = add('gate'); o.kind = 'gate'; this.gates.push(o); }
     } else if (link) {
-      const locked = link.need && !s.flags[link.need];
+      const locked = (link.need && !s.flags[link.need]) || linkSealed(link, s.flags);
       // 마을↔지역 필드 출구(F/T/L/S)는 VARCO 포탈(32px). 던전 입구(1~3)는 같은 포탈을 던전 색으로 바꾼 gate_d1~3(잠기면 gate_lock)
       // 둘 다 바닥 기준(origin 0.5,0.75)·발밑 깊이로 고정 — 없으면 예전 표시로 대체
       const dun = '123'.includes(ch), open = dun ? 'gate_d' + ch : 'portal_town';
@@ -254,6 +274,35 @@ export const maploaderMethods = {
       this.swirlPortal(o, key);
       if (key === 'exit') this.tweens.add({ targets: o, alpha: 0.4, yoyo: true, repeat: -1, duration: 700 });
     }
+  },
+
+  flickTorch(o) { this.tweens.add({ targets: o, alpha: 0.75, yoyo: true, repeat: -1, duration: 220 + Math.random() * 200 }); },
+
+  /** 요청 6: 맵 torches[] 화로(brazier 재사용). 기믹 완료(darkUntil 플래그)면 타오르는 상태로 */
+  placeTorches() {
+    const M = this.M, lit = !!(M.darkUntil && this.state.flags[M.darkUntil]);
+    for (const [tx, ty] of M.torches || []) {
+      const o = this.add.image(tx * TILE + 8, ty * TILE + 6, 'brazier').setDepth(ty * TILE + 8);
+      o.kind = 'torch'; o.lit = lit; o.used = lit; o.label = lit ? '타오르는 화로' : '꺼진 화로 살펴보기'; // o.on은 EventEmitter 메서드라 쓰지 않는다
+      if (lit) this.flickTorch(o); else o.setTint(0x3a3448);
+      this.objects.add(o);
+      this.torchParts.push(o);
+    }
+  },
+
+  /** 요청 6: 화로 셋 점화 완료 → 정문 횃불 점화·어둠 걷힘·d3 봉인 해제 (플래그는 solvePuzzle이 기록) */
+  lightCathedral() {
+    for (const o of this.dimTorches || []) if (o.active) { o.clearTint(); this.flickTorch(o); this.fx.spawn('collect', o.x, o.y, { palette: ['#7d3c00', '#ffb347', '#fff3a0'] }); }
+    this.dimTorches = [];
+    if (this.dark) {
+      const d = this.dark; this.dark = null;
+      this.tweens.add({ targets: d, alpha: 0, duration: 1600, ease: 'Sine.easeIn', onUpdate: () => this.player && d.setPosition(this.player.x, this.player.y), onComplete: () => d.destroy() });
+    }
+    for (const o of this.objects.getChildren()) if (o.kind === 'link' && o.link?.seal && o.locked && !(o.link.need && !this.state.flags[o.link.need])) {
+      o.locked = false;
+      if (o.texture.key === 'portal_lock' || o.texture.key === 'gate_lock') { o.setTexture(o.openKey || 'portal'); this.swirlPortal(o, o.texture.key); }
+    }
+    this.cameras.main.flash(500, 255, 220, 150);
   },
 
   bob(o) { this.tweens.add({ targets: o, y: o.y - 1, yoyo: true, repeat: -1, duration: 600, ease: 'Sine.easeInOut' }); },
@@ -306,6 +355,13 @@ export const maploaderMethods = {
     const link = this.M.links?.[this.grid[ty]?.[tx]];
     if (!link) { this.lastSafe = { x: p.x, y: p.y }; return; }
     if (this.portalGuard) return; // 방금 도착: 포탈 범위를 벗어났다가 다시 들어와야 이동
+    if (linkSealed(link, this.state.flags)) { // 요청 6: 퀘스트 봉인(성당 정문 횃불 전)
+      const now = this.time.now;
+      if (!this.lockToast || now - this.lockToast > 2500) { this.lockToast = now; this.ui.toast(link.sealMsg || '봉인이 길을 막고 있다.', '#d2b4de'); sfx('fail'); }
+      if (this.lastSafe) p.setPosition(this.lastSafe.x, this.lastSafe.y);
+      p.setVelocity(0, 0);
+      return;
+    }
     if (link.need && !this.state.flags[link.need]) {
       const now = this.time.now;
       if (!this.lockToast || now - this.lockToast > 2500) {

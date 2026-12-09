@@ -5,7 +5,8 @@
 import { writeFileSync, mkdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { RT, A, MC, timeline, economyTable, gearTable, upgradeTable, materialTable, forgetTable, unlockTimeline } from '../src/sim/economy.js';
+import { RT, A, MC, timeline, economyTable, gearTable, upgradeTable, materialTable, forgetTable, unlockTimeline, tierTable } from '../src/sim/economy.js';
+import { TIER_REQ, TIER_NAME } from '../src/sim/skillTier.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const ver = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')).version;
@@ -40,9 +41,14 @@ L.push(table(['이름', '값', '의미'], [
 L.push(`런타임 사본(Phaser 모듈 인라인 → 테스트가 원본 소스와 대조): 판매가 ÷${RT.sellDiv}, 상자 골드 ${RT.chestGold.join('~')}×맵 배수, 상자 아이템 ${RT.chestItems.join('~')}개, 보스 골드 기본 ${RT.bossGoldBase}+${RT.bossGoldStep}×번호, 사망 손실 ${RT.deathLoss * 100}%, 대장간 강화 = story.stage ≥ ${RT.smithyStage}.`, '');
 
 L.push('## 1. 지역별 골드 흐름', '');
-L.push(table(['지역', '분', '처치', '시작', '몹', '상자', '필드보스', '보스', '퀘스트', '구장비 판매', `재료 판매(${A.SELL_SHARE * 100}%)`, '유입 계', '장비 구매', '강화', '물약', '재료 구매', '마을 투자', '촉매', '소비 계', '순', '누적', '순(판매0%~100%)', '골드/분', '1회 사망 손실', '체력물약 회복/최대HP'],
+L.push(table(['지역', '분', '처치', '시작', '몹', '상자', '필드보스', '보스', '퀘스트', '구장비 판매', `재료 판매(${A.SELL_SHARE * 100}%)`, '유입 계', '장비 구매', '강화', '물약', '재료 구매', '마을 투자', '촉매', '티어 승급', '소비 계', '순', '누적', '순(판매0%~100%)', '골드/분', '1회 사망 손실', '체력물약 회복/최대HP'],
   eco.rows.map((r) => [r.region, f1(r.minutes), r.kills, r.goldIn.start, r.goldIn.mob, r.goldIn.chest, r.goldIn.mini, r.goldIn.boss, r.goldIn.quest, r.goldIn.oldGear, r.goldIn.sell, r.goldInTotal,
-    r.sinks.gear, r.sinks.upgrade, r.sinks.potion, r.sinks.matBuy, r.sinks.invest, r.sinks.catalyst, r.sinkTotal, r.net, r.cum, `${r.netNoSell} ~ ${r.netSellAll}`, r.goldPerMin, r.deathLoss, `${(r.hpPotionPct * 100).toFixed(1)}% (Lv${r.refLv})`])), '');
+    r.sinks.gear, r.sinks.upgrade, r.sinks.potion, r.sinks.matBuy, r.sinks.invest, r.sinks.catalyst, r.sinks.tier, r.sinkTotal, r.net, r.cum, `${r.netNoSell} ~ ${r.netSellAll}`, r.goldPerMin, r.deathLoss, `${(r.hpPotionPct * 100).toFixed(1)}% (Lv${r.refLv})`])), '');
+
+L.push('## 1-1. 스킬 티어(연금 승급): 레벨 마일스톤 지급 → 기대 티어 단계 → 결정 제작·승급 골드', '');
+L.push(`가정: balance.tierSkills = 받은 결정 원석을 딜 순위 스킬에 넓게(Ⅰ 먼저) 쓴다. 승급 골드 Ⅰ ${TIER_REQ[1].gold} · Ⅱ ${TIER_REQ[2].gold} · Ⅲ ${TIER_REQ[3].gold}, 원석 1·2·3개/단계. 설계: docs/superpowers/specs/2026-12-07-skill-tier-design.md`, '');
+L.push(table(['지역', 'Lv 구간', '마일스톤', '지급', '새 단계 Ⅰ/Ⅱ/Ⅲ', '결정 재료', '승급 골드', '구간 끝 기대 티어'],
+  tierTable().map((t) => [t.region, `${t.lo}~${t.hi}`, t.milestones.join('·') || '-', kv(t.give), t.steps.slice(1).join('/'), kv(t.mats), t.gold, Object.entries(t.tiers).map(([id, k]) => id + (k ? ' ' + TIER_NAME[k] : ' -')).join(', ')])), '');
 
 L.push('## 2. 재료 수지 (기대값, 누적 재고는 판매 후)', '');
 L.push(table(['지역', '재료', '유입', '소비', '누적 재고', '부족'], eco.mats.map((m) => [m.region, m.item, m.in, m.out, m.stock, m.short ? '**부족**' : ''])), '');

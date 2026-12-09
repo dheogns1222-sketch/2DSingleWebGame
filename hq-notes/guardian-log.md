@@ -1,0 +1,1 @@
+- 2026-12-09 G14 비밀 파일 읽기 차단: .claude/settings.json deny 4개 적용(사용자 1회 위임으로 Claude가 추가).

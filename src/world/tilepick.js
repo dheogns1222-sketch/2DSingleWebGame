@@ -37,7 +37,7 @@ export function makeTileOf(grid, th, id) {
       if (th.wallVars) return variant(seed, x, y, 6, th.wall, th.wallVars, null, 0.6); // 앞면 변형 여러 장(숲 가장자리 줄기 배치)
       return th.wallVar != null && r < 0.05 ? th.wallVar : th.wall;
     }
-    if (ch === '~') { // 위험지형 변형 짝(뒤집은 프레임): 같은 칸이 16px마다 똑같이 반복되던 용암·늪을 깬다
+    if (ch === '~') { // 위험지형 정지 바탕(뒤집은 변형 섞기). 움직임·반복 깨기는 액체 연출 층(src/world/liquids.js)이 맡는다
       if (!th.hazVars) return th.hazA;
       const k = Math.floor(lat(seed, x, y, 21) * (th.hazVars.length + 1));
       return k ? th.hazVars[k - 1][0] : th.hazA;

@@ -228,6 +228,32 @@ function brickFace(pals, seed) {
   }
   return t;
 }
+/** 성당 벽 앞면 변형: 같은 벽돌 위에 아치 창(벽감) 또는 늘어진 담쟁이. 예전 VARCO 크롭은 칸마다 다른 바탕 위 아치 하나라
+ *  벽 줄 전체가 같은 창으로 반복되고 바탕이 이웃 벽과 달라 창이 따로 떠 보였다 → 바탕은 공통 벽돌, 창은 드문 변형 */
+function archNiche(pals, seed, glass) {
+  const p = P(pals), g = P(glass), t = brickFace(pals, seed);
+  const I = (x, y) => y >= 5 && y <= 13 && x >= 5 && x <= 10 && !(y === 5 && (x === 5 || x === 10));
+  for (let y = 3; y < S; y++) for (let x = 3; x < 13; x++) {
+    if (I(x, y)) put(t, x, y, x === 6 && y >= 7 && y <= 9 ? g[3] : x === 7 || x === 8 ? (y === 9 ? g[0] : g[1]) : y >= 11 ? g[0] : g[2]); // 유리(살 십자 + 좌상단 빛)
+    else if (y <= 13 && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => I(x + a, y + b))) put(t, x, y, x < 8 || y < 5 ? p[4] : p[3]); // 돌 테
+  }
+  for (let x = 4; x < 12; x++) { put(t, x, 14, p[4]); put(t, x, 15, p[0]); } // 창턱 + 그림자
+  return t;
+}
+function ivyFace(pals, seed, ivy) {
+  const p = P(pals), v = P(ivy), t = brickFace(pals, seed), R = rng(seed);
+  for (const x0 of [2, 7, 12]) {
+    const len = 6 + Math.floor(R() * 6);
+    for (let k = 0; k < len; k++) {
+      const x = x0 + (k % 4 === 3 ? 1 : 0), y = 1 + k;
+      put(t, x, y, v[k % 3 === 0 ? 2 : 1]);
+      if (k % 2 === 0 && k < len - 1) put(t, x + (k % 4 ? -1 : 1), y, v[1]); // 잎
+      putIn(t, x + 1, y + 1, k % 2 ? v[0] : getc(t, x + 1, y + 1)); // 벽에 드리운 그늘
+    }
+  }
+  void p;
+  return t;
+}
 /** 판석 바닥: 8px 엇갈림. variant>0이면 타일 안쪽 돌만 톤·금이 바뀐다(경계에 걸친 돌은 고정 → 이음매 없음) */
 function flagstone(pals, seed, variant = 0, opt = {}) {
   const p = P(pals), t = newT(), f = field(seed + variant * 13, [[4, 4, 0.6], [2, 2, 0.4]]);
@@ -350,6 +376,8 @@ const PAL = {
   catPath: ['#35271f', '#4b382d', '#614a3d', '#78604f', '#917763'],
   catTop: ['#111116', '#191920', '#22222b', '#2c2c37', '#383846'],
   catPool: ['#0a1018', '#111b27', '#192838', '#273d55', '#557694'],
+  catFace: ['#16131a', '#221e27', '#2e2933', '#3b3541', '#4d4654'], // 성당 벽 앞면 벽돌(바닥 catFlag보다 어둡게 → 벽으로 읽힘)
+  ivy: ['#1c2a17', '#3f5a2e', '#557a3a'],
   moss: ['#3f5a2e', '#557a3a'],
   // legacy 던전
   caveFloor: ['#1b261a', '#253423', '#30422d', '#3c5238', '#516d4b'],
@@ -501,6 +529,7 @@ const PROC = {
     const top = organic({ pal: PAL.catTop, seed: 161, qs: [0.12, 0.9] });
     return {
       0: fl(0), 1: fl(1), 2: fl(2, { moss: PAL.moss }), 3: c.base, 4: c.c1, 6: top('base'),
+      5: brickFace(PAL.catFace, 181), 26: brickFace(PAL.catFace, 182), 27: archNiche(PAL.catFace, 183, PAL.catPool), 7: ivyFace(PAL.catFace, 184, PAL.ivy), // 벽 앞면: 벽돌 2종 + 아치 창 + 담쟁이(THEMES.cathedral.wallVars)
       8: water(PAL.catPool, 168, 0), 9: water(PAL.catPool, 168, 1),
       16: fl(3, { crack: false }), 17: fl(4, { crack: false }), 18: fl(5, { crack: false }), 19: fl(6, { moss: PAL.moss }), 20: fl(7),
       21: c.v[0], 22: c.v[1], 23: c.d[0], 24: top('var', 1), 25: top('var', 2),

@@ -3,9 +3,10 @@ import Phaser from 'phaser';
 import { TILE, ITEMS, SKILLS, BOSSES, BOSS_HINTS, BELL_SHIELD, MANA } from '../data.js';
 import { addItem, maxSlots, goldMul, stats } from '../state.js';
 import { sfx, bossMusic } from '../audio.js';
-import { createPatternRunner } from '../sim/bossPattern.js';
+import { createPatternRunner, moveKey, busyOf } from '../sim/bossPattern.js';
+import { spiralPlan, fanPlan, decoyPlan, lanePlan, laneHit, bellPlan, bellHits } from '../sim/bossAttacks.js';
 import { FX_HEART, FX_CAP } from '../sim/skillFx.js';
-import { introOf, fxPoints, stepOf } from '../sim/bossIntro.js';
+import { introOf, fxPoints, stepOf, PHASE_CUT } from '../sim/bossIntro.js';
 import { rand } from '../sim/rng.js';
 import { devLog } from '../devhook.js';
 import { pixelSquash } from './enemies.js';
@@ -40,6 +41,10 @@ export const bossMethods = {
     if (b.sealed) b.setTint(0x6a5a8a).setAlpha(0.75);
     this.boss = b;
     this.arena = this.floodArena(Math.floor(x / TILE), Math.floor(y / TILE));
+    // 아레나 바깥 상자(px): 빛기둥 줄(lightLanes)이 가로지르는 범위
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (const k of this.arena) { const [tx, ty] = k.split(',').map(Number); x0 = Math.min(x0, tx); y0 = Math.min(y0, ty); x1 = Math.max(x1, tx); y1 = Math.max(y1, ty); }
+    b.arenaBox = { x0: x0 * TILE, y0: y0 * TILE, x1: (x1 + 1) * TILE, y1: (y1 + 1) * TILE };
   },
 
   /** 보스 시트 애니(<tex>_idle0.. 프레임 PNG)를 한 번 등록. 프레임이 없으면 false */
@@ -292,6 +297,7 @@ export const bossMethods = {
     this.updateBlind(dt); // 요청 6: 시야 제한은 보스가 사라져도 스스로 끝난다
     const b = this.boss;
     if (this.fbs && this.fbs.b !== b) this.fbClear(); // 맵 이동·처치: 최종 보스 잔여물 정리
+    if (this.btasks && (this.btasks.b !== b || !b?.active)) this.bossClearTasks(); // 일반 공격 진행물(나선·파동·분신 등)
     if (!b || !b.active) return;
     const p = this.player;
     if (b.sealed) { b.setVelocity(0, 0); return; }
@@ -309,6 +315,8 @@ export const bossMethods = {
     // 숨쉬기(모핑)
     if (!b.morphing) pixelSquash(b, b.baseScale, Math.sin(this.time.now / 260) * 0.03); // 정수 픽셀 단위 출렁임
     b.setDepth(b.y + 10);
+    this.runBossTasks(dt);
+    if (!b.active) return;
     b.slow = Math.max(0, b.slow - dt);
     if (b.stun > 0) { b.stun -= dt * 2; b.setVelocity(0, 0); if (b.stun <= 0) b.clearTint(); return; }
     if (b.poison > 0) { b.poison -= dt; b.pt = (b.pt || 0) + dt; if (b.pt > 0.5) { b.pt = 0; this.damageEnemy(b, 4, '#c39bd3'); if (!b.active) return; } }
@@ -316,13 +324,19 @@ export const bossMethods = {
     const ang = Math.atan2(p.y - b.y, p.x - b.x);
     // 패턴 러너: telegraph/action 이벤트를 받아 처리
     const pi0 = b.runner.phaseIndex, acts = b.runner.step(Math.min(dt, 0.1), b.hp / b.maxHp);
-    if (b.fb && b.runner.phaseIndex !== pi0) { this.fbPhase(b, pi0, b.runner.phaseIndex); if (this.cutscene) return; } // 공명 컷이면 컷 뒤 주기를 처음부터
+    if (b.runner.phaseIndex !== pi0) {
+      devLog('phase', { boss: b.bossId, from: pi0, to: b.runner.phaseIndex, hpPct: +(b.hp / b.maxHp).toFixed(3), sec: b.devT0 ? +((this.time.now - b.devT0) / 1000).toFixed(1) : null }); // 개발 로그: 페이즈 전환(연출 유무 무관)
+      if (b.fb) { this.fbPhase(b, pi0, b.runner.phaseIndex); if (this.cutscene) return; } // 공명 컷이면 컷 뒤 주기를 처음부터
+      else if (this.bossPhaseCut(b, b.runner.phaseIndex)) return; // 페이즈 전환 연출(phases[i].cut) 뒤 주기를 처음부터
+    }
     for (const a of acts) {
       this.bossAct(b, a, ang);
       if (!b.active) return;
     }
-    // 이동: 보스 종류별 기본 이동 (chase/charge 상태는 action 이 바꾼다)
-    if (b.def.type === 'caster') b.setVelocity(Math.cos(b.t * 0.8) * 30, Math.sin(b.t * 1.1) * 30);
+    b.holdT = Math.max(0, (b.holdT || 0) - dt);
+    // 이동: 보스 종류별 기본 이동 (chase/charge 상태는 action 이 바꾼다). holdT = 나선·파동 중 제자리
+    if (b.holdT > 0) b.setVelocity(0, 0);
+    else if (b.def.type === 'caster') b.setVelocity(Math.cos(b.t * 0.8) * 30, Math.sin(b.t * 1.1) * 30);
     else if (b.mv === 'charge') {
       b.chargeT -= dt;
       if (b.chargeT <= 0 || b.body.blocked.none === false) { b.mv = 'still'; b.setVelocity(0, 0); }
@@ -337,10 +351,12 @@ export const bossMethods = {
   bossAct(b, a, ang) {
     const p = this.player;
     const summon = (n, kindOf, x, y, spread) => {
+      const out = [];
       for (let i = 0; i < n && this.minionCount() < MINION_CAP; i++) {
         const e = this.spawnEnemy(x + Phaser.Math.Between(-spread, spread), y + Phaser.Math.Between(-spread, spread), kindOf(i));
-        if (e) e.fromBoss = true;
+        if (e) { e.fromBoss = true; out.push(e); }
       }
+      return out;
     };
     switch (a.type) {
       case 'telegraph': this.bossTelegraph(b, a, ang); break;
@@ -353,11 +369,14 @@ export const bossMethods = {
         b.mv = 'still'; b.setVelocity(0, 0); this.bossTint(b); this.bossAnim(b, 'attack');
         this.bossFx('bigBoom', b);
         this.shake(220, 0.012); sfx('boom');
-        for (let i = 0; i < a.n; i++) this.enemyShot(b.x, b.y, (Math.PI * 2 * i) / a.n, 90, a.dmg, 'ebullet');
+        for (let i = 0; i < a.n; i++) this.bossShot(b, a, b.x, b.y, (Math.PI * 2 * i) / a.n, 90, a.dmg, 'ebullet');
         break;
       case 'summon':
         this.bossTint(b); this.bossAnim(b, 'attack');
-        summon(a.n, i => a.kinds[i % a.kinds.length], b.x, b.y, 30);
+        {
+          const list = summon(a.n, i => a.kinds[i % a.kinds.length], b.x, b.y, 30);
+          if (a.hunt) this.huntTask(b, list, a.hunt); // 사냥: 짧은 예고 뒤 곧은 돌진(그림자 사제 2페이즈)
+        }
         this.bossFx('sporeBurst', b, { palette: ['#4a235a', '#8e44ad', '#d2b4de'] });
         break;
       case 'puddle':
@@ -378,18 +397,24 @@ export const bossMethods = {
       case 'fan': {
         this.bossTint(b); this.bossAnim(b, 'attack');
         const base = b.ang ?? ang;
-        for (let i = 0; i < a.n; i++) this.enemyShot(b.x, b.y, base - a.spread / 2 + (a.spread * i) / Math.max(1, a.n - 1), 110, a.dmg, 'ebullet');
+        for (let i = 0; i < a.n; i++) this.bossShot(b, a, b.x, b.y, base - a.spread / 2 + (a.spread * i) / Math.max(1, a.n - 1), 110, a.dmg, 'ebullet');
         sfx('shoot');
         break;
       }
       case 'ring': {
         this.bossTint(b); this.bossAnim(b, 'attack');
         const off = Math.random() * Math.PI;
-        for (let i = 0; i < a.n; i++) this.enemyShot(b.x, b.y, off + (Math.PI * 2 * i) / a.n, 75, a.dmg, 'sbullet');
+        for (let i = 0; i < a.n; i++) this.bossShot(b, a, b.x, b.y, off + (Math.PI * 2 * i) / a.n, 75, a.dmg, 'sbullet');
         sfx('shoot');
         break;
       }
       case 'blind': this.bossTint(b); this.bossAnim(b, 'attack'); this.startBlind(b, a); break;
+      // ── 일반 공격 타입(src/sim/bossAttacks.js 계획 → 여기서 그리기·판정) ──
+      case 'spiral': this.bossTint(b); this.bossAnim(b, 'attack'); this.atkSpiral(b, a); break;
+      case 'aimedFan': this.bossTint(b); this.bossAnim(b, 'attack'); this.atkFan(b, a, ang); break;
+      case 'decoy': this.bossTint(b); this.bossAnim(b, 'attack'); this.spawnDecoys(b, a); break;
+      case 'lightLanes': this.bossTint(b); this.bossAnim(b, 'attack'); this.atkLanes(b, a); break;
+      case 'bellWave': this.bossTint(b); this.bossAnim(b, 'attack'); this.atkBell(b, a); break;
       // ── 최종 보스(검은 증류체): src/sim/finalBoss.js ──
       case 'burners': case 'drip': this.bossTint(b); this.bossAnim(b, 'attack'); this.fbZones(b, a); break;
       case 'heatRing': this.fbHeatRing(b, a); break;
@@ -400,10 +425,17 @@ export const bossMethods = {
       case 'teleport': {
         this.bossTint(b);
         this.bossFx('darkBoom', b);
-        const tx = Phaser.Math.Clamp(p.x + Phaser.Math.Between(-90, 90), b.home.x - 150, b.home.x + 150);
-        const ty = Phaser.Math.Clamp(p.y + Phaser.Math.Between(-60, 60), b.home.y - 50, b.home.y + 40);
-        const gc = this.grid[Math.floor(ty / TILE)]?.[Math.floor(tx / TILE)];
-        if (gc && '.,*'.includes(gc)) b.setPosition(tx, ty);
+        // minDist: 플레이어 바로 옆에 내려앉지 않게(순간이동 직후 원형 탄을 피할 거리). 몇 번 다시 뽑고, 안 되면 마지막 후보
+        let tx = b.x, ty = b.y;
+        for (let k = 0; k < (a.minDist ? 8 : 1); k++) {
+          const cx = Phaser.Math.Clamp(p.x + Phaser.Math.Between(-90, 90), b.home.x - 150, b.home.x + 150);
+          const cy = Phaser.Math.Clamp(p.y + Phaser.Math.Between(-60, 60), b.home.y - 50, b.home.y + 40);
+          const gc = this.grid[Math.floor(cy / TILE)]?.[Math.floor(cx / TILE)];
+          if (!gc || !'.,*'.includes(gc)) continue;
+          tx = cx; ty = cy;
+          if (!a.minDist || Math.hypot(cx - p.x, cy - p.y) >= a.minDist) break;
+        }
+        b.setPosition(tx, ty);
         if (a.summon) summon(a.summon.n, () => a.summon.kind, tx, ty + 10, 20);
         break;
       }
@@ -435,6 +467,23 @@ export const bossMethods = {
     } else if (of === 'fan') {
       const sp = act.spread || 1;
       this.warnShape((g) => { red(g); g.slice(b.x, b.y, 120, ang - sp / 2, ang + sp / 2, false); g.fillPath(); g.strokePath(); }, dur);
+    } else if (of === 'spiral') { // 첫 발 방향에 보라 갈래 선(어느 쪽에서 돌기 시작하는지)
+      b.tgt = spiralPlan(act, b.runner.rng); b.holdT = dur + busyOf(act);
+      const arms = b.tgt.filter((s) => s.t === 0), cx = Math.round(b.x), cy = Math.round(b.y);
+      this.warnShape((g) => { g.lineStyle(2, 0xb070ff, 1); for (const s of arms) g.lineBetween(cx, cy, Math.round(cx + Math.cos(s.ang) * 48), Math.round(cy + Math.sin(s.ang) * 48)); g.strokeCircle(cx, cy, 14); }, dur);
+    } else if (of === 'aimedFan') { // 예고 때 방향 고정 → 갈래마다 붉은 선
+      const cx = Math.round(b.x), cy = Math.round(b.y), rays = fanPlan(act, ang).filter((s) => s.t === 0);
+      this.warnShape((g) => { g.lineStyle(1, 0xff3b3b, 1); for (const s of rays) g.lineBetween(cx, cy, Math.round(cx + Math.cos(s.ang) * 150), Math.round(cy + Math.sin(s.ang) * 150)); }, dur);
+    } else if (of === 'decoy') { // 분신이 설 자리마다 보라 고리(어디가 진짜인지는 실행 뒤 윤곽으로)
+      b.tgt = this.decoySpots(b, act);
+      this.warnShape((g) => { g.lineStyle(2, 0xb070ff, 1); for (const s of b.tgt.spots) g.strokeCircle(s.x, s.y + 8, 14); }, dur);
+    } else if (of === 'lightLanes') {
+      this.bossFx('hitSpark', b, { palette: ENV_RAMP.violet }); // 줄 예고는 실행 때(플레이어 자리 기준) 깔린다
+    } else if (of === 'bellWave') { // 고리가 닿는 끝(rMax)마다 창백한 원 = 이 밖이 안전
+      const c = { x: Math.round(b.x), y: Math.round(b.y) };
+      b.tgt = [c]; b.holdT = dur + busyOf(act);
+      this.warnShape((g) => { for (const w of bellPlan(act)) g.lineStyle(1, 0xb4cce4, 1).strokeCircle(c.x, c.y, w.rMax); g.fillStyle(0xb4cce4, 0.12).fillCircle(c.x, c.y, Math.max(...act.r)); }, dur);
+      sfx('brew');
     } else if (of === 'blind') {
       this.blindWarn(b, dur);
     } else if (of === 'summon' || of === 'teleport') {
@@ -509,6 +558,290 @@ export const bossMethods = {
     else B.img.destroy();
   },
 
+  // ───────── 일반 공격 타입 실행부: spiral·aimedFan·decoy·lightLanes·bellWave (+ 사냥 유령·페이즈 전환 연출) ─────────
+  // 계획(위치·시각)은 src/sim/bossAttacks.js 순수 함수, 규칙은 src/sim/bossPattern.js checkPattern. 여기서는 그리기·판정만.
+  // 진행물은 '과제(task)'로 매 프레임 updateBoss가 돌린다 → 일시정지·컷 동안 멈추고, 보스가 사라지거나 페이즈가 바뀌면 정리된다.
+  /** 보스 탄 + 로그 출처 이름(owner = '보스id:공격', enemies.js hurtPlayer의 devLog 'hit' src) */
+  bossShot(b, a, x, y, ang, spd, dmg, tex = 'sbullet') {
+    this.enemyShot(x, y, ang, spd, dmg, tex);
+    const list = this.ebullets.getChildren(), o = list[list.length - 1];
+    if (o) o.owner = `${b.bossId || 'boss'}:${a.type}`;
+    return o;
+  },
+  /** 탄이 아닌 판정(줄·파동)의 출처: 넉백 기준점 + owner */
+  hitSrc(b, a, x, y) { return { x, y, owner: `${b.bossId || 'boss'}:${a.type}` }; },
+  bossTask(b, T) {
+    if (!this.btasks || this.btasks.b !== b) { this.bossClearTasks(); this.btasks = { b, list: [] }; }
+    T.age = 0;
+    this.btasks.list.push(T);
+    return T;
+  },
+  runBossTasks(dt) {
+    const S = this.btasks;
+    if (!S) return;
+    for (const T of [...S.list]) {
+      if (this.btasks !== S) return;
+      if (!S.list.includes(T)) continue;
+      T.age += dt;
+      if (T.update(dt, T.age)) { T.end?.(); const i = S.list.indexOf(T); if (i >= 0) S.list.splice(i, 1); }
+    }
+  },
+  bossClearTasks() {
+    const S = this.btasks;
+    if (!S) return;
+    this.btasks = null;
+    for (const T of S.list) T.end?.();
+    this.bossOutline(null);
+  },
+
+  /** 회전 나선: 계획(예고 때 정함)대로 갈래마다 탄 */
+  atkSpiral(b, a) {
+    const plan = b.tgt?.[0]?.ang != null ? b.tgt : spiralPlan(a, b.runner.rng);
+    b.tgt = null;
+    let k = 0, waves = 0, last = -1;
+    this.bossTask(b, { update: (dt, age) => {
+      while (k < plan.length && plan[k].t <= age) {
+        const s = plan[k++];
+        this.bossShot(b, a, b.x, b.y, s.ang, a.speed || 70, a.dmg);
+        if (s.t !== last) { last = s.t; if (waves++ % 3 === 0) sfx('shoot'); }
+      }
+      return k >= plan.length;
+    } });
+  },
+  /** 조준 갈래: 예고 때 고정한 방향(b.ang)으로 volleys번 */
+  atkFan(b, a, ang) {
+    const plan = fanPlan(a, b.ang ?? ang);
+    let k = 0;
+    this.bossTask(b, { update: (dt, age) => {
+      let shot = false;
+      while (k < plan.length && plan[k].t <= age) { const s = plan[k++]; this.bossShot(b, a, b.x, b.y, s.ang, a.speed || 110, a.dmg, 'ebullet'); shot = true; }
+      if (shot) sfx('shoot');
+      return k >= plan.length;
+    } });
+  },
+  /** 스테인드 빛기둥: 켜질 줄이 warn초 동안 짙어지다(색 유리 4색) 한꺼번에 내리꽂힌다. 어두운 줄이 안전 */
+  atkLanes(b, a) {
+    const p = this.player, box = b.arenaBox, plan = lanePlan(a, box, p, b.runner.rng);
+    const COLS = [0x9a66e0, 0xe0b04a, 0xc8a4ff, 0xd0607a], g = this.add.graphics().setDepth(3);
+    const rect = (l) => (plan.orient === 'h' ? [box.x0, l.a0, box.x1 - box.x0, l.a1 - l.a0] : [l.a0, box.y0, l.a1 - l.a0, box.y1 - box.y0]);
+    const draw = (k, boom) => {
+      g.clear();
+      plan.lanes.forEach((l, i) => {
+        if (!l.lit) return;
+        const [x, y, w, h] = rect(l), c = boom ? 0xf0e4ff : COLS[i % COLS.length];
+        g.fillStyle(c, boom ? 0.7 : 0.1 + 0.32 * k).fillRect(x, y, w, h);
+        g.lineStyle(1, COLS[i % COLS.length], 1);
+        if (plan.orient === 'h') { g.lineBetween(x, y, x + w, y); g.lineBetween(x, y + h - 1, x + w, y + h - 1); }
+        else { g.lineBetween(x, y, x, y + h); g.lineBetween(x + w - 1, y, x + w - 1, y + h); }
+      });
+    };
+    let boomed = false;
+    sfx('brew');
+    this.bossTask(b, { update: (dt, age) => {
+      if (!boomed) {
+        const k = Math.min(1, age / plan.warn);
+        draw(k > 0.75 && Math.floor(age * 12) % 2 ? 1 : k, false); // 마지막 1/4은 깜박임
+        if (age < plan.warn) return false;
+        boomed = true;
+        draw(1, true);
+        this.tweens.add({ targets: g, alpha: 0, duration: 320 });
+        plan.lanes.forEach((l) => {
+          if (!l.lit) return;
+          const [x, y, w, h] = rect(l);
+          for (const f of [0.25, 0.75]) this.fx.spawn('flamePillar', Math.round(x + (plan.orient === 'h' ? w * f : w / 2)), Math.round(y + (plan.orient === 'h' ? h / 2 : h * f)), { palette: ENV_RAMP.violet, alpha: 0.85 }); // 빛기둥
+        });
+        this.shake(160, 0.006); sfx('boom');
+        const pl = this.player;
+        if (laneHit(plan, pl.x, pl.y)) {
+          const c = plan.orient === 'h' ? pl.y : pl.x, l = plan.lanes.find((q) => q.lit && c >= q.a0 && c < q.a1), mid = (l.a0 + l.a1) / 2;
+          this.hurtPlayer(a.dmg, this.hitSrc(b, a, plan.orient === 'h' ? pl.x : mid, plan.orient === 'h' ? mid : pl.y));
+        }
+        return false;
+      }
+      return age >= plan.warn + 0.35;
+    }, end: () => g.destroy() });
+  },
+  /** 종소리 파동: 예고 때 고정한 자리에서 고리가 퍼져 rMax에서 사라진다. 고리마다 한 번만 맞는다 */
+  atkBell(b, a) {
+    const c = b.tgt?.[0] && b.tgt[0].ang == null ? b.tgt[0] : { x: Math.round(b.x), y: Math.round(b.y) };
+    b.tgt = null;
+    const plan = bellPlan(a), spd = a.speed || 120, hit = new Set(), rung = new Set(), g = this.add.graphics().setDepth(860);
+    this.bossTask(b, { update: (dt, age) => {
+      g.clear();
+      let alive = false;
+      plan.forEach((w, i) => {
+        if (age < w.at) { alive = true; return; }
+        if (!rung.has(i)) { rung.add(i); sfx('boom'); this.shake(120, 0.005); this.fx.spawn('hitSpark', c.x, c.y, { palette: ENV_RAMP.bell }); }
+        const r = (age - w.at) * spd;
+        if (r > w.rMax) return;
+        alive = true;
+        const ri = Math.round(r);
+        g.lineStyle(a.w || 10, 0xb4cce4, 0.4 + 0.35 * (1 - r / w.rMax)).strokeCircle(c.x, c.y, ri);
+        g.lineStyle(1, 0xeef6ff, 0.95).strokeCircle(c.x, c.y, ri);
+      });
+      const p = this.player;
+      for (const i of bellHits(a, age, Math.hypot(p.x - c.x, p.y - c.y))) if (!hit.has(i)) { hit.add(i); this.hurtPlayer(a.dmg, this.hitSrc(b, a, c.x, c.y)); }
+      return !alive;
+    }, end: () => g.destroy() });
+  },
+
+  /** 분신 지점(바닥·아레나 안만, 아니면 집 자리) */
+  decoySpots(b, a) {
+    const plan = decoyPlan(a, b.home, b.runner.rng);
+    const ok = (s) => this.inArena(s.x, s.y) && '.,*'.includes(this.grid[Math.floor(s.y / TILE)]?.[Math.floor(s.x / TILE)] || '#');
+    plan.spots = plan.spots.map((s) => (ok(s) ? s : { x: Math.round(b.home.x), y: Math.round(b.home.y) }));
+    return plan;
+  },
+  /** 그림자 분신: 진짜는 한 지점으로 옮기고 보라 윤곽, 나머지 지점에 같은 모습의 분신(탄을 쏘고, pop만큼 맞으면 터진다) */
+  spawnDecoys(b, a) {
+    const plan = b.tgt?.spots ? b.tgt : this.decoySpots(b, a);
+    b.tgt = null;
+    this.clearDecoys();
+    const real = plan.spots[plan.real];
+    b.setPosition(real.x, real.y);
+    this.bossFx('darkBoom', b, { palette: ENV_RAMP.violet });
+    const popHp = Math.max(1, Math.round(b.maxHp * a.pop)), list = [];
+    plan.spots.forEach((s, i) => {
+      if (i === plan.real) return;
+      const e = this.enemies.create(s.x, s.y, b.texture.key, b.frame.name);
+      const bw = Math.min(30, e.width - 4), bh = Math.min(30, e.height - 6);
+      e.body.setSize(bw, bh).setOffset((e.width - bw) / 2, Math.max(0, e.height - bh - 4));
+      e.setScale(b.baseScale);
+      if (b.anims_ && b.anims.currentAnim) e.play(b.anims.currentAnim.key);
+      // 보상 없는 적: 체력은 크게 두고 popAt 아래로 내려가면 여기서 터뜨린다(killEnemy 보상·경험치를 타지 않게)
+      e.def = { name: b.def.name, hp: popHp, spd: 0, dmg: a.dmg, exp: 0, gold: [0, 0], drop: [b.def.drop, 0] };
+      e.type = 'decoy'; e.owner = `${b.bossId}:decoy`;
+      e.hp = e.maxHp = 1e9; e.popAt = e.maxHp - popHp;
+      Object.assign(e, { slow: 0, poison: 0, hitT: 0, shot: 99, phaseT: 0, baseScale: b.baseScale, morphing: true, wind: null, dsh: (a.every || 2.6) * (0.6 + 0.4 * list.length) });
+      this.bossFx('darkBoom', e, { palette: ENV_RAMP.violet });
+      list.push(e);
+    });
+    sfx('dash');
+    const pop = (e, hit) => { if (!e.active) return; this.bossFx(hit ? 'darkBoom' : 'poof', e, { palette: ENV_RAMP.violet }); if (hit) { this.floatText(e.x, e.y - 30, '분신', '#c8a4ff'); sfx('hit'); } e.destroy(); };
+    this.bossTask(b, { decoys: list, update: (dt, age) => {
+      const p = this.player;
+      for (const e of [...list]) {
+        const gone = !e.active || e.hp <= e.popAt || age >= (a.life || 10);
+        if (gone) { pop(e, e.active && e.hp <= e.popAt); list.splice(list.indexOf(e), 1); continue; }
+        e.setVelocity(0, 0).setFlipX(p.x < e.x).setDepth(e.y + 10);
+        pixelSquash(e, e.baseScale, Math.sin(this.time.now / 260) * 0.03); // 진짜와 같은 숨쉬기
+        e.dsh -= dt;
+        if (e.wind == null && e.dsh <= 0.45) e.wind = Math.atan2(p.y - e.y, p.x - e.x); // 0.45초 예고(붉은 빛) 뒤 그 방향으로
+        if (e.wind != null) e.setTint(0xff7755);
+        if (e.dsh <= 0) { this.bossShot(b, a, e.x, e.y, e.wind, a.speed || 80, a.dmg); sfx('shoot'); e.wind = null; e.dsh = a.every || 2.6; e.clearTint(); }
+      }
+      if (list.length) { b.setFlipX(p.x < b.x); this.bossOutline(b); } else this.bossOutline(null);
+      return !list.length;
+    }, end: () => { for (const e of list) pop(e, false); this.bossOutline(null); } });
+  },
+  clearDecoys() {
+    const S = this.btasks;
+    if (!S) return;
+    for (const T of S.list.filter((t) => t.decoys)) { T.end(); S.list.splice(S.list.indexOf(T), 1); }
+  },
+  /** 진짜 표시: 같은 프레임을 보라 단색으로 상하좌우 1px 밀어 몸 뒤에 깐다(코드 도트 윤곽). b=null이면 걷는다 */
+  bossOutline(b) {
+    if (!b || !b.active) { for (const o of this.bOutline || []) o.destroy(); this.bOutline = null; return; }
+    const O = this.bOutline ||= [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([dx, dy]) => Object.assign(this.add.image(0, 0, b.texture.key).setTintFill(0xb070ff), { dx, dy }));
+    const al = 0.8 + Math.sin(this.time.now / 140) * 0.15;
+    for (const o of O) o.setTexture(b.texture.key, b.frame.name).setOrigin(b.originX, b.originY).setScale(b.scaleX, b.scaleY).setFlipX(b.flipX)
+      .setPosition(Math.round(b.x) + o.dx, Math.round(b.y) + o.dy).setDepth(b.depth - 0.5).setAlpha(al);
+  },
+  /** 사냥 유령: 기다림 → 예고(붉은 빛 + 돌진 선, 어둠 위에 보임) → 곧은 돌진(방향은 예고 때 고정). life초 뒤(어둠이 걷히면) 흩어진다 */
+  huntTask(b, list, h) {
+    if (!list.length) return;
+    const rng = b.runner.rng, lines = this.add.graphics().setDepth(883);
+    for (const e of list) { e.owner = `${b.bossId}:hunt`; e.hunt = { st: 'wait', t: h.every * (0.5 + rng() * 0.6), ang: 0 }; }
+    this.bossTask(b, { update: (dt, age) => {
+      lines.clear();
+      if (age >= (h.life || 8)) return true; // 흩어짐은 end에서
+      const p = this.player;
+      let any = false;
+      for (const e of list) {
+        if (!e.active) continue;
+        any = true;
+        const H = e.hunt;
+        H.t -= dt;
+        if (H.st === 'wait') { if (H.t <= 0) { H.st = 'wind'; H.t = h.windup; H.ang = Math.atan2(p.y - e.y, p.x - e.x); } }
+        else if (H.st === 'wind') {
+          e.setVelocity(0, 0).setTint(0xff7755);
+          const L = h.speed * h.dash, x = Math.round(e.x), y = Math.round(e.y);
+          lines.lineStyle(1, 0xff7a7a, 0.9).lineBetween(x, y, Math.round(x + Math.cos(H.ang) * L), Math.round(y + Math.sin(H.ang) * L));
+          if (H.t <= 0) { H.st = 'dash'; H.t = h.dash; sfx('dash'); }
+        } else {
+          e.setVelocity(Math.cos(H.ang) * h.speed, Math.sin(H.ang) * h.speed);
+          if (H.t <= 0) { H.st = 'wait'; H.t = h.every; }
+        }
+      }
+      return !any;
+    }, end: () => { lines.destroy(); for (const e of list) if (e.active) { this.fx.spawn('poof', e.x, e.y, { palette: ENV_RAMP.violet }); e.destroy(); } } }); // 시간 끝·페이즈 전환·처치 때 흩어진다
+  },
+
+  // ───────── 페이즈 전환 연출(phases[i].cut → src/sim/bossIntro.js PHASE_CUT) ─────────
+  // 연출 중: cutscene(조작 정지·World.update 정지)·물리 정지·보스 피해 무효(끝날 때 체력 복구)·탄/예고/진행물 정리. 끝나면 새 페이즈 주기를 처음부터
+  bossPhaseCut(b, to) {
+    const ph = b.def.phases[to], seq = ph.cut && PHASE_CUT[ph.cut.kind];
+    if (!seq) return false;
+    if (this.bcut) this.endPhaseCut(this.bcut);
+    this.endBlind(true);
+    this.bossClearTasks();
+    for (const g of this.warnings || []) if (g.active) g.destroy();
+    this.warnings = [];
+    this.ebullets.clear(true, true);
+    this.cutscene = true;
+    this.physics.world.pause();
+    b.setVelocity(0, 0); b.holdT = 0; b.tgt = null;
+    this.bossTint(b); this.bossAnim(b, 'enraged');
+    const C = this.bcut = { b, timers: [], hp0: b.hp, last: null };
+    const later = (ms, fn, always) => C.timers.push(this.time.delayedCall(ms, () => { if (this.bcut === C && (always || b.active)) fn(); }));
+    for (const beat of seq.beats) later(beat.at, () => this.cutBeat(b, ph, beat, C));
+    later(ph.cut.ms, () => this.endPhaseCut(C), true);
+    devLog('boss_phase', { boss: b.bossId, phase: to, hpPct: +(b.hp / b.maxHp).toFixed(3) });
+    return true;
+  },
+  cutBeat(b, ph, beat, C) {
+    const mid = Math.round(b.y + (0.5 - b.originY) * b.displayHeight), feet = Math.round(b.y + (1 - b.originY) * b.displayHeight), x0 = Math.round(b.x);
+    if (beat.env?.pulse) this.env.pulse(...beat.env.pulse);
+    if (beat.shake) this.shake(beat.shake[0], beat.shake[1]);
+    if (beat.sfx) sfx(beat.sfx);
+    for (const f of beat.fx || []) fxPoints(f).forEach(([dx, dy], i) => C.timers.push(this.time.delayedCall((f.delay || 0) + i * (f.every || 0), () => {
+      const o = { scale: Math.min(FX_CAP.scale, f.scale || 1) };
+      if (f.palette) o.palette = f.palette;
+      if (f.alpha) o.alpha = f.alpha;
+      if (f.life) o.life = f.life;
+      this.fx.spawn(f.name, x0 + dx, (f.at === 'boss' ? mid + (FX_HEART[f.name] || 0) : feet) + dy, o);
+    })));
+    if (beat.flicker) for (let i = 0; i <= beat.flicker; i++) C.timers.push(this.time.delayedCall(i * 90, () => b.active && b.setAlpha(i % 2 || i === beat.flicker ? 1 : 0.35)));
+    if (beat.spawn) { const m = ph.cycle.find((c) => c.action.type === beat.spawn); if (m) { this.bossAct(b, m.action, 0); C.last = moveKey(m); } }
+    if (beat.crack) this.cutCrack(b, feet);
+    if (beat.toast) this.ui.toast(beat.toast, '#c8a4ff', 'combat');
+  },
+  endPhaseCut(C) {
+    for (const t of C.timers) t.remove(false);
+    if (this.bcut === C) this.bcut = null;
+    this.cutscene = false;
+    this.physics.world.resume();
+    const b = C.b;
+    if (!b.active) return;
+    b.hp = Math.max(b.hp, C.hp0); // 연출 중 피해 무효
+    b.setAlpha(1); this.bossTint(b); this.bossAnim(b, 'idle');
+    b.runner.restart(C.last); // 컷에서 이미 쓴 공격(분신)은 바로 다시 나오지 않게
+    this.ui.bossBar(b.def.name, b.hp / b.maxHp);
+  },
+  /** 종이 깨진 자리: 발밑에서 뻗는 1px 금(정수 좌표, 연출용 난수), 3초 뒤 걷힘 */
+  cutCrack(b, feet) {
+    const g = this.add.graphics().setDepth(2), cx = Math.round(b.x);
+    for (let k = 0; k < 6; k++) {
+      let x = cx, y = feet, an = (Math.PI * 2 * k) / 6 + Math.random() * 0.5;
+      for (let s = 0; s < 6; s++) {
+        const nx = Math.round(x + Math.cos(an) * 8), ny = Math.round(y + Math.sin(an) * 5);
+        g.lineStyle(1, s < 2 ? 0xeef6ff : 0x4e6a92, 1).lineBetween(x, y, nx, ny);
+        x = nx; y = ny; an += (Math.random() - 0.5) * 0.9;
+      }
+    }
+    this.tweens.add({ targets: g, alpha: 0, delay: 2500, duration: 600, onComplete: () => g.destroy() });
+  },
+
   /** 예고 틴트 해제(자리표시 틴트는 유지) */
   bossTint(b) { if (b.phTint) b.setTint(b.phTint); else b.clearTint(); },
 
@@ -541,6 +874,8 @@ export const bossMethods = {
     this.boss = null;
     this.endBlind(true); // 요청 6: 사제가 쓰러지면 어둠도 걷힌다
     this.fbClear();
+    this.bossClearTasks(); // 나선·파동·분신·사냥 정리
+    if (this.bcut) this.endPhaseCut(this.bcut);
     this.env.stop(); // 보스가 쓰러지면 환경 연출이 서서히 걷힌다
     this.ui.bossBar(null);
     this.openArena();

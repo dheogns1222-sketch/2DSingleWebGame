@@ -4,6 +4,7 @@ import { floatOnce } from './dmgtext.js';
 import { stats } from '../state.js';
 import { sfx } from '../audio.js';
 import { DASH, dashInfo, tryDash, clampDashSpeed } from '../sim/dash.js';
+import { devHeal } from '../devhook.js';
 
 export const combatMethods = {
 
@@ -135,12 +136,22 @@ export const combatMethods = {
           b.setVelocity(Math.cos(a) * b.speed, Math.sin(a) * b.speed);
         }
       }
-      b.rotation = Math.atan2(b.body.velocity.y, b.body.velocity.x);
-      // Lv2+ 잔상 꼬리: 일정 간격으로 탄 모습을 남기고 빠르게 지움
+      const ang = Math.atan2(b.body.velocity.y, b.body.velocity.x);
+      // 스킬 탄 모양(data SKILL_LOOK.shape): 도트를 비스듬히 돌리지 않는다(돌리면 도트가 찌그러짐)
+      if (b.shape === 'dir') {
+        // 8방향: 짝수 = 키(0°), 홀수 = 키_d(45°), 둘 다 90° 단위로만 돌림 → 픽셀 격자 그대로
+        const k = ((Math.round(ang / (Math.PI / 4)) % 8) + 8) % 8, key = k % 2 ? b.tex0 + '_d' : b.tex0;
+        if (b.texture.key !== key && this.textures.exists(key)) { b.setTexture(key); this.fitBullet(b, b.bw, b.bh); }
+        b.rotation = Math.floor(k / 2) * (Math.PI / 2);
+      } else if (b.shape === 'orb' || b.shape === 'flick') {
+        b.rotation = 0;
+        if (b.shape === 'flick' && (b.flT = (b.flT || 0) + 1) % 6 === 0) { const key = b.texture.key === b.tex0 ? b.tex0 + '1' : b.tex0; if (this.textures.exists(key)) b.setTexture(key); } // 2프레임 깜박
+      } else b.rotation = ang;
+      // Lv2+ 잔상 꼬리: 일정 간격으로 탄 모습(1배·같은 각도)을 남기고 투명도만 줄여 지움. Lv3+는 스킬 2색으로 물들임
       if (b.trail && (b.trailT = (b.trailT || 0) + 1) % 3 === 0) {
-        const g = this.add.image(b.x, b.y, b.texture.key).setRotation(b.rotation).setScale(b.scaleX * 0.85, b.scaleY * 0.85).setDepth(690).setAlpha(0.45);
-        if (b.tintTopLeft !== 0xffffff) g.setTint(b.tintTopLeft);
-        this.tweens.add({ targets: g, alpha: 0, scale: 0.3, duration: 160, onComplete: () => g.destroy() });
+        const g = this.add.image(Math.round(b.x), Math.round(b.y), b.texture.key).setRotation(b.rotation).setDepth(690).setAlpha(0.45);
+        if (b.trailCol) g.setTint(b.trailCol); else if (b.tintTopLeft !== 0xffffff) g.setTint(b.tintTopLeft);
+        this.tweens.add({ targets: g, alpha: 0, duration: 160, onComplete: () => g.destroy() });
       }
     }
   },
@@ -148,7 +159,7 @@ export const combatMethods = {
   killBullet(b) {
     if (!b.active) return;
     if (b.explode) {
-      if (b.sk) this.skBlast(b.sk, b.x, b.y, b.explode, b.dmg * 0.6, 'smallBoom', null, false);
+      if (b.sk) this.skBlast(b.sk, b.x, b.y, b.explode, b.dmg * 0.6, b.sk.fx || 'smallBoom', null, false); // data SKILL_LOOK.fx
       else this.blast(b.x, b.y, b.explode, b.dmg * 0.6, 0xff8c42, 'smallBoom');
     }
     b.destroy();
@@ -160,7 +171,9 @@ export const combatMethods = {
     if (b.hitSet && b.hitSet.has(e)) return;
     this.damageEnemy(e, b.dmg, null, b.sk);
     if (b.basic) this.essenceGain(!e.active || e.hp <= 0);
+    if (b.sk?.drain) devHeal(b.sk.id + ':drain', this.state.hp, stats(this.state).hp, b.dmg * b.sk.drain); // 개발 로그
     if (b.sk?.drain) { const st = stats(this.state); this.state.hp = Math.min(st.hp, this.state.hp + b.dmg * b.sk.drain); }
+    if (b.sk?.drainLook) this.drainWisp(e.x, e.y); // 흡혈 외형: 넋이 시전자에게 날아옴
     if (b.slowOnHit && e.active) e.slow = b.slowOnHit;
     if (b.sk) this.skillHit(b.sk, b.x, b.y, e, b.dmg, Math.atan2(b.body.velocity.y, b.body.velocity.x), !!b.explode);
     else this.fx.spawn('hitSpark', b.x, b.y, { angle: Math.atan2(b.body.velocity.y, b.body.velocity.x) });

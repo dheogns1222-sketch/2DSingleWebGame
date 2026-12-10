@@ -4,8 +4,9 @@
 import { MAPS, ITEMS, ENEMIES, MAX_LV } from '../data.js';
 import { stats, newState, maxSlots } from '../state.js';
 import { setSeed, getSeed, rngCalls } from '../sim/rng.js';
-import { devLogs } from '../devhook.js';
-import { playerAt, BOSS_LV } from '../sim/balance.js';
+import { devLogs, devWatch, devClear } from '../devhook.js';
+import { playerAt, BOSS_LV, bossTTK } from '../sim/balance.js';
+import { QUERIES, QUERY_NAMES, runQuery, toText, fights } from '../sim/logQueries.js';
 import { SKILLS } from '../data/skills.js';
 import { MAX_TIER, TIER_NAME, effTier } from '../sim/skillTier.js';
 import { BRANCHES, TIER_LV } from '../data/skillTree.js';
@@ -14,13 +15,13 @@ const dev = { god: false, overlay: true };
 const scene = () => window.GAME && window.GAME.scene.getScene('World');
 
 const CSS = `
-#devbar{position:fixed;left:50%;top:8px;transform:translateX(-50%);z-index:9999;display:none;width:min(560px,92vw);font:12px/1.4 Galmuri11,monospace;background:#0b0a12ee;border:1px solid #5c4b8a;color:#e8e3ff;padding:6px}
+#devbar{position:fixed;left:50%;top:8px;transform:translateX(-50%);z-index:9999;display:none;width:min(760px,96vw);font:12px/1.4 Galmuri11,monospace;background:#0b0a12ee;border:1px solid #5c4b8a;color:#e8e3ff;padding:6px}
 #devbar input{width:100%;box-sizing:border-box;background:#15122a;color:#fff;border:1px solid #3a2f5c;padding:4px 6px;font:inherit}
-#devbar pre{margin:4px 0 0;max-height:160px;overflow:auto;white-space:pre-wrap;color:#b9b0e6}
+#devbar pre{margin:4px 0 0;max-height:60vh;overflow:auto;white-space:pre;color:#b9b0e6}
 #devov{position:fixed;right:8px;bottom:64px;z-index:9998;font:11px/1.35 Galmuri11,monospace;background:#0b0a12cc;border:1px solid #3a2f5c;color:#d8d2ff;padding:6px 8px;white-space:pre;pointer-events:none;max-width:44vw}
 #devtag{position:fixed;left:8px;bottom:4px;z-index:9998;font:10px Galmuri11,monospace;color:#ff7ab6;pointer-events:none}`;
 
-const HELP = `명령: help · stage <boss1~4·lt1~3>(보스 스테이지 바로) · seed [n] · go <맵> [표식] · boss · lv <n> · give <아이템> [개수] · gold <n> · tier <스킬> <0~3> · reward(레벨 보상 받기) · heal · god · ov · log(플레이 로그 내보내기) · logclear · new(새 게임, 개발용 저장 공간)
+const HELP = `명령: help · stage <boss1~4·lt1~3>(보스 스테이지 바로) · seed [n] · go <맵> [표식] · boss · lv <n> · give <아이템> [개수] · gold <n> · tier <스킬> <0~3> · reward(레벨 보상 받기) · heal · god · ov · log(플레이 로그 내보내기) · logclear · q <쿼리|list> [전투번호](현재 로그 분석, docs/balance/log-queries.md) · new(새 게임, 개발용 저장 공간)
 맵: ${Object.keys(MAPS).join(' ')}`;
 
 // stage: 보스 스테이지 바로 플레이(권장 레벨·대표 장비/스킬·선행 진행 플래그를 맞춘 뒤 보스방 앞으로)
@@ -77,6 +78,8 @@ function run(line) {
       setupStage(S, id);
       S.enterMap(STAGE_MAP[id], 'P');
       placeAt(scene(), 'K');
+      // 맵 진입 컷신·대화가 끝나면 플레이어를 입구로 돌려놓는 흐름이 있어, 컷신이 끝난 뒤 한 번 더 보스방 앞으로(최대 15초 대기)
+      { const t0 = Date.now(), map = STAGE_MAP[id]; const iv = setInterval(() => { const W = scene(); if (!W || W.mapId !== map || Date.now() - t0 > 15000) return clearInterval(iv); if (!W.cutscene && !W.ui.mode) { placeAt(W, 'K'); clearInterval(iv); } }, 250); }
       return `${id} 스테이지: Lv${S.state.lv} 대표 빌드 · 앞선 진행 완료 · 보스방 앞 (명령 없이 싸우면 log로 실측)`;
     }
     case 'boss': {
@@ -122,7 +125,15 @@ function run(line) {
       a.download = `playlog_v${__VERSION__}_${Date.now()}.json`; a.click();
       return `플레이 로그 ${data.events.length}건 내보냄 → node tools/calibrate.mjs <파일>`;
     }
-    case 'logclear': devLogs().length = 0; return '로그 비움';
+    case 'logclear': devClear(); return '로그 비움';
+    case 'q': {
+      // 플레이 로그 쿼리(src/sim/logQueries.js — 분석서·이름표와 같은 함수). 두 번째 인자 = 보스전 번호(fights 순서, 0부터)
+      const ev = devLogs();
+      if (!a[0] || a[0] === 'list') return '쿼리: ' + QUERY_NAMES.map((n) => n + ' — ' + QUERIES[n].def).join('\n') + '\n보스전 ' + (fights(ev).map((f, i) => `#${i} ${f.boss} ${f.end} ${Math.round(f.sec)}초`).join(' · ') || '없음') + ` · 이벤트 ${ev.length}건`;
+      const name = a[0].toUpperCase().startsWith('Q_') ? a[0].toUpperCase() : 'Q_' + a[0].toUpperCase();
+      if (!QUERIES[name]) return '없는 쿼리: ' + a[0] + ' (q list)';
+      return toText(runQuery(name, ev, { fight: a[1] != null ? +a[1] : undefined, sim: (id) => (BOSS_LV[id] ? bossTTK(id) : null) }));
+    }
     case 'god': dev.god = !dev.god; return '무적 ' + (dev.god ? '켬' : '끔');
     default: return '모르는 명령. help';
   }
@@ -142,7 +153,7 @@ function overlayText() {
     const near = es.map((e) => ({ e, d: Math.hypot(e.x - S.player.x, e.y - S.player.y) })).sort((p, q) => p.d - q.d).slice(0, 3);
     L.push(`적 ${es.length}` + near.map(({ e, d }) => ` | ${e.type || e.bossId || (e.def && e.def.name) || '보스'}${e.elite ? '★' : ''} ${e.ai ? e.ai.state : '-'} ${Math.round(d / 16)}칸 hp${Math.round(e.hp)}`).join(''));
   }
-  const logs = devLogs().slice(-6).map((g) => g.kind === 'drop' ? `드롭 ${g.mob}→${g.item} p${(+g.p).toFixed(2)} r${g.r.toFixed(2)} ${g.hit ? '성공' : '실패'}`
+  const logs = devLogs(true).filter((g) => g.kind === 'drop' || g.kind === 'forget' || g.kind === 'fish').slice(-6).map((g) => g.kind === 'drop' ? `드롭 ${g.mob}→${g.item} p${(+g.p).toFixed(2)} r${g.r.toFixed(2)} ${g.hit ? '성공' : '실패'}`
     : g.kind === 'forget' ? `망각재료 ${g.region} p${(+g.p).toFixed(2)} r${g.r.toFixed(2)} ${g.hit ? '성공' : '실패'}`
     : g.kind === 'fish' ? `낚시 ${g.lake ? '호수' : '일반'} q${(+g.quality).toFixed(2)} roll${g.roll.toFixed(2)}` : g.kind);
   if (logs.length) L.push('— 최근 판정', ...logs);
@@ -181,6 +192,7 @@ export function install() {
     S.__devHooked = true; clearInterval(hook);
   }, 300);
   setInterval(() => { ov.style.display = dev.overlay ? 'block' : 'none'; if (dev.overlay) ov.textContent = overlayText(); }, 250);
+  setInterval(() => { const S = scene(); if (S && S.state) devWatch(S.state, stats(S.state)); }, 100); // 플레이 로그 감시: 버프 끝·자연 회복 잔차·최대치 표본(src/devhook.js)
   window.__dev = { run, dev, ENEMIES, logs: devLogs };
   window.__newState = newState; // 자동 점검 스크립트용(개발 빌드만)
 }

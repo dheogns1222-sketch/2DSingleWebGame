@@ -10,7 +10,7 @@ import { createSpawner, normalizePoints, MIN_PLAYER_DIST } from '../sim/spawner.
 import { separationVectors } from '../sim/separation.js';
 import { rand } from '../sim/rng.js';
 import { dmgShow, elemOf } from './dmgtext.js';
-import { devLog } from '../devhook.js';
+import { devLog, devDmg, devMana, devShieldAbs } from '../devhook.js';
 import { claimRewards, overflowExp, OVERFLOW_ITEM } from '../sim/skillTier.js';
 import { giveHint } from '../sim/recipeHints.js';
 
@@ -90,7 +90,7 @@ export const enemiesMethods = {
     const M = this.M;
     const extra = (M.spawns || []).map((q) => ({ ...q, x: q.x * TILE + TILE / 2, y: q.y * TILE + TILE / 2 }));
     this.spawnPts = normalizePoints([...this.spawnPts, ...extra]);
-    this.spawner = createSpawner(this.spawnPts, { mapCap: M.cap, elite: M.elite || 0.08, rnd: rand, walkable: (x, y) => { const t = this.layer?.getTileAtWorldXY(x, y); return t && !t.collides; } });
+    this.spawner = createSpawner(this.spawnPts, { mapCap: M.cap, elite: M.elite || 0.08, rnd: rand, walkable: (x, y) => { const t = this.layer?.getTileAtWorldXY(x, y); return t && !t.collides && !this.inArena(x, y); } }); // 보스 아레나 안에는 일반 몹을 놓지 않는다
     if (!M.enemies && !M.world) return;
     const near = (p) => !M.world || Phaser.Math.Distance.Between(p.x, p.y, sx, sy) < 520;
     for (const o of this.spawner.initial(near)) this.spawnAt(o, false);
@@ -171,6 +171,10 @@ export const enemiesMethods = {
       }
     }
     if (n.state === 'chase' || n.state === 'notice') e.setFlipX(p.x < e.x);
+    // 보스 아레나 출입 금지(지점 소속 일반몹만 — 보스 소환몹은 sp가 없어 이 경로를 타지 않음): 들어가는 걸음은 멈추고, 이미 안이면 지점으로 귀환
+    if (this.arena && this.inArena(e.x + vx * 0.2, e.y + vy * 0.2)) {
+      if (this.inArena(e.x, e.y)) { const a = Math.atan2(sp.y - e.y, sp.x - e.x); vx = Math.cos(a) * spd; vy = Math.sin(a) * spd; } else vx = vy = 0;
+    }
     // notice 는 정지(vx=vy=0)
     return { x: vx, y: vy };
   },
@@ -241,6 +245,7 @@ export const enemiesMethods = {
     if (e.fb) dmg *= this.bossGuardMul(e); // 최종 보스 추출: 뚜껑 닫힘 ×0.2 · 열림 ×1.5 (boss.js · src/sim/finalBoss.js)
     const amt = Math.max(1, Math.round(dmg));
     e.hp -= amt;
+    devDmg(e, amt, sk || this._dmgSk, elemOf(sk || this._dmgSk, color)); // 개발 로그: 실제 피해(넘친 양 제외)·스킬·원소 1초 묶음
     e.hitT = 0.12;
     if (e.ai) e.ai = aggroOnHit(e.ai); // 피격 어그로
     e.hitByPlayer = true;
@@ -351,6 +356,7 @@ export const enemiesMethods = {
     const s = this.state;
     if (d.item === 'gold') { s.gold += d.amount; sfx('pick'); }
     else if (d.item === 'mana') {
+      devMana('crystal', s.mp, stats(s).mp, d.amount);
       const st = stats(s); s.mp = Math.min(st.mp, s.mp + d.amount);
       this.floatText(d.x, d.y - 8, '+' + d.amount + ' MP', '#5ee6d0'); this.fx.spawn('collect', d.x, d.y, { palette: ['#0b3b36', '#5ee6d0', '#ffffff'] }); sfx('pick');
     }
@@ -373,20 +379,23 @@ export const enemiesMethods = {
     this.combatT = this.time.now;
     if (s.buffs.shield > 0 && s.shieldHp > 0) {
       const ab = Math.min(s.shieldHp, amt); s.shieldHp -= ab; amt -= ab;
+      devShieldAbs(ab);
       this.floatText(p.x, p.y - 14, '방어 ' + ab, '#5dade2');
       this.onShieldAbsorb(ab, src);
       if (s.shieldHp <= 0) { s.buffs.shield = 0; this.onShieldBreak(); }
       if (amt <= 0) { p.inv = 0.3; return; }
     }
     s.hp -= amt;
-    devLog('hit', { src: src ? (src.bossId || src.type || (src.isBoss ? 'boss' : 'bullet')) : 'zone', amt, hpPct: +(amt / st.hp).toFixed(3), map: this.mapId, lv: s.lv });
+    // 로그 출처: owner('boss3:spiral' 등, boss.js가 탄·장판·분신·사냥 유령에 붙임) > 보스 id > 몹 종류(def 있는 적) > 'bullet'(Phaser 탄은 type이 'Sprite'라 쓰지 않음)
+    const tag = src ? (src.owner || src.bossId || (src.def ? src.type : null) || (src.isBoss ? 'boss' : 'bullet')) : 'zone';
+    devLog('hit', { src: tag, amt, hpPct: +(amt / st.hp).toFixed(3), map: this.mapId, lv: s.lv });
     p.inv = 0.7;
     p.hurtT = 0.22;
     this.floatText(p.x, p.y - 6, amt, '#ff6b6b');
     this.shake(90, 0.006);
     sfx('hurt');
     if (src) { const a = Math.atan2(p.y - src.y, p.x - src.x); p.setVelocity(Math.cos(a) * 160, Math.sin(a) * 160); }
-    if (s.hp <= 0) { devLog('death', { map: this.mapId, lv: s.lv, x: Math.round(p.x / 16), y: Math.round(p.y / 16), by: src ? (src.bossId || src.type || 'bullet') : 'zone' }); this.die(); }
+    if (s.hp <= 0) { devLog('death', { map: this.mapId, lv: s.lv, x: Math.round(p.x / 16), y: Math.round(p.y / 16), by: tag }); this.die(); }
   },
 
   die() {

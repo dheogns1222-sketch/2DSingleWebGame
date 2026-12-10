@@ -13,6 +13,8 @@ export const TIER_NAME = ['', 'Ⅰ', 'Ⅱ', 'Ⅲ'];
 export const TIER_COLOR = ['', '#9fe8dc', '#2ad4c0', '#e8fffb'];
 // 공통 위력 상승(mult·heal·absorb에 곱). 강화 한 단계(약 +15~25%)보다 작게 — 티어의 주인공은 성질
 export const TIER_POW = [0, 0.06, 0.12, 0.2];
+/** 티어 t의 위력 상승 비율(0~0.2). 전투력(levelDesign.cpOf)이 스킬 레벨 점수에 곱한다 */
+export const tierGainPct = (t) => TIER_POW[Math.max(0, Math.min(MAX_TIER, t | 0))];
 // 승급 조건: 강화 단계(slv) · 캐릭터 레벨(lv) · 결정(item) · 골드(gold). 순서대로만 오른다
 export const TIER_REQ = [
   null,

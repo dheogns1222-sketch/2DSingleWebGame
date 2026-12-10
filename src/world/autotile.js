@@ -58,7 +58,8 @@ function makeShade(img) {
  * @param o.th    테마
  * @param o.seed  맵 해시
  * @param o.img   아틀라스 {width,height,data(RGBA)}
- * @returns {{ uniq: Uint8ClampedArray[], cells: {x,y,u,base,u2?}[] }} uniq = 새 16×16 타일들, cells[].u = uniq 번호(u2 = 위험지형 2번째 프레임)
+ * @returns {{ uniq: Uint8ClampedArray[], cells: {x,y,u,base,liq?}[] }} uniq = 새 16×16 타일들, cells[].u = uniq 번호
+ *   liq = 위험지형 칸에서 액체 그대로 남은 픽셀(1) / 물가 번짐·테두리·벽 그림자(0) 256칸 — 액체 연출 층(src/world/liquids.js) 마스크
  */
 export function autotile({ grid, data, th, seed, img }) {
   const cols = img.width / T;
@@ -106,11 +107,12 @@ export function autotile({ grid, data, th, seed, img }) {
     const bN = a === 'N' && nb(0, -1) === 'H', bS = a === 'N' && nb(0, 1) === 'H', bW = a === 'N' && nb(-1, 0) === 'H', bE = a === 'N' && nb(1, 0) === 'H';
     if (!spills.length && !aoN && !aoW && !aoE && !aoNW && !aoNE && !rN && !rW && !rE && !rNW && !rNE && !cN && !cW && !cE && !bN && !bS && !bW && !bE) continue;
 
-    const frames = a === 'H' && th.hazA !== th.hazB ? ((th.hazVars || []).find((p) => p[0] === data[y][x]) || [th.hazA, th.hazB]) : [data[y][x]];
-    const us = frames.map((own) => {
+    // 위험지형 움직임은 액체 연출 층이 맡는다(바탕 타일은 정지) → 프레임 하나만 만든다
+    const own = data[y][x], liq = a === 'H' ? new Uint8Array(T * T) : null;
+    {
       const buf = new Uint8ClampedArray(T * T * 4);
       for (let py = 0; py < T; py++) for (let qx = 0; qx < T; qx++) {
-        let c = px(own, qx, py);
+        let c = px(own, qx, py), keep = 1;
         const wx = x * T + qx, wy = y * T + py, cx = qx + 0.5, cy = py + 0.5;
         for (const [b, m] of spills) {
           const ds = [];
@@ -125,9 +127,9 @@ export function autotile({ grid, data, th, seed, img }) {
           const depth = bank ? 3.6 : 4.6, amp = bank ? 1.4 : 1.8;
           const f = d - depth - (noise(wx + (b === 'f' ? 0 : 97), wy) * 2 - 1) * amp;
           if (f < 0) {
-            c = px(repTile[b], ((wx % T) + T) % T, ((wy % T) + T) % T);
+            c = px(repTile[b], ((wx % T) + T) % T, ((wy % T) + T) % T); keep = 0;
             if (f > -1) c = shade.dark(c); // 번진 재질의 1px 테두리
-          } else if (bank && f < 1) c = shade.light(c); // 물가 거품/용암 빛 1px
+          } else if (bank && f < 1) { c = shade.light(c); keep = 0; } // 물가 거품/용암 빛 1px
         }
         if (cN || cW || cE) {
           const lobe = (v) => { const t = (((v + 3) % 8) + 8) % 8 / 8; return Math.sqrt(Math.max(0, 1 - (2 * t - 1) ** 2)); };
@@ -139,15 +141,15 @@ export function autotile({ grid, data, th, seed, img }) {
           else if (f < 1) c = shade.dark(shade.dark(c));
         }
         if ((bN && py === 0) || (bS && py >= T - 2) || (bW && qx === 0) || (bE && qx === T - 1)) c = shade.dark(c);
-        if ((aoN && py < 2) || (aoW && qx === 0) || (aoE && qx === T - 1) || (aoNW && qx === 0 && py < 2) || (aoNE && qx === T - 1 && py < 2)) c = shade.dark(c);
+        if ((aoN && py < 2) || (aoW && qx === 0) || (aoE && qx === T - 1) || (aoNW && qx === 0 && py < 2) || (aoNE && qx === T - 1 && py < 2)) { c = shade.dark(c); keep = 0; }
         if ((rN && py === 0) || (rW && qx === 0) || (rNW && qx === 0 && py === 0)) c = shade.light(c);
         else if ((rE && qx === T - 1) || (rNE && qx === T - 1 && py === 0)) c = shade.dark(c);
         const i = (py * T + qx) * 4;
         buf[i] = c[0]; buf[i + 1] = c[1]; buf[i + 2] = c[2]; buf[i + 3] = 255;
+        if (liq) liq[py * T + qx] = keep;
       }
-      return intern(buf);
-    });
-    cells.push({ x, y, u: us[0], base: frames[0], u2: us[1] });
+      cells.push({ x, y, u: intern(buf), base: own, ...(liq ? { liq } : {}) });
+    }
   }
   return { uniq, cells };
 }

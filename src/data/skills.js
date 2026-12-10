@@ -292,6 +292,56 @@ export const SKILLS = {
     levels: [{ mp: 0, cd: 20, mult: 0, channel: 1.2, note: '1.2초 집중 후 귀환' }] },
 };
 
+// ── 스킬 외형(4단계 연출: 시전 → 유지 → 타격 → 소멸). world/skills.js·combat.js가 id 대신 이 필드를 읽는다.
+// 수치(피해·쿨·마력)는 없음 — 외형만. 아래 필드를 SKILLS[id]에 덧붙이므로 resolveSkill 결과(sk.tex 등)에서 그대로 보인다.
+//   tex        투사체(auto)·설치물(install)·매설물(mine) 텍스처 키(art.js makeSkillArt)
+//   box        투사체 판정 배율 [가로, 세로](없으면 [1, 1]) — 예전 그림 배율(1.4×0.8)을 판정으로만 남겨 판정 동일 보장
+//   shape      투사체 모양: orb(돌지 않는 구슬) | flick(키·키1 두 프레임 깜박) | dir(8방향: 키=0°, 키_d=45°를 90°씩 돌림)
+//   turretTex  설치 포대가 쏘는 탄 텍스처
+//   castFx/castKind     시전: 시전자 자리 이펙트(castGlint면 kind star·ring·rise)
+//   sustainFx/sustainKind 유지: aura(발밑 고리, 버프·방패·재생 동안) | rune(설치물 밑 마법진, 지속 시간 동안) | castGlint(장판 틱마다 피어오름)
+//   hitFx      타격: 적중 1회 이펙트(null = 없음). 연쇄(castChain) 적중도 이 값
+//   hitBoom    타격 Lv3+: 적중 2차 폭발(원소별). smallBoom·bigBoom은 불꽃·연기 입자가 팔레트와 무관하게 주황이라 불·연금만 쓴다
+//   fx         폭발(범위 판정 그림): 레벨 데이터에 fx가 있으면 그게 우선. 탄 폭발·지뢰·낙하·방패 파괴·설치 분출이 이 값을 쓴다
+//   endFx      소멸: 설치물·지뢰가 수명으로 사라질 때 / 버프가 끝날 때 / 빙결이 풀릴 때
+//   statusLook 상태 외형: ice = 기절 대신 '빙결' 글자 + 얼음 덮개(ice_cover)
+//   freezeTint 정지(freeze) 적 색 · flash 낙하 순간 화면 번쩍임 [ms, r, g, b] · drainLook 흡혈 넋이 시전자에게 날아옴
+//   chillOnHit 방패를 때린 적 둔화 초(서리 갑옷 — 설명 '때린 적을 얼린다'와 일치시키는 유일한 동작 필드)
+export const SKILL_LOOK = {
+  ember: { tex: 'p_fire', shape: 'flick', castFx: 'castGlint', castKind: 'star', hitFx: 'hitSpark', hitBoom: 'smallBoom', fx: 'smallBoom' },
+  frost: { castFx: 'castGlint', castKind: 'ring', hitFx: 'iceShatter', hitBoom: 'iceShatter', sustainFx: 'castGlint', sustainKind: 'rise' },
+  wind_blade: { tex: 'p_blade', shape: 'dir', box: [1.4, 0.8], castFx: 'castGlint', castKind: 'star', hitFx: 'hitSpark', hitBoom: 'poof' },
+  brazier: { tex: 'brazier', turretTex: 'p_fire_s', castFx: 'castGlint', castKind: 'ring', sustainFx: 'rune', hitFx: 'hitSpark', hitBoom: 'smallBoom', fx: 'smallBoom', endFx: 'poof' },
+  ice_shard: { tex: 'p_arrow', shape: 'dir', box: [1.4, 0.8], castFx: 'castGlint', castKind: 'star', hitFx: 'iceShatter', hitBoom: 'iceShatter' },
+  heal_mist: { castFx: 'heal', sustainFx: 'aura', endFx: 'castGlint' },
+  shock_trap: { tex: 'mine_shock', castFx: 'castGlint', castKind: 'ring', hitFx: 'zapHit', hitBoom: 'castGlint', fx: 'zapHit', endFx: 'poof' },
+  mana_shield: { castFx: 'heal', sustainFx: 'aura', hitFx: 'hitSpark', hitBoom: 'castGlint', fx: 'collect', endFx: 'castGlint' },
+  mana_cycle: { castFx: 'heal' },
+  essence: {},
+  fire_ring: { castFx: 'castGlint', castKind: 'ring', hitFx: 'hitSpark', hitBoom: 'smallBoom', sustainFx: 'castGlint', sustainKind: 'rise' },
+  meteor: { castFx: 'castGlint', castKind: 'star', hitFx: 'hitSpark', hitBoom: 'smallBoom', fx: 'bigBoom', sustainFx: 'castGlint', sustainKind: 'rise' },
+  time_stop: { castFx: 'castGlint', castKind: 'ring', hitFx: 'hitSpark', hitBoom: 'castGlint', freezeTint: '#a569bd', endFx: 'castGlint' },
+  spore: { tex: 'mine_spore', castFx: 'castGlint', castKind: 'ring', hitFx: 'hitSpark', hitBoom: 'sporeBurst', fx: 'sporeBurst', sustainFx: 'castGlint', sustainKind: 'rise', endFx: 'poof' },
+  lava: { tex: 'totem', castFx: 'castGlint', castKind: 'ring', hitFx: 'hitSpark', hitBoom: 'smallBoom', sustainFx: 'rune', endFx: 'poof' },
+  chain: { castFx: 'castGlint', castKind: 'star', hitFx: 'darkBoom', hitBoom: 'castGlint' },
+  heat_veil: { castFx: 'heal', sustainFx: 'aura', hitFx: 'hitSpark', hitBoom: 'smallBoom', endFx: 'castGlint' },
+  ice_prison: { castFx: 'castGlint', castKind: 'ring', hitFx: 'iceShatter', hitBoom: 'iceShatter', statusLook: 'ice', sustainFx: 'castGlint', sustainKind: 'rise', endFx: 'iceShatter' },
+  ice_lance: { tex: 'p_lance', shape: 'dir', castFx: 'castGlint', castKind: 'star', hitFx: 'iceShatter', hitBoom: 'iceShatter' },
+  frost_armor: { castFx: 'iceShatter', sustainFx: 'aura', hitFx: 'iceShatter', hitBoom: 'iceShatter', fx: 'frostNova', endFx: 'iceShatter', chillOnHit: 1.5 },
+  spark: { tex: 'p_spark', shape: 'flick', castFx: 'castGlint', castKind: 'star', hitFx: 'hitSpark', hitBoom: 'zapHit', fx: 'zapHit' },
+  chain_stun: { tex: 'mine_shock', castFx: 'castGlint', castKind: 'ring', hitFx: 'zapHit', hitBoom: 'castGlint', fx: 'zapHit', endFx: 'poof' },
+  thunder: { castFx: 'castGlint', castKind: 'star', hitFx: 'hitSpark', hitBoom: 'zapHit', fx: 'zapHit', flash: [90, 255, 250, 200], sustainFx: 'castGlint', sustainKind: 'rise' },
+  thorn_snare: { tex: 'mine_thorn', castFx: 'castGlint', castKind: 'ring', hitFx: 'hitSpark', hitBoom: 'castGlint', fx: 'sporeBurst', sustainFx: 'castGlint', sustainKind: 'rise', endFx: 'poof' },
+  life_grove: { tex: 'grove_tree', castFx: 'castGlint', castKind: 'ring', hitFx: null, hitBoom: null, fx: 'bloom', sustainFx: 'rune', endFx: 'poof' },
+  poison_bloom: { tex: 'bloom_flower', castFx: 'castGlint', castKind: 'ring', hitFx: 'hitSpark', hitBoom: 'castGlint', sustainFx: 'rune', endFx: 'poof' },
+  earth_ward: { castFx: 'heal', sustainFx: 'aura', endFx: 'castGlint' },
+  soul_drain: { tex: 'p_soul', shape: 'flick', castFx: 'castGlint', castKind: 'star', hitFx: 'hitSpark', hitBoom: 'collect', drainLook: true },
+  alch_bomb: { tex: 'mine_bomb', castFx: 'castGlint', castKind: 'ring', hitFx: 'hitSpark', hitBoom: 'smallBoom', fx: 'bigBoom', sustainFx: 'castGlint', sustainKind: 'rise', endFx: 'poof' },
+  rewind: { castFx: 'blinkOut', sustainFx: 'aura', endFx: 'castGlint' },
+  recall: {},
+};
+for (const [id, look] of Object.entries(SKILL_LOOK)) if (SKILLS[id]) Object.assign(SKILLS[id], look);
+
 export const START_SKILLS = ['ember', 'frost', 'wind_blade', 'heal_mist']; // 원소 4계열 root (스킬 트리)
 // 필드 보스 보상 → 장비(아이템 정의는 Task 3)
 export const MINI_REWARD = { alpha_wolf: 'boots_wind', king_slime: 'boots_flame', knight: 'boots_shadow', mimic: 'charm_gold' };

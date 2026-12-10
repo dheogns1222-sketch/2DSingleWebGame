@@ -145,6 +145,24 @@ export const BOSS_INTRO = {
   },
 };
 
+// ───────── 페이즈 전환 연출(boss.js bossPhaseCut) ─────────
+// 보스 데이터 phases[i].cut = { kind, ms } 로 부른다. 연출 중: cutscene(조작 정지)·물리 정지·보스 피해 무효·탄/예고 정리
+// 박자 = { at, env.pulse, shake, fx(위 표와 같은 형식), sfx, flicker: 보스 깜박임 횟수, spawn: 'decoy'(그 페이즈의 분신 공격을 바로), crack: 바닥 금, toast: 페이즈 알림 }
+// toast 문구는 [scenario-writer 검수 대상] 자리표시
+export const PHASE_CUT = {
+  lightsOut: { end: 1300, beats: [ // 66%: 성당 빛이 꺼지며 그림자 분신이 갈라져 나온다
+    { at: 0, env: { pulse: ['#05030a', 0.9, 0.25, 0.75, 0.3] }, sfx: 'boss_roar', flicker: 6 },
+    { at: 450, fx: [{ name: 'darkBoom', at: 'boss', palette: R.violet }] },
+    { at: 750, spawn: 'decoy', sfx: 'dash', fx: [{ name: 'poof', at: 'side', r: 40, palette: R.violet, alpha: 0.8 }] },
+    { at: 900, toast: '그림자: 빛이 꺼졌다. 보라 윤곽이 진짜다' },
+  ] },
+  bellBreak: { end: 1400, beats: [ // 33%: 성당 종이 깨지며 바닥이 흔들린다
+    { at: 0, sfx: 'boom', shake: [450, 0.012], fx: [{ name: 'critHit', at: 'boss', palette: R.bell }] },
+    { at: 300, crack: true, shake: [700, 0.007], fx: [{ name: 'poof', at: 'ring', n: 6, r: 48, every: 60, palette: R.bell, alpha: 0.8 }] },
+    { at: 850, sfx: 'boss_roar', env: { pulse: ['#0a0e16', 0.6, 0.1, 0.3, 0.4] }, toast: '종의 붕괴: 종소리가 퍼진다. 고리 밖으로 물러서라' },
+  ] },
+};
+
 /** 보스 id → 재생할 연출(첫 조우 = full, 이후 = short). 표에 없으면 null(기존 단순 등장) */
 export function introOf(id, first) {
   const e = BOSS_INTRO[id];

@@ -1,10 +1,12 @@
 // 플레이 로그 → 시뮬레이터 보정 리포트 (검토 보고서 P12)
 // 개발 빌드(테스트 exe)에서 ` → log 로 내보낸 playlog_*.json을 읽어 실측과 시뮬레이터 추정을 나란히 놓는다.
-// 사용: node tools/calibrate.mjs <playlog.json> [더 많은 로그...] [--out docs/balance/calibration.md]
+// 사용: node tools/calibrate.mjs <playlog.json> [더 많은 로그...] [--out docs/balance/calibration.md] [--fight n] [--brief]
+// 기본 출력 = 분석서(요약 + 쿼리 이름별 섹션, 이름표 docs/balance/log-queries.md) + 아래 보정 리포트. --brief = 보정 리포트만
 // 수치를 바꾸지 않는다. 보정값은 "제안"으로만 출력하고, 반영은 사람이 결정한다.
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { applyLevelDesign } from '../src/sim/tuning.js';
 import { bossTTK, BOSS_LV, ACC, mapTable } from '../src/sim/balance.js';
+import { QUERIES, QUERY_NAMES, runQuery, toMd, fights } from '../src/sim/logQueries.js';
 
 const med = (a) => { if (!a.length) return null; const s = [...a].sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
 const r1 = (x) => (x == null ? '-' : Math.round(x * 10) / 10);
@@ -52,11 +54,42 @@ export function report(logs) {
   return L.join('\n');
 }
 
+/** 상세 분석서: 요약 + 쿼리 이름별 섹션(src/sim/logQueries.js — 이름표 docs/balance/log-queries.md) + 기존 보정 리포트.
+ *  o = 쿼리 옵션(fight 보스전 번호 · from/to ms) */
+export function analysis(logs, o = {}) {
+  applyLevelDesign();
+  const ev = logs.flatMap((l) => l.events || []);
+  const q = { ...o, sim: (id) => (BOSS_LV[id] ? bossTTK(id) : null) };
+  const R = Object.fromEntries(QUERY_NAMES.map((n) => [n, runQuery(n, ev, q)]));
+  const F = fights(ev), dmg = R.Q_SKILL_DMG, net = R.Q_NET_DMG.sum, gap = R.Q_HIT_GAP.sum, mana = R.Q_MANA.sum;
+  const top = dmg.rows.slice(0, 3).map((r) => `${r[0]} ${r[2]}%`).join(' · ') || '-';
+  const ttk = R.Q_TTK.rows.map((r) => `${r[0]} ${r[1]} ${r[3]}초(시뮬 ${r[4] ?? '-'}초, ×${r[5] ?? '-'})`).join(' · ') || '보스전 없음';
+  const L = ['# 플레이 로그 분석서', '',
+    `로그 ${logs.length}개 · 이벤트 ${ev.length}건 · 버전 ${[...new Set(logs.map((l) => l.version))].join(', ')} · 창 ${o.fight != null ? '보스전 #' + o.fight : '전체'} · 전투 시간 ${dmg.sum.sec ?? '-'}초`, '',
+    '쿼리 정의·이벤트 스키마: [log-queries.md](log-queries.md) · 계산: `src/sim/logQueries.js` (게임 안 개발 명령 `q <이름>`과 같은 함수)', '',
+    '## 요약', '', '| 항목 | 값 |', '|---|---|',
+    `| 보스 처치 시간 | ${ttk} |`,
+    `| 총 피해 · DPS | ${dmg.sum.total} · ${dmg.sum.dps}/초 |`,
+    `| 순피해 (최대 체력 배수) | ${net.net ?? '-'} (×${net.netX ?? '-'}, 최대 체력 ${net.hpMax ?? '-'}) · 받은 피해 ×${net.takenX ?? '-'} |`,
+    `| 피격 간격 평균 · 중앙 · 분당 | ${gap.mean ?? '-'}초 · ${gap.median ?? '-'}초 · ${gap.perMin ?? '-'}회 |`,
+    `| 상위 스킬(피해 점유율) | ${top} |`,
+    `| 마력 소비 · 회복 · 초당 소비 | ${mana.spend} · ${mana.gain} · ${mana.spendPerSec}/초 |`,
+    `| 보스전 | ${F.map((f, i) => `#${i} ${f.boss} ${f.end} ${Math.round(f.sec)}초`).join(' · ') || '없음'} |`, ''];
+  for (const n of QUERY_NAMES) {
+    const r = R[n];
+    L.push(`## ${n}`, '', `${r.title} — ${QUERIES[n].def} (단위: ${r.unit})`, '', toMd(r), '', '요약: `' + JSON.stringify(r.sum) + '`', '');
+  }
+  L.push('---', '', report(logs).replace(/^# /m, '## '));
+  return L.join('\n');
+}
+
 const isMain = process.argv[1] && process.argv[1].replace(/\\/g, '/').endsWith('tools/calibrate.mjs');
 if (isMain) {
-  const args = process.argv.slice(2), oi = args.indexOf('--out');
-  const out = oi >= 0 ? args.splice(oi, 2)[1] : null;
-  if (!args.length) { console.error('사용: node tools/calibrate.mjs <playlog.json> [...] [--out 파일]'); process.exit(1); }
-  const md = report(args.map((f) => JSON.parse(readFileSync(f, 'utf8'))));
+  const args = process.argv.slice(2), take = (k) => { const j = args.indexOf(k); return j >= 0 ? args.splice(j, 2)[1] : null; };
+  const out = take('--out'), fight = take('--fight'), brief = args.includes('--brief');
+  if (brief) args.splice(args.indexOf('--brief'), 1);
+  if (!args.length) { console.error('사용: node tools/calibrate.mjs <playlog.json> [...] [--out 파일.md] [--fight 보스전번호] [--brief(보정 리포트만)]'); process.exit(1); }
+  const logs = args.map((f) => JSON.parse(readFileSync(f, 'utf8')));
+  const md = brief ? report(logs) : analysis(logs, { fight: fight != null ? +fight : undefined });
   if (out) { mkdirSync(out.replace(/[\\/][^\\/]+$/, ''), { recursive: true }); writeFileSync(out, md + '\n'); console.log('→ ' + out); } else console.log(md);
 }

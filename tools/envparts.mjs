@@ -162,3 +162,46 @@ for (const [src, top, name, [cw, ch], opt] of TREES) {
   console.log(name, `줄기 ${t.W}x${t.H} · 수관 ${c.W}x${c.H}`);
 }
 
+
+// ---------------- 4) 성당 잔해 코드 도트: ruin_pillar(16×24) · pc_rubble(26×18) ----------------
+// 원본 VARCO 크롭은 축소 노이즈로 기둥이 뭉개지고(ruin_pillar) 잔해는 구멍 난 점무늬라 반투명 얼룩처럼 보였다(pc_rubble).
+// 같은 크기·바닥 기준을 유지한 채 팔레트 회색 4톤 + 어두운 외곽선 + 좌상단 광원으로 다시 그린다(결정적, 외부 생성 없음)
+{
+  const G = ['#35373e', '#60646a', '#929498', '#c5c8cd'].map(rgb), OL = rgb('#1e1a2e'), MOSS = ['#416b3d', '#579b4a'].map(rgb);
+  for (const c of ['#35373e', '#60646a', '#929498', '#c5c8cd', '#1e1a2e', '#416b3d', '#579b4a']) if (!PAL.has(c)) throw new Error('팔레트에 없는 색: ' + c);
+  const blank = (W, H) => ({ W, H, d: new Uint8ClampedArray(W * H * 4) });
+  const set = (img, x, y, c) => { if (x < 0 || y < 0 || x >= img.W || y >= img.H) return; const i = (y * img.W + x) * 4; img.d[i] = c[0]; img.d[i + 1] = c[1]; img.d[i + 2] = c[2]; img.d[i + 3] = 255; };
+  const op = (img, x, y) => x >= 0 && y >= 0 && x < img.W && y < img.H && img.d[(y * img.W + x) * 4 + 3] > 0;
+  const outline = (img) => { // 바깥 1px 외곽선(그림 영역 밖 투명 픽셀 중 4이웃이 칠해진 곳)
+    const add = [];
+    for (let y = 0; y < img.H; y++) for (let x = 0; x < img.W; x++) if (!op(img, x, y) && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => op(img, x + a, y + b))) add.push([x, y]);
+    for (const [x, y] of add) set(img, x, y, OL);
+  };
+  /** 깎은 돌덩이: 윗줄·왼줄 밝게, 오른줄·아랫줄 어둡게 */
+  const block = (img, x0, y0, w, h, tone = 2) => {
+    for (let y = y0; y < y0 + h; y++) for (let x = x0; x < x0 + w; x++) {
+      const k = y === y0 ? Math.min(3, tone + 1) : x === x0 ? Math.min(3, tone + 1) - (y === y0 + h - 1 ? 1 : 0) : x === x0 + w - 1 || y === y0 + h - 1 ? tone - 1 : tone;
+      set(img, x, y, G[Math.max(0, k)]);
+    }
+  };
+  // 기둥: 받침(2단) + 세로 홈 기둥몸 + 부러진 윗단 + 이끼 조금
+  const pil = blank(16, 24);
+  block(pil, 1, 21, 14, 2, 1); block(pil, 2, 19, 12, 2, 2);
+  const top = [6, 5, 7, 8, 6, 7, 9, 8]; // x 4~11 부러진 윗선
+  for (let x = 4; x < 12; x++) for (let y = top[x - 4]; y < 19; y++) {
+    const k = x === 4 ? 3 : x === 5 ? 2 : x === 7 || x === 9 ? 1 : x >= 10 ? 1 : 2; // 왼쪽 빛, 홈 2줄, 오른쪽 그늘
+    set(pil, x, y, G[y === top[x - 4] ? Math.min(3, k + 1) : y === 18 ? Math.max(0, k - 1) : k]);
+  }
+  set(pil, 12, 18, G[0]); set(pil, 3, 18, G[1]); // 받침과 기둥 사이 그늘
+  for (const [x, y, m] of [[4, 15, 0], [4, 16, 1], [5, 16, 0], [4, 17, 0], [6, 9, 1], [11, 12, 0]]) set(pil, x, y, MOSS[m]);
+  outline(pil);
+  await save(pil, 'ruin_pillar.png');
+  // 잔해 더미: 뒤 → 앞 순서로 돌덩이 6개 + 부스러기
+  const rub = blank(26, 18);
+  for (const [x, y, w, h, t] of [[4, 5, 7, 5, 1], [11, 3, 8, 6, 2], [18, 6, 5, 4, 1], [1, 9, 9, 7, 1], [9, 8, 7, 6, 2], [15, 10, 9, 6, 1]]) block(rub, x, y, w, h, t);
+  for (const [x, y, k] of [[7, 3, 2], [8, 3, 1], [22, 4, 2], [23, 15, 1], [0, 15, 1], [12, 15, 2], [13, 15, 1]]) set(rub, x, y, G[k]);
+  set(rub, 14, 8, MOSS[0]); set(rub, 3, 10, MOSS[1]); set(rub, 4, 10, MOSS[0]);
+  outline(rub);
+  await save(rub, 'pc_rubble.png');
+  console.log('성당 잔해 코드 도트 ruin_pillar 16x24 · pc_rubble 26x18');
+}

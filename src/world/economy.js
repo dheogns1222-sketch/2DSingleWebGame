@@ -7,6 +7,7 @@ import { SKILLS } from '../data/skills.js';
 import { invest, refundAll, skillLv } from '../sim/skillLevels.js';
 import { canTierUp, tierUp, TIER_NAME, TIER_COLOR, skillFor } from '../sim/skillTier.js';
 import { apply as applyUpgrade, upLv, upName, resetIfGone } from '../sim/upgrade.js';
+import { devHeal, devMana, devShield, devBuff } from '../devhook.js';
 
 export const economyMethods = {
 
@@ -20,11 +21,16 @@ export const economyMethods = {
     if (it.forget) return this.confirmForget(id);
     const st = stats(s);
     removeItem(s, id);
+    if (it.heal || it.healPct) devHeal(id, s.hp, st.hp, healAmount(it, st.hp)); // 개발 로그: 실제 회복(넘친 양 제외)
     if (it.heal || it.healPct) s.hp = Math.min(st.hp, s.hp + healAmount(it, st.hp));
+    if (it.mana || it.manaPct) devMana(id, s.mp, st.mp, manaAmount(it, st.mp));
     if (it.mana || it.manaPct) s.mp = Math.min(st.mp, s.mp + manaAmount(it, st.mp));
     if (it.guardPct) { s.shieldHp = Math.max(s.shieldHp || 0, Math.round(st.hp * it.guardPct)); s.buffs.shield = Math.max(s.buffs.shield || 0, it.guardDur || 3); this.shieldSk = null; }
+    if (it.guardPct) devShield(id, s);
+    if (it.manaFull) devMana(id, s.mp, st.mp, st.mp);
     if (it.manaFull) s.mp = st.mp;
     if (it.buff) s.buffs[it.buff] = it.dur;
+    if (it.buff) devBuff(it.buff, id, it.dur);
     if (it.exp) this.giveExp(it.exp);
     if (this.player) this.fx.spawn('heal', this.player.x, this.player.y + 8, it.buff ? { palette: ['#7d6608', it.color, '#ffffff'] } : {});
     this.ui.toast(`${it.name} 사용`, it.color);

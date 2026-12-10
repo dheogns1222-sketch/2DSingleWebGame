@@ -3,13 +3,14 @@
 import { ENEMIES, BOSSES, PLAYER_BASE, LEVEL_GAIN, slotsForLevel, MAX_LV, manaRegen } from '../data.js';
 import { SKILLS, START_SKILLS } from '../data/skills.js';
 import { resolveSkill, MAIN_QUESTS } from './skillLevels.js';
-import { plannedTiers, resolveTiered } from './skillTier.js';
+import { plannedTiers, resolveTiered, tierGainPct } from './skillTier.js';
 import { newState, stats } from '../state.js';
 import { QUESTS } from '../story/quests.js';
 import { cumulativeExp, REGIONS } from './progression.js';
 import { BRANCHES, TIER_LV } from '../data/skillTree.js';
 import { REGION_LV, OLD_REF_LV, FIELD_BOSS, LORD_OF, LT_OF, GEAR_LV, MAP_REGION, BAND_MIN, HUNT_SHARE, bandOf, mapLv, mapsOf, bossLv, bossKind, regionMobLv, cpOf } from './levelDesign.js';
 import { bossDpsMul } from './finalBoss.js';
+import { eachStep, patternDpsMul, cutSec } from './bossPattern.js';
 
 export const BASIC_MULT = 0.9, BASIC_CD = 0.3;   // combat.js basicAttack
 export const ELITE_HP = 3.5, ELITE_EXP = 4;      // enemies.js
@@ -107,7 +108,7 @@ export const playerAtM = (lv) => (_pa.has(lv) ? _pa.get(lv) : (_pa.set(lv, playe
 /** playerDps 메모 */
 export const playerDpsM = (lv, T = BOSS_FIGHT_SEC) => { const k = lv + ':' + T; if (!_pd.has(k)) _pd.set(k, playerDps(lv, T)); return _pd.get(k); };
 /** 레벨 lv 플레이어의 전투력(장비·스킬 투자 포함) = 권장 전투력의 기준 */
-export function cpAt(lv) { const s = playerAtM(lv); return cpOf(stats(s), investSkills(s)); }
+export function cpAt(lv) { const s = playerAtM(lv), inv = investSkills(s), t = tierSkills(s, inv); return cpOf(stats(s), inv, Object.fromEntries(Object.keys(inv).map((id) => [id, tierGainPct(t[id] || 0)]))); } // 기대 티어 포함
 
 // ---------- 몹 쿼리: 구(Lv30) 수치의 타수·피격률을 새 레벨로 옮긴다 ----------
 /** 몹의 고향 지역(처음 등장하는 지역) */
@@ -156,12 +157,13 @@ export const hitPct = (dmg, lv) => { const st = stats(playerAt(lv)); return Math
 /** 보스 단일 최대 피해(접촉·행동 dmg 중 최대) */
 export function bossMaxDmg(def) {
   let m = def.dmg;
-  for (const ph of def.phases || []) for (const c of ph.cycle) m = Math.max(m, c.action.dmg || 0, c.action.act?.dmg || 0);
+  eachStep(def, (c) => { m = Math.max(m, c.action.dmg || 0, c.action.act?.dmg || 0); }); // 연계 단계 포함
   return m;
 }
 
 /** 보스 전투 시간(초). bossDpsMul = 받는 피해 배율의 체력 가중 실효값(최종 보스 추출 뚜껑 약점 구간, 없으면 1) */
-export const bossTTK = (id) => { const d = BOSSES[id] || ENEMIES[id]; return d.hp / (playerDpsM(BOSS_LV[id], d.ttkT || BOSS_FIGHT_SEC).dps * bossDpsMul(d)); };
+// patternDpsMul = 가중치 패턴 보스의 화력 손실(이동·분신·어둠), cutSec = 페이즈 전환 연출(공격 불가) 합 — 기존 보스는 1·0
+export const bossTTK = (id) => { const d = BOSSES[id] || ENEMIES[id], T = d.ttkT || BOSS_FIGHT_SEC; return d.hp / (playerDpsM(BOSS_LV[id], T).dps * bossDpsMul(d) * patternDpsMul(d, T)) + cutSec(d); };
 
 /** 맵 표(하위 뎁스): 밴드·몹 레벨·1킬 경험치·밴드 사냥 시간(분) */
 export function mapTable() {

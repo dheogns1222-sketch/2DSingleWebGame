@@ -91,9 +91,10 @@ export function expMul(playerLv, mobLv) {
   return d > 0 ? Math.max(0.1, 1 - 0.15 * d) : Math.min(1.25, 1 - 0.05 * d);
 }
 
-/** 플레이어 전투력: 공격·체력·방어·마력 + 투자한 스킬 레벨 합. stats와 skillLv 맵을 받는다 */
-export function cpOf(st, skillLvs = {}) {
-  const inv = Object.values(skillLvs).reduce((a, b) => a + b, 0);
+/** 플레이어 전투력: 공격·체력·방어·마력 + 투자한 스킬 레벨 합(티어 위력만큼 가중).
+ *  stats, skillLv 맵 {id: lv}, 티어 위력 맵 {id: skillTier.tierGainPct(티어)}(없으면 0)을 받는다. 강화 Lv5 + 티어Ⅲ(+20%) = 6레벨 몫 */
+export function cpOf(st, skillLvs = {}, tierGain = {}) {
+  const inv = Object.entries(skillLvs).reduce((a, [id, lv]) => a + lv * (1 + (tierGain[id] || 0)), 0);
   return Math.round(st.atk * 4 + st.hp * 0.5 + st.def * 6 + st.mp * 0.3 + inv * 15);
 }
 

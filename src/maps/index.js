@@ -45,7 +45,8 @@ export const THEMES = {
     wallVars: [7, 28, 29], hazVars: [[30, 31]], solid: [5, 6, 7, 8, 9, 11, 24, 25, 28, 29, 30, 31] }), // canopyEdge = 바닥과 맞닿은 수관 테두리 굴곡(autotile) · wallVars = 숲 가장자리 앞면 4종(수관 밑단+줄기+풀잎) · hazVars = 늪 좌우 반전 프레임 짝
   volcano:   conv('tiles_volcano', { cluster: [[1, 0.8, 2], [2, 0.88, 3]], starVars: [26, 27, 16, 17, 18, 19],
     hazVars: [[28, 29], [30, 31]], solid: [5, 6, 7, 8, 9, 11, 24, 25, 28, 29, 30, 31] }), // 1 = 불씨 금, 2 = 잿돌, '*' = 불씨 바닥(변형 3종) · hazVars = 용암 좌우·상하 반전 프레임 짝(반복 깨기)
-  cathedral: conv('tiles_cathedral', { cluster: [[1, 0.8, 2]], star: 1, starVars: [16, 17, 20] }), // '*' 룬 원(12)이 300칸 넘게 반복돼 얼룩처럼 보였다 → 금 간 바닥(1). 이끼(2)는 밝은 초록 네모로 튀어 제외
+  cathedral: conv('tiles_cathedral', { cluster: [[1, 0.8, 2]], star: 1, starVars: [16, 17, 20],
+    wallVars: [26, 26, 26, 27, 7], solid: [5, 6, 7, 8, 9, 11, 24, 25, 26, 27] }), // 벽 앞면 = 벽돌(5·26) + 드문 아치 창(27)·담쟁이(7) 각 12% · '*' 룬 원(12)이 300칸 넘게 반복돼 얼룩처럼 보였다 → 금 간 바닥(1). 이끼(2)는 밝은 초록 네모로 튀어 제외
   cave:   legacy({ floor: 4, path: 4, wall: 5, hazard: 3, house: 5, altStar: 4, vars: [14, 19, 20, 21], detail: [22, 23], top: 24 }),
   mine:   legacy({ floor: 7, path: 7, wall: 8, hazard: 6, house: 8, vars: [15, 25, 26, 27], detail: [28, 29], top: 30, wallVar: 37 }),
   church: legacy({ floor: 9, path: 9, wall: 10, hazard: 3, house: 10, vars: [16, 31, 32, 33], detail: [34, 35], top: 36 }),

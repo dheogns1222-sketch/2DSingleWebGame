@@ -32,8 +32,9 @@
 | heal | 체력·마력 가득 | heal |
 | god | 무적 켜기/끄기 | god |
 | ov | 오버레이 켜기/끄기(F2와 같음) | ov |
-| log | 플레이 로그를 JSON 파일로 내려받기 | log |
-| logclear | 플레이 로그 비우기 | logclear |
+| log | 플레이 로그를 JSON 파일로 내려받기(시전·피해·회복·보호막·버프·상태이상·마력·피격·페이즈 상세, 스키마 docs/balance/log-queries.md) | log |
+| logclear | 플레이 로그 비우기(실측 구간 시작 전에) | logclear |
+| q <쿼리|list> [전투번호] | 지금 로그로 쿼리를 돌려 명령 창에 표 출력. list = 쿼리 목록 + 보스전 번호. Q_ 생략·소문자 가능. 전투번호를 주면 그 보스전만. 쿼리: Q_SKILL_CASTS Q_SKILL_DMG Q_ELEM_DMG Q_HEAL_BY_SRC Q_SHIELD Q_BUFF_UPTIME Q_STATUS Q_MANA Q_HIT_SRC Q_HIT_GAP Q_NET_DMG Q_TTK Q_PHASE | q Q_SKILL_DMG · q hit_gap 0 |
 
 - 주소 끝에 ?seed=99 를 붙여도 시드가 고정된다(브라우저로 index.dev.html을 열 때).
 
@@ -51,7 +52,7 @@
 - 최근 판정 6개(드롭 확률 p와 굴린 값 r, 망각 재료, 낚시)
 
 ■ 테스트 요령
-- 보스 난이도 실측: stage priest → (계열 고정이면 skillset fire 5) → 명령 없이 싸우기 → log → node tools/calibrate.mjs <파일>
+- 보스 난이도 실측: stage priest → (계열 고정이면 skillset fire 5) → logclear → 명령 없이 싸우기 → q Q_SKILL_DMG · q Q_NET_DMG 로 바로 확인 → log → node tools/calibrate.mjs <파일> --out 분석서.md (쿼리별 표 + 요약 + 보정 제안)
 - 투자 흐름: new → gold 9999 → give glowshroom 10 → (군주 처치 상태가 필요) 장로 오르반에게 말 걸기
 - 보스 체감: lv 25 → boss (숲 군주). 실측은 개발 명령 없이 플레이한 구간으로
 - 티어 흐름: lv 35 → reward → K에서 불씨탄 Lv3까지 투자 → give glowshroom 3 · give ember_dust 1 · gold 500 → 솥에서 원석+빛버섯+물(흐린 결정), 흐린 결정+원석+불씨 가루(맑은 결정) → K 카드 [승급] → 슬롯 오른쪽 아래 Ⅰ·Ⅱ 배지
@@ -67,4 +68,5 @@
 | v3.3.1 | 명령 변경 없음 · 이 안내 메모를 테스트 빌드마다 바탕화면에 자동 갱신 |
 | v3.3.x (스킬 티어) | tier · reward 추가(스킬 티어 연금 승급·레벨 마일스톤 보상 확인용) |
 | v3.4.1 | skillset 추가(계열 고정 세트 실측용) |
+| 다음 버전(작업 중) | q 추가(플레이 로그 쿼리 13종, 분석서·이름표와 같은 함수) · log 기록 상세화(시전·피해·회복·보호막·버프·상태이상·마력·페이즈) · logclear가 최대치 표본도 다시 남김 |
 | v3.4.0 | stage 추가(보스 스테이지 바로 플레이 — 그림자 사제 난이도 등 실측 후 확정용) |

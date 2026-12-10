@@ -346,11 +346,87 @@ function makeDarkness(scene) {
   }
 }
 
+// ── 스킬 투사체·설치물·매설물 도트(코드 도트, 팔레트 tools/palette.json 52색 안에서만)
+// 규칙: 속(행 문자열)만 그리고 1px 외곽선은 dotTex가 자동으로 두른다(palette.mjs와 같은 규칙: 4방향 이웃이 칠해진 빈칸).
+// 크기는 외곽선 포함 짝수(6·8·10·12) → 90° 회전해도 꼭짓점이 정수 픽셀에 놓인다.
+// 방향 탄(shape 'dir'): 키 = 오른쪽(0°), 키_d = 오른쪽 아래(45°). 8방향은 이 둘을 90°씩 돌려 만든다(world/combat.js) — 비스듬한 회전 없음.
+// 깜박 탄(shape 'flick'): 키·키1 두 프레임을 번갈아 쓴다.
+const SP = {
+  // 불
+  r: '#db3c2b', o: '#f39831', y: '#fae47c', w: '#f9fbff', R: '#912c2d',
+  // 얼음·바람
+  B: '#3e74c1', c: '#69a6de', l: '#a3c9ed', a: '#a3f6f4', T: '#4fcdc6', t: '#3f8987',
+  // 전격
+  Y: '#e5b34b',
+  // 그림자·독
+  P: '#512f64', m: '#7a59a1', M: '#b38ddf', e: '#e1c3fa', k: '#f080c8',
+  // 숲
+  G: '#416b3d', g: '#579b4a', n: '#69c562', N: '#a5f58d', b: '#5f3527', d: '#7a4a33',
+  // 금속·연금
+  D: '#35373e', A: '#60646a', s: '#929498', S: '#c5c8cd', Q: '#a86d3d',
+};
+const OUTLINE = { fire: '#401d23', ice: '#21283e', wind: '#194547', volt: '#21283e', soul: '#291433', wood: '#1f3e23', metal: '#161325', gray: '#35373e' };
+function dotTex(scene, key, rows, ol) {
+  if (scene.textures.exists(key)) return;
+  const h = rows.length + 2, w = rows[0].length + 2;
+  const at = (x, y) => (y >= 0 && y < rows.length && x >= 0 && x < rows[0].length && rows[y][x] !== '.' ? rows[y][x] : null);
+  canvasTex(scene, key, w, h, (c) => {
+    for (let y = -1; y <= rows.length; y++)
+      for (let x = -1; x <= rows[0].length; x++) {
+        const ch = at(x, y);
+        if (ch) { c.fillStyle = SP[ch]; c.fillRect(x + 1, y + 1, 1, 1); }
+        else if (ol && (at(x - 1, y) || at(x + 1, y) || at(x, y - 1) || at(x, y + 1))) { c.fillStyle = ol; c.fillRect(x + 1, y + 1, 1, 1); }
+      }
+  });
+}
+function makeSkillArt(scene) {
+  // 불씨탄: 불덩이(깜박 2프레임) 8×8 · 화로 포탄 6×6
+  dotTex(scene, 'p_fire', ['..rr..', '.roor.', 'royyor', 'roywor', '.roor.', '..rr..'], OUTLINE.fire);
+  dotTex(scene, 'p_fire1', ['...r..', '.rror.', 'royyor', 'rowyor', '.roor.', '..rr..'], OUTLINE.fire);
+  dotTex(scene, 'p_fire_s', ['.ro.', 'royo', 'oywr', '.or.'], OUTLINE.fire);
+  // 얼음 화살 10×6 · 대각 8×8
+  dotTex(scene, 'p_arrow', ['B.....l.', '.cccccww', '.BBBBBlw', 'B.....l.'], OUTLINE.ice);
+  dotTex(scene, 'p_arrow_d', ['BB....', 'Bcc...', '.ccB..', '..Bcl.', '...lww', '....ww'], OUTLINE.ice);
+  // 빙창 12×6 · 대각 10×10 (굵은 결정 촉)
+  dotTex(scene, 'p_lance', ['......al..', 'ccccccalww', 'BBBBBBclww', '......cc..'], OUTLINE.ice);
+  dotTex(scene, 'p_lance_d', ['B.......', '.Bc.....', '..Bc....', '...Bc...', '....Bcal', '.....aww', '.....lww', '......ww'], OUTLINE.ice);
+  // 바람 칼날: 진행 방향으로 볼록한 초승달 6×10 · 대각 8×8
+  dotTex(scene, 'p_blade', ['Ta..', '.Ta.', '..Tw', '..aw', '..aw', '..Tw', '.Ta.', 'Ta..'], OUTLINE.wind);
+  dotTex(scene, 'p_blade_d', ['.....T', '.....a', '....aw', '...aw.', '.Taw..', 'Tw....'], OUTLINE.wind);
+  // 전격 구슬 8×8 (X ↔ + 2프레임 번쩍)
+  dotTex(scene, 'p_spark', ['Y....Y', '.YyyY.', '.ywwy.', '.ywwy.', '.YyyY.', 'Y....Y'], OUTLINE.volt);
+  dotTex(scene, 'p_spark1', ['..YY..', '..yy..', 'YywwyY', 'YywwyY', '..yy..', '..YY..'], OUTLINE.volt);
+  // 영혼 흡수: 보라 넋 구슬 8×8 (꼬리 흔들림 2프레임)
+  dotTex(scene, 'p_soul', ['..mm..', '.mMMm.', 'mMewMm', 'mMweMm', '.mMMm.', '..m...'], OUTLINE.soul);
+  dotTex(scene, 'p_soul1', ['..mm..', '.mMMm.', 'mMewMm', 'mMweMm', '.mMMm.', '...m..'], OUTLINE.soul);
+  // 파편(흰 결정, 스킬 색으로 물들임) 4×4
+  dotTex(scene, 'p_shard', ['wS', 'Sw'], OUTLINE.gray);
+  // 매설물 12×12: 번개(금속 판 + 번개), 가시(덤불), 연금 폭탄(심지), 포자(보라 버섯 알)
+  dotTex(scene, 'mine_shock', ['...DDDD...', '.DDAAAADD.', '.DAAAYyAD.', 'DAAAYyAAAD', 'DAAYyyyYAD', 'DAAAYyYAAD', 'DAAAyYAAAD', '.DAAyAAAD.', '.DDAAAADD.', '...DDDD...'], OUTLINE.metal);
+  dotTex(scene, 'mine_thorn', ['....g.....', '.g..gn..g.', '..gGGGng..', '.gGddddGg.', 'nGddGdddGn', '.GdddGddG.', '.gGddddGg.', '..gGGGGg..', '.g..ng..g.', '.....g....'], OUTLINE.wood);
+  dotTex(scene, 'mine_bomb', ['.......Qy.', '......Q...', '...DDDD...', '..DSsDDD..', '.DsDDDDDD.', '.DDDDDDDD.', '.YYYYYYYY.', '.DDDDDDDD.', '..DDDDDD..', '...DDDD...'], OUTLINE.metal);
+  dotTex(scene, 'mine_spore', ['...PPPP...', '.PPmmmmPP.', '.PmemmmnP.', 'PmmmnmmmmP', 'PmmmmmemmP', 'PmnmmmmmmP', '.PmmmemnP.', '.PPmmmmPP.', '...PPPP...', '..........'], OUTLINE.soul);
+  // 설치물: 생명의 나무 14×18 · 독꽃 12×12
+  dotTex(scene, 'grove_tree', ['....gggg....', '..ggnnnggg..', '.gnnnngnngg.', 'ggnnNggnnngg', 'gnnggggnnggg', 'gggnnngggggG', '.gggnngggnG.', '..GggggGgG..', '....GbbG....', '.....bd.....', '.....bd.....', '.....bd.....', '....bbdd....', '...bb..bb...'], OUTLINE.wood);
+  dotTex(scene, 'bloom_flower', ['..PP..PP..', '.PMMPPMMP.', '.PMeMMeMP.', '..PMnnMP..', '.PMMnnMMP.', '.PMeMMeMP.', '..PP..PP..', '....gg....', '...ngg.n..', '..nn.g.nn.'], OUTLINE.wood);
+  // 얼음 감옥 덮개 16×16: 가운데는 비워 갇힌 적이 보이게, 바닥·옆에 얼음 결정
+  canvasTex(scene, 'ice_cover', 16, 16, (c) => {
+    const rows = ['................', '...c......c.....', '..cwc....cwc..c.', '..clc....clc.cwc', '.cllc....cllcclc', '.clc......clc.lc', 'clc........clclc', 'clc.........clc.', 'clc..........lc.', 'clc..........lc.', 'cllc........clc.', 'clllcc....ccllc.', 'clllllccccllllcc', '.clllwllllllwlc.', '..ccllllllllcc..', '....cccccccc....'];
+    rows.forEach((r, y) => [...r].forEach((ch, x) => { if (ch !== '.') { c.fillStyle = SP[ch]; c.fillRect(x, y, 1, 1); } }));
+  });
+  // 버프 유지 표시: 발밑 1px 타원 고리 24×10(흰색, 스킬 색으로 물들임)
+  canvasTex(scene, 'aura_ring', 24, 10, (c) => {
+    c.fillStyle = '#f9fbff';
+    for (let i = 0; i < 96; i++) { const a = (i / 96) * Math.PI * 2; c.fillRect(Math.round(11.5 + Math.cos(a) * 11.5), Math.round(4.5 + Math.sin(a) * 4.5), 1, 1); }
+  });
+}
+
 /** 모든 자리표시 텍스처를 만든다. EMBED 이미지가 있으면 그걸 먼저 등록한다. */
 export function buildArt(scene) {
   makeTiles(scene);
   makeThemeTiles(scene);
   makeObjects(scene);
+  makeSkillArt(scene);
   makeDarkness(scene);
   addMap(scene, 'pl_down0', PLAYER_DOWN); addMap(scene, 'pl_down1', walk(PLAYER_DOWN));
   addMap(scene, 'pl_up0', PLAYER_UP); addMap(scene, 'pl_up1', walk(PLAYER_UP));

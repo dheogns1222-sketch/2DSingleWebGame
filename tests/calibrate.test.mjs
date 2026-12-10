@@ -18,3 +18,19 @@ test('플레이 로그 → 보스 TTK·피격 원인·사망·레벨업 표', ()
   assert.match(md, /d1b \(3,4\) Lv25/);
   assert.match(md, /\| forest \| 1 \| 3 \|/);
 });
+
+test('분석서: 요약 + 쿼리 이름별 섹션 + 기존 보정 리포트', async () => {
+  const { analysis } = await import('../tools/calibrate.mjs');
+  const { QUERY_NAMES } = await import('../src/sim/logQueries.js');
+  const t0 = 1e12;
+  const md = analysis([{ version: 't', seed: 1, events: [
+    { t: t0, kind: 'boss_start', boss: 'boss3', lv: 65 },
+    { t: t0 + 1000, kind: 'dmg', src: 'fireball', elem: 'fire', tgt: 'boss3', boss: true, amt: 500, raw: 500, kill: 0, n: 4 },
+    { t: t0 + 2000, kind: 'hit', src: 'boss3:spiral', amt: 40, hpPct: 0.1 },
+    { t: t0 + 9000, kind: 'boss_end', boss: 'boss3', lv: 65, sec: 9 },
+  ] }]);
+  assert.match(md, /## 요약/);
+  for (const n of QUERY_NAMES) assert.ok(md.includes(`## ${n}`), n);
+  assert.match(md, /\| fireball \| 500 \| 100 \|/);
+  assert.match(md, /보정 제안/);
+});

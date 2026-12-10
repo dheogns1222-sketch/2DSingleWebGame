@@ -27,6 +27,8 @@ export const TREE_PARTS = {
   pf_tree2: { trunk: 'tr_willow_trunk', crown: 'tr_willow_crown', ov: 4, hang: 8 },
 };
 const CROWN_DEPTH = 32; // 수관 깊이 = 줄기 바닥선 + 32 → 줄기 뒤(위쪽)에 선 캐릭터는 가려지고, 앞에 선 캐릭터 머리는 수관 밑단에 닿지 않음
+// 수관 깊이 상한: 플레이어 FX층(900)·적 탄(905) 아래. 현재 맵에선 최대 848(숲 50행)이라 닿지 않지만, 맵 아래쪽 나무가 생겨도 FX를 덮지 않게
+const CROWN_MAX = 899;
 const FLAT = { solid: false };
 const PROPS = {
   town: [['b_barrels', 3], ['b_lamp', 3, { bw: 6, bh: 6 }], ['b_bench', 2], ['b_cart', 2], ['b_hay', 2], ['b_stall', 1]],
@@ -39,13 +41,12 @@ const PROPS = {
 };
 
 // 던전 'b' 장식: 예전 자리표시(deco_cave/mine/church = 코드로 그린 단색 상자·막대)를 VARCO 소품으로.
-// d3·d3b(그림자 성당)는 다른 작업에서 개편 중이라 제외 → 기존 그림 유지
+// d3·d3b(그림자 성당)도 church 소품 적용 — 예전 deco_church(코드로 그린 막대)는 기둥 받침 없는 막대로 떠 보였다
 const DUNGEON_PROPS = {
   cave: [['pf_mossrock', 2], ['pf_glowmush', 2], ['pf_vinerock', 1.5], ['pf_stump', 1], ['blue_shrooms', 1]],
   mine: [['pv_cart', 2], ['pv_ore', 2], ['b_barrels', 1.5], ['pc_rubble', 1]],
   church: [['pc_column', 2], ['pc_candles', 1.5], ['b_barrels', 1.5], ['pv_brazier', 1, { flick: 1, bw: 10 }]],
 };
-const DUNGEON_SKIP = new Set(['d3', 'd3b']);
 
 // 바닥 장식(밟고 지나가는 납작한 소품) — 빈 평지 반복을 깬다. 충돌 없음, 플레이어 아래 깊이.
 // 테마별 3종 이상. 키는 지도 테마(town/forest/...) 또는 던전 테마(cave/mine/church)
@@ -58,6 +59,10 @@ const SCATTER = {
   mine: { p: 0.08, list: ['pv_rail', 'pv_ash', 'pc_rubble', 'pc_bones'] },
   church: { p: 0.07, list: ['pc_bones', 'pc_rubble', 'pv_ash'] },
 };
+// 퍼즐방 주변(X 칸에서 PUZZLE_R칸)에서 빼는 장식: 상징(크기별 포자 버섯)과 헷갈리는 버섯류
+const PUZZLE_LOOKALIKE = { d1b: new Set(['blue_shrooms', 'pf_glowmush', 'pf_mush']) };
+const PUZZLE_R = 6;
+const nearPuzzle = (grid, x, y) => { for (let dy = -PUZZLE_R; dy <= PUZZLE_R; dy++) for (let dx = -PUZZLE_R; dx <= PUZZLE_R; dx++) if (grid[y + dy]?.[x + dx] === 'X') return true; return false; };
 const OPEN = '.*'; // 장식을 놓을 수 있는 바닥(길 ','은 제외)
 const WALKABLE = '.,*';
 
@@ -79,15 +84,19 @@ export function scatterPlan(grid, theme, mapId) {
     if ((h % 10000) / 10000 >= S.p) continue;
     if (near(x, y, 1, (c) => !WALKABLE.includes(c)) || near(x, y, 2, isObj) || near(x, y, 5, (c) => c === 'K')) continue;
     if (out.some((o) => Math.abs(o.tx - x) < 3 && Math.abs(o.ty - y) < 3)) continue;
-    out.push({ tx: x, ty: y, key: S.list[(h >>> 14) % S.list.length] });
+    const key = S.list[(h >>> 14) % S.list.length];
+    if (PUZZLE_LOOKALIKE[mapId]?.has(key) && nearPuzzle(grid, x, y)) continue;
+    out.push({ tx: x, ty: y, key });
   }
   return out;
 }
 
 /** 타일 해시로 소품 하나를 정한다(같은 맵·좌표면 항상 같은 결과) */
-export function pickProp(theme, mapId, tx, ty, dungeon = false) {
-  const list = dungeon ? (DUNGEON_SKIP.has(mapId) ? null : DUNGEON_PROPS[theme]) : PROPS[theme];
+export function pickProp(theme, mapId, tx, ty, dungeon = false, grid = null) {
+  let list = dungeon ? DUNGEON_PROPS[theme] : PROPS[theme];
   if (!list) return null;
+  const ban = PUZZLE_LOOKALIKE[mapId];
+  if (ban && grid && nearPuzzle(grid, tx, ty)) list = list.filter((p) => !ban.has(p[0]));
   const total = list.reduce((a, p) => a + p[1], 0);
   let r = (hashStr(`${mapId}:${tx}:${ty}`) % 10000) / 10000 * total;
   for (const p of list) { r -= p[1]; if (r < 0) return p; }
@@ -125,7 +134,7 @@ export function installDecor(World) {
     tr.body.position.set(cx - bw / 2, by - bh);
     tr.body.updateCenter();
     this.objects.add(tr);
-    const cr = this.add.image(cx, by - tr.height + T.ov + T.hang, T.crown).setOrigin(0.5, 1).setDepth(by + CROWN_DEPTH);
+    const cr = this.add.image(cx, by - tr.height + T.ov + T.hang, T.crown).setOrigin(0.5, 1).setDepth(Math.min(by + CROWN_DEPTH, CROWN_MAX));
     cr.treeBase = by;
     this.objects.add(cr);
     (this.crowns ||= []).push(cr);
@@ -136,10 +145,10 @@ export function installDecor(World) {
     return tr;
   };
 
-  /** 'b' 장식 문자: 마을·지역 필드는 테마 소품, 던전은 DUNGEON_PROPS(d3·d3b 제외 → 기존 deco_*). 처리했으면 true */
+  /** 'b' 장식 문자: 마을·지역 필드는 테마 소품, 던전은 DUNGEON_PROPS. 처리했으면 true */
   P.placeDecorChar = function (cx, cy, tx, ty) {
     const dungeon = this.M.theme !== 'town' && !this.M.world;
-    const pick = pickProp(this.M.theme, this.mapId, tx, ty, dungeon);
+    const pick = pickProp(this.M.theme, this.mapId, tx, ty, dungeon, this.grid);
     if (!pick || !this.textures.exists(pick[0])) return false;
     this.placeProp(cx, cy, pick[0], pick[2]);
     return true;

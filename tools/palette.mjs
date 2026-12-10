@@ -88,8 +88,11 @@ async function derive() {
       fam[FAMILIES.findIndex(([, t]) => t(L, C, h))].push(p);
     }
   }
-  const fixed = ['#1e1a2e', '#2e1f1c', '#16282a'].map((h) => oklab(...unhex(h)));
-  // 계열별 톤 수(합 45 + 고정 3 = 48). 숲·마을이 많아 녹색·갈색·회색에 더, 피부는 캐릭터 판독용 4톤
+  // 고정색: 어두운 외곽선 3 + 마젠타 램프 4(마력 영약·되감기 등 자홍 아이콘용). 마젠타는 크로마키 판정(isKey) 근처라
+  // 표본에서 빠져 k-means로는 다시 안 나온다 → 재추출해도 사라지지 않게 여기서 고정
+  const MAGENTA = ['#5c0a48', '#a01078', '#e01896', '#f080c8'];
+  const fixed = ['#1e1a2e', '#2e1f1c', '#16282a'].map((h) => oklab(...unhex(h))); // 마젠타는 OKLab 왕복 오차 없이 아래에서 hex 그대로 넣는다
+  // 계열별 톤 수(합 45 + 고정 7 = 52). 숲·마을이 많아 녹색·갈색·회색에 더, 피부는 캐릭터 판독용 4톤
   const TONES = { gray: 6, skin: 4, brown: 6, red: 4, orange: 3, yellow: 3, green: 5, teal: 4, blue: 5, purple: 5 };
   const out = [...fixed];
   fam.forEach((pts, fi) => {
@@ -108,8 +111,8 @@ async function derive() {
     for (const c of C) out.push(c[0] < 0.2 ? [0.2, c[1] * 0.6 + 0.01, c[2] * 0.6 - 0.025] : c);
     console.log(name, K, `(${pts.length})`, C.map((c) => hex(rgb(c))).join(' '));
   });
-  const uniq = [...new Set(out.map(rgb).map(hex))].sort((a, b) => oklab(...unhex(a))[0] - oklab(...unhex(b))[0]);
-  writeFileSync(PAL_FILE, JSON.stringify({ note: 'tools/palette.mjs --derive 로 생성. 스프라이트 공용 마스터 팔레트(타일 제외), 색조 계열별 램프', colors: uniq }, null, 1) + '\n');
+  const uniq = [...new Set([...out.map(rgb).map(hex), ...MAGENTA])].sort((a, b) => oklab(...unhex(a))[0] - oklab(...unhex(b))[0]);
+  writeFileSync(PAL_FILE, JSON.stringify({ note: 'tools/palette.mjs --derive 로 생성(마젠타 램프 4색 고정 포함). 스프라이트 공용 마스터 팔레트(타일 제외), 색조 계열별 램프', colors: uniq }, null, 1) + '\n');
   console.log(`palette.json ${uniq.length}색`);
 }
 

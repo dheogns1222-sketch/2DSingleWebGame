@@ -7,30 +7,16 @@ import { sfx, setRegion } from '../audio.js';
 import { OBJ, pad } from './constants.js';
 import { makeTileOf, hashStr } from './tilepick.js';
 import { autotile } from './autotile.js';
+import { buildLiquidMask, createLiquidLayer } from './liquids.js';
 import { isDarkMap, linkSealed, migrateCathedral } from '../sim/storyFlow.js';
 import { seqOf, slotSymbol } from '../sim/puzzle.js';
 import { buildSeal, symbolTex } from './sealdevice.js';
 
 export const maploaderMethods = {
 
-  /** 위험지형 프레임 교대. 카메라에 보이는 칸만 putTile 교체. dt 초 단위 */
+  /** 위험지형 연출: 바탕 타일은 정지, 물결·기포·거품은 액체 연출 층(src/world/liquids.js)이 보이는 칸만 10Hz로 그린다. dt 초 단위 */
   updateHazardTiles(dt) {
-    const hz = this.hazard;
-    if (!hz || !this.layer) return;
-    hz.t += dt;
-    if (hz.t < 0.5) return;
-    hz.t = 0;
-    hz.on = !hz.on;
-    const map = hz.on ? hz.fwd : hz.back; // 물가 전환 칸도 프레임 짝(fwd: A→B, back: B→A)으로 교대
-    const v = this.cameras.main.worldView;
-    const x0 = Math.max(0, Math.floor(v.x / TILE) - 1), x1 = Math.min(this.map.width - 1, Math.ceil(v.right / TILE) + 1);
-    const y0 = Math.max(0, Math.floor(v.y / TILE) - 1), y1 = Math.min(this.map.height - 1, Math.ceil(v.bottom / TILE) + 1);
-    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
-      const t = this.layer.getTileAt(x, y);
-      // 화면 밖이던 칸이 다른 프레임에 머물 수 있어, 반대 프레임에 있는 칸만 목표 프레임으로 맞춘다
-      const to = t && map.get(t.index);
-      if (to != null) t.index = to;
-    }
+    this.liquids?.update(dt);
   },
 
 
@@ -41,6 +27,7 @@ export const maploaderMethods = {
     this.env?.stop(true); // 맵이 바뀌면 보스 환경 연출 즉시 해제
     if (this.colliders) { this.colliders.forEach((c) => c.destroy()); this.colliders = null; }
     if (this.layer) { this.layer.destroy(); this.map.destroy(); this.layer = null; }
+    this.liquids?.destroy(); this.liquids = null;
     for (const t of this.traps?.getChildren() || []) t.area && t.area.destroy(); // clear 전에 영역부터 파괴
     for (const g of ['solids', 'objects', 'enemies', 'bullets', 'ebullets', 'drops', 'zones', 'traps', 'npcs']) if (this[g]) this[g].clear(true, true);
     if (this.player) { this.player.destroy(); this.player = null; this.pshadow.destroy(); }
@@ -86,19 +73,14 @@ export const maploaderMethods = {
         ct.context.putImageData(out, 0, src.height);
       }
       ct.refresh();
-      c = this.autoCache[id] = { key, baseN, cells: res.cells };
+      c = this.autoCache[id] = { key, baseN, cells: res.cells, liq: buildLiquidMask(grid, res.cells) }; // liq = 액체 픽셀 마스크(물가 거리)
     }
-    const solid = new Set(th.solid), fwd = new Map([[th.hazA, th.hazB]]), back = new Map([[th.hazB, th.hazA]]);
-    for (const [a, b] of th.hazVars || []) { fwd.set(a, b); back.set(b, a); }
+    const solid = new Set(th.solid);
     for (const cell of c.cells) {
       data[cell.y][cell.x] = c.baseN + cell.u;
       if (solid.has(cell.base)) solid.add(c.baseN + cell.u);
-      if (cell.u2 != null) {
-        solid.has(cell.base) && solid.add(c.baseN + cell.u2);
-        fwd.set(c.baseN + cell.u, c.baseN + cell.u2); back.set(c.baseN + cell.u2, c.baseN + cell.u);
-      }
     }
-    return { key: c.key, solid: [...solid], fwd, back };
+    return { key: c.key, solid: [...solid], liq: c.liq };
   },
 
   enterMap(id, at) {
@@ -125,8 +107,8 @@ export const maploaderMethods = {
     const ts = this.map.addTilesetImage(at2.key, at2.key, TILE, TILE, 0, 0);
     this.layer = this.map.createLayer(0, ts, 0, 0).setDepth(0);
     this.layer.setCollision(at2.solid);
-    // 위험지형 2프레임 교대(500ms): 보이는 영역만 갱신
-    this.hazard = th.hazA !== th.hazB ? { fwd: at2.fwd, back: at2.back, t: 0, on: false } : null;
+    // 위험지형 연출 층(물·용암·늪): 타일 바로 위 깊이 0.5, 보이는 칸만 갱신. 충돌·피해 판정은 타일 그대로
+    this.liquids = createLiquidLayer(this, at2.liq, M.theme);
     const W = grid[0].length * TILE, H = grid.length * TILE;
     this.physics.world.setBounds(0, 0, W, H);
     this.cameras.main.setBounds(0, 0, W, H).setBackgroundColor('#0b0a12');

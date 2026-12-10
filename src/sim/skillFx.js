@@ -30,7 +30,14 @@ export const FX_R = { smallBoom: 18, bigBoom: 30, sporeBurst: 28, frostNova: 40,
 /** pixelfx 이펙트 원점(바닥)에서 폭발 중심까지 높이(px, 아래로 +). 대상 중심에 맞추려면 y + FX_HEART */
 export const FX_HEART = { darkBoom: 54, bigBoom: 9, smallBoom: 6, sporeBurst: 14 };
 
-/** 스킬 이펙트 가림 상한: 폭발 그림 최대 배율, Lv4+ 투명도 */
+/** 이펙트 배율 → 도트 크기가 섞이지 않는 배율(0.5·1·2). 1.0~1.8 같은 비정수 확대는 1px·2px 도트가 섞여 보인다.
+ *  0.8 미만 = 0.5(각성 저단계 축소), 1.5 미만 = 1, 그 이상 = 2 */
+export function intScale(s) {
+  if (!(s > 0)) return 1;
+  return s < 0.8 ? 0.5 : s < 1.5 ? 1 : 2;
+}
+
+/** 스킬 이펙트 가림 상한: 폭발 그림 최대 배율(요청값 — 실제 그림은 intScale로 0.5·1·2), Lv4+ 투명도 */
 export const FX_CAP = { scale: 1.8, alphaHigh: 0.68 };
 
 /** 각성 이펙트: 계열 → pixelfx 이름 */

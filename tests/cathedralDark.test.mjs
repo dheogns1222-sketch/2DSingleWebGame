@@ -8,7 +8,8 @@ import { startQuest, questEvent, addClue, navTarget } from '../src/sim/quests.js
 import { cluesFor, offersFor, planStory, isDarkMap, linkSealed, migrateCathedral, cathedralLit, CATH_LIT, LIGHT_QUEST } from '../src/sim/storyFlow.js';
 import { nextHop } from '../src/sim/mapPath.js';
 import { giveHint } from '../src/sim/recipeHints.js';
-import { checkBlind, createPatternRunner, BLIND_RULE } from '../src/sim/bossPattern.js';
+import { checkBlind, createPatternRunner, BLIND_RULE, eachStep } from '../src/sim/bossPattern.js';
+import { makeRng } from '../src/sim/rng.js';
 import { newState, migrate } from '../src/state.js';
 
 const DATA = { QUESTS, COMBOS, CLUES };
@@ -127,23 +128,27 @@ test('구 세이브 이관: d3 이후 진행이면 횃불 완료로 간주(멱�
   assert.ok(!s3.flags[CATH_LIT] && linkSealed(cathGate, s3.flags));
 });
 
-test('그림자 사제 blind: 예고·지속·회피 창 규칙, 사제 전용', () => {
+test('그림자 사제 blind: 예고·지속·회피 창 규칙, 사제 전용 (2페이즈 연계 안, 어둠 직후 0.6초 예고 원형 탄)', () => {
   for (const [id, def] of Object.entries(BOSSES)) assert.deepEqual(checkBlind(id, def), [], id);
-  const blinds = (BOSSES.boss3.phases || []).flatMap((p) => p.cycle).filter((m) => m.action.type === 'blind');
-  assert.ok(blinds.length >= 2, '두 단계 모두 blind');
-  // 헤드리스: 러너로 돌려 blind 실행 뒤 dur초 동안 사제의 새 행동(예고 포함)이 없는지
-  for (const hp of [0.9, 0.3]) {
-    const r = createPatternRunner(BOSSES.boss3, () => 0.5);
-    let t = 0, blindAt = null, dur = 0, warnAt = null, after = [];
-    for (let i = 0; i < 3000 && t < 60; i++, t += 0.05) {
-      for (const a of r.step(0.05, hp)) {
+  const blinds = [];
+  eachStep(BOSSES.boss3, (m, pi) => { if (m.action.type === 'blind') blinds.push(pi); });
+  assert.ok(blinds.includes(1), '2페이즈(그림자)에 blind');
+  // 헤드리스: 시드 러너로 돌려 blind 실행 뒤 dur초 동안 사제의 새 행동(예고 포함)이 없고, 그 뒤 첫 공격은 예고 ≥ 0.6초 원형 탄인지
+  for (const seed of [1, 7, 42]) {
+    const r = createPatternRunner(BOSSES.boss3, makeRng(seed));
+    let t = 0, blindAt = null, dur = 0, warnAt = null, after = [], next = null;
+    for (let i = 0; i < 4000 && t < 120; i++, t += 0.05) {
+      for (const a of r.step(0.05, 0.5)) {
         if (a.type === 'telegraph' && a.of === 'blind' && blindAt == null) warnAt = t;
         else if (a.type === 'blind' && blindAt == null) { blindAt = t; dur = a.dur; }
         else if (blindAt != null && t < blindAt + dur) after.push(a.type);
+        else if (blindAt != null && !next && a.type === 'telegraph') next = a;
       }
     }
-    assert.ok(blindAt != null, `hp ${hp}: blind 발동`);
-    assert.ok(blindAt - warnAt >= BLIND_RULE.minWarn - 0.051, `hp ${hp}: 예고 ${blindAt - warnAt}s`);
-    assert.deepEqual(after, [], `hp ${hp}: 어둠 중 행동 없음`);
+    assert.ok(blindAt != null, `seed ${seed}: blind 발동`);
+    assert.ok(blindAt - warnAt >= BLIND_RULE.minWarn - 0.051, `seed ${seed}: 예고 ${blindAt - warnAt}s`);
+    assert.deepEqual(after, [], `seed ${seed}: 어둠 중 행동 없음`);
+    assert.equal(next?.of, 'ring', '어둠 직후 원형 탄');
+    assert.ok(next.dur >= BLIND_RULE.afterWarn, `어둠 직후 예고 ${next.dur}s`);
   }
 });

@@ -5,6 +5,7 @@ import { TILE, VIEW_W, VIEW_H, MAPS, MANA, manaRegen } from '../data.js';
 import { newState, stats, save, load, hasSave, loadSettings, saveSettings, SLOTS, slotInfo, currentSlot, setCurrentSlot } from '../state.js';
 import { cpOf } from '../sim/levelDesign.js';
 import { skillLv } from '../sim/skillLevels.js';
+import { effTier, tierGainPct } from '../sim/skillTier.js';
 import { buildArt, queueEmbedded } from '../art.js';
 import { FxLayer } from '../fxlayer.js';
 import { EnvLayer } from '../envlayer.js';
@@ -122,7 +123,7 @@ export class World extends Phaser.Scene {
   combatPower() {
     const s = this.state;
     if (!s) return 0;
-    return cpOf(stats(s), Object.fromEntries(s.slots.filter(Boolean).map((id) => [id, skillLv(s, id)])));
+    return cpOf(stats(s), Object.fromEntries(s.slots.filter(Boolean).map((id) => [id, skillLv(s, id)])), Object.fromEntries(s.slots.filter(Boolean).map((id) => [id, tierGainPct(effTier(s, id))]))); // 티어 위력 반영
   }
   /** 슬롯 1~5 요약: { n, label, sub } (빈 슬롯은 label null) */
   slotRows() {

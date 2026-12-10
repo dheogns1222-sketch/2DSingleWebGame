@@ -149,26 +149,31 @@ export function checkPattern(id, def, rule = PATTERN_RULE) {
 }
 
 // ───────── TTK 모형(가중치 패턴 보스) ─────────
-// 보스가 플레이어 화력을 깎는 시간(초, 공격 1회당 추정): 자리 옮기기·분신에 낭비·어둠 속 빗맞음. 실측(tools/calibrate)으로 다시 맞춘다
+// 보스가 플레이어 화력을 깎는 시간(초, 공격 1회당): 자리 옮기기·분신에 낭비·어둠 속에서 못 침.
+// 2026-12-10 실측 보정(docs/balance/calibration_boss3_2026-12-10.md, 로그 1개): 페이즈별 보스 DPS 2427 · 1093 · 2608(시뮬 2709)
+//   1·3페이즈는 기존 계수와 맞고(잔차 0.865·1.00 → 보스 계수 dpsCalib), 2페이즈만 크게 느림(보스 피해가 없는 1.5초 이상 구간 135초/175초).
+//   분신에 쏟은 피해 14281(보스 체력 2.5%) → 낭비 계수 0.08, 나머지는 '어둠 = 그 시간 전부' + '분신이 있는 동안 진짜 찾기 37%'로 나눠 맞춤
 export const DPS_LOSS = {
-  teleport: () => 0.6,                                         // 다시 붙는 시간
-  spiral: (a) => spiralBusy(a) * 0.25,                          // 틈 따라 도는 동안 일부만 공격
-  bellWave: () => 0.6,                                          // 멀리 물러났다 돌아옴
-  lightLanes: () => 0.5,                                        // 안전 줄로 이동
-  blind: (a) => (a.dur || 0) * 0.4,                             // 어둠 속 빗맞음
-  decoy: (a, ttk) => (a.n || 2) * (a.pop || 0) * ttk * 0.5,     // 분신에 쏟는 피해(절반은 분신을 친다고 가정)
+  teleport: () => 0.6,                                                     // 다시 붙는 시간
+  spiral: (a) => spiralBusy(a) * 0.25,                                      // 틈 따라 도는 동안 일부만 공격
+  bellWave: () => 0.6,                                                      // 멀리 물러났다 돌아옴
+  lightLanes: () => 0.5,                                                    // 안전 줄로 이동
+  blind: (a) => (a.dur || 0) * 1.0,                                         // 어둠 동안은 거의 못 친다(실측)
+  decoy: (a, ttk) => (a.n || 2) * (a.pop || 0) * ttk * 0.08 + (a.life || 0) * 0.37, // 분신 낭비 + 진짜 찾기(실측)
 };
+// 구 계수(2026-12-09): ACC 기준값(ACC_BASE_UPTIME)은 이 표로 고정 계산한다(실측 보정이 기준을 흔들지 않게)
+const DPS_LOSS_V1 = { ...DPS_LOSS, blind: (a) => (a.dur || 0) * 0.4, decoy: (a, ttk) => (a.n || 2) * (a.pop || 0) * ttk * 0.5 };
 /** 단계 실효 화력 비율 f = 1 − 평균 손실 / 평균 시간 (가중치 기대값) */
-export function phaseUptime(ph, ttk = TTK.lord) {
+export function phaseUptime(ph, ttk = TTK.lord, LOSS = DPS_LOSS) {
   let time = 0, loss = 0, W = 0;
   for (const m of ph.cycle) {
     const w = ph.pick === 'weighted' ? m.w ?? 1 : 1;
     W += w;
-    for (const s of stepsOf(m)) { time += w * ((s.telegraph || 0) + s.recover); loss += w * (DPS_LOSS[s.action.type]?.(s.action, ttk) || 0); }
+    for (const s of stepsOf(m)) { time += w * ((s.telegraph || 0) + s.recover); loss += w * (LOSS[s.action.type]?.(s.action, ttk) || 0); }
   }
-  return time ? Math.max(0.5, 1 - loss / time) : 1;
+  return time ? Math.max(0.25, 1 - loss / time) : 1; // 하한 0.25(실측 2페이즈 0.36까지 표현)
 }
-const rawMul = (P, ttk) => 1 / P.reduce((s, p, i) => s + (p.hpBelow - (P[i + 1]?.hpBelow ?? 0)) / phaseUptime(p, ttk), 0);
+const rawMul = (P, ttk, LOSS) => 1 / P.reduce((s, p, i) => s + (p.hpBelow - (P[i + 1]?.hpBelow ?? 0)) / phaseUptime(p, ttk, LOSS), 0);
 // 보정 기준: 보스전 명중 계수(balance ACC)는 구 그림자 사제 패턴(링·순간이동·어둠, 2026-12-09 실측 226.6초)으로 맞춰져 있어
 // 그 패턴의 손실은 이미 ACC에 들어 있다. 같은 모형으로 구 패턴 값을 계산해 기준으로 나눈다(이중 계산 방지)
 export const ACC_REF_PATTERN = { phases: [
@@ -179,12 +184,13 @@ export const ACC_REF_PATTERN = { phases: [
   { hpBelow: 0.5, cycle: [
     { telegraph: 0.4, action: { type: 'ring' }, recover: 1.23 }, { telegraph: 0.4, action: { type: 'ring' }, recover: 1.23 },
     { telegraph: 0.4, action: { type: 'teleport' }, recover: 1.74 }, { telegraph: 1.2, action: { type: 'blind', dur: 4.5 }, recover: 4.8 }] }] };
-export const ACC_BASE_UPTIME = rawMul(ACC_REF_PATTERN.phases, TTK.lord);
-/** 체력 가중 실효 배율 m = (1 / Σ(몫/f)) ÷ ACC_BASE_UPTIME (상한 1). weighted 단계가 없는 보스(기존 패턴) = 1 → 다른 보스 수치는 그대로 */
+export const ACC_BASE_UPTIME = rawMul(ACC_REF_PATTERN.phases, TTK.lord, DPS_LOSS_V1);
+/** 체력 가중 실효 배율 m = (1 / Σ(몫/f)) ÷ ACC_BASE_UPTIME (상한 1) × def.dpsCalib(그 보스 실측 잔차, 기본 1).
+ *  weighted 단계가 없는 보스(기존 패턴) = 1 → 다른 보스 수치는 그대로 */
 export function patternDpsMul(def, ttk = def?.ttkT || TTK.lord) {
   const P = def?.phases || [];
   if (!P.some((p) => p.pick === 'weighted')) return 1;
-  return Math.min(1, rawMul(P, ttk) / ACC_BASE_UPTIME);
+  return Math.min(1, rawMul(P, ttk, DPS_LOSS) / ACC_BASE_UPTIME) * (def.dpsCalib ?? 1);
 }
 /** 전환 연출 합(초): 이 동안은 공격할 수 없으니 TTK 모형에서 뺀다 */
 export const cutSec = (def) => (def?.phases || []).reduce((s, p) => s + (p.cut?.ms || 0) / 1000, 0);

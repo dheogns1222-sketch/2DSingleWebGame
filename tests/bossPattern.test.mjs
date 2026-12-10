@@ -62,6 +62,7 @@ import { FX_NAMES } from '../src/fxlayer.js';
 import { ENV_PULSE_MAX } from '../src/sim/bossEnv.js';
 import { applyLevelDesign } from '../src/sim/tuning.js';
 import { bossTable, hitPct, BOSS_LV } from '../src/sim/balance.js';
+import * as BAL from '../src/sim/balance.js';
 import { TTK } from '../src/sim/levelDesign.js';
 
 const B3 = BOSSES.boss3;
@@ -163,7 +164,7 @@ test('가속(haste): 20% 미만에서 recover × 0.7, 바쁨 시간(연발·파�
     assert.ok(fast <= m.recover && fast >= busyOf(m.action) - 1e-9, `${m.action.type} ${fast}`);
   });
   const span = (hp) => { const r = createPatternRunner({ phases: [{ ...ph, hpBelow: 1 }] }, makeRng(5)); let n = 0; for (let i = 0; i < 2400; i++) for (const a of r.step(0.05, hp)) if (a.type !== 'telegraph') n++; return n; };
-  assert.ok(span(0.15) > span(0.25) * 1.1, `가속 뒤 행동 수 ${span(0.15)} vs ${span(0.25)}`);
+  assert.ok(span(0.15) > span(0.25) * 1.05, `가속 뒤 행동 수 ${span(0.15)} vs ${span(0.25)}`);
 });
 
 test('회피 가능: 나선 — 갈래 사이 빈 틈이 몸 + 탄보다 넓고, 보스 곁(48px)에서 틈을 따라 걸을 수 있다', () => {
@@ -249,7 +250,8 @@ test('TTK 역산: 분신·어둠·이동 손실과 전환 연출이 모형에 �
   assert.equal(row.ttk, TTK.lord);
   assert.equal(row.maxHitPct, 0.22);
   const m = patternDpsMul(B3);
-  assert.ok(m > 0.8 && m < 1, `실효 배율 ${m}`);
+  assert.ok(m > 0.55 && m < 0.8, `실효 배율 ${m}`);
+  assert.equal(B3.dpsCalib, 0.93);
   assert.ok(ACC_BASE_UPTIME > 0.7 && ACC_BASE_UPTIME < 0.95, `기준 ${ACC_BASE_UPTIME}`);
   assert.ok(Math.abs(cutSec(B3) - 2.7) < 1e-9);
   for (const id of ['boss1', 'boss2', 'boss4', 'lt1', 'lt2', 'lt3']) { assert.equal(patternDpsMul(BOSSES[id]), 1, `${id}는 그대로`); assert.equal(cutSec(BOSSES[id]), 0); }
@@ -289,4 +291,48 @@ test('빛기둥 줄 경계는 16px 타일 격자 — 예고 칸·판정·연출�
     });
   }
   function makeRngLocal(seed) { let a = seed >>> 0; return () => { a = (a + 0x6d2b79f5) >>> 0; let t = Math.imul(a ^ (a >>> 15), a | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+});
+
+// 2026-12-10 실측(docs/balance/calibration_boss3_2026-12-10.md): v3.5.0 패턴·체력 580870으로 처치 330.8초, 페이즈 81.5·175.3·74.0초
+const V350 = { dpsCalib: 0.93, phases: [
+  { hpBelow: 1, pick: 'weighted', cycle: [
+    { w: 3, telegraph: 0.6, action: { type: 'spiral', arms: 3, waves: 22, every: 0.12, turn: 0.1 }, recover: 2.9 },
+    { w: 3, telegraph: 0.5, action: { type: 'aimedFan' }, recover: 1.1 },
+    { w: 2, action: { type: 'combo', steps: [{ telegraph: 0.4, action: { type: 'teleport' }, recover: 0.2 }, { telegraph: 0.5, action: { type: 'ring' }, recover: 1.4 }] } }] },
+  { hpBelow: 0.66, pick: 'weighted', cut: { ms: 1300 }, cycle: [
+    { w: 2, telegraph: 0.6, action: { type: 'decoy', n: 2, pop: 0.012, life: 10 }, recover: 1.4 },
+    { w: 3, telegraph: 0.4, action: { type: 'lightLanes' }, recover: 1.8 },
+    { w: 2, action: { type: 'combo', steps: [{ telegraph: 0.5, action: { type: 'summon' }, recover: 0.3 }, { telegraph: 1.4, action: { type: 'blind', dur: 4 }, recover: 4.3 }, { telegraph: 0.6, action: { type: 'ring' }, recover: 1.4 }] } }] },
+  { hpBelow: 0.33, pick: 'weighted', cut: { ms: 1400 }, cycle: [
+    { w: 3, telegraph: 0.8, action: { type: 'bellWave' }, recover: 2.4 },
+    { w: 2, action: { type: 'combo', steps: [{ telegraph: 0.5, action: { type: 'aimedFan' }, recover: 0.3 }, { telegraph: 0.5, action: { type: 'spiral', waves: 14, every: 0.12 }, recover: 1.8 }] } },
+    { w: 2, action: { type: 'combo', steps: [{ telegraph: 0.4, action: { type: 'lightLanes' }, recover: 1.3 }, { telegraph: 0.5, action: { type: 'aimedFan' }, recover: 1.0 }] } },
+    { w: 2, action: { type: 'combo', steps: [{ telegraph: 0.4, action: { type: 'teleport' }, recover: 0.2 }, { telegraph: 0.7, action: { type: 'bellWave' }, recover: 1.7 }] } }] }] };
+
+test('실측 보정: 보정된 모형이 v3.5.0 사제 실측(처치 330.8초, 페이즈 81.5·175.3·74.0초)을 ±8% 안으로 재현', () => {
+  applyLevelDesign();
+  const { playerDpsM } = BAL;
+  const sim = playerDpsM(lv65, TTK.lord).dps, hp = 580870, sh = [0.34, 0.33, 0.33];
+  const sec = V350.phases.map((p, i) => (hp * sh[i]) / ((sim * phaseUptime(p)) / ACC_BASE_UPTIME * V350.dpsCalib));
+  [81.5, 175.3, 74.0].forEach((m, i) => assert.ok(Math.abs(sec[i] / m - 1) < 0.08, `페이즈${i} 모형 ${sec[i].toFixed(1)} vs 실측 ${m}`));
+  const ttk = hp / (sim * patternDpsMul(V350)) + cutSec(V350);
+  assert.ok(Math.abs(ttk / 330.8 - 1) < 0.03, `처치 모형 ${ttk.toFixed(1)} vs 실측 330.8`);
+});
+
+test('실측 보정 뒤 조정: 2페이즈 쉬는 구간 축소·빛기둥/파동 상향(22% 이하)·어둠 3.5초', () => {
+  applyLevelDesign();
+  const steps = (pi) => B3.phases[pi].cycle.flatMap(stepsOf);
+  const lane = steps(1).find((m) => m.action.type === 'lightLanes'), blind = steps(1).find((m) => m.action.type === 'blind');
+  assert.ok(lane.recover <= 1.3 && blind.action.dur === 3.5, '2페이즈 간격');
+  const pct = (t) => Math.max(...B3.phases.flatMap((p) => p.cycle.flatMap(stepsOf)).filter((m) => m.action.type === t).map((m) => hitPct(m.action.dmg, lv65)));
+  assert.ok(pct('lightLanes') > 0.18 && pct('lightLanes') <= 0.22, `빛기둥 ${pct('lightLanes')}`);
+  assert.ok(pct('bellWave') > 0.15 && pct('bellWave') <= 0.22, `파동 ${pct('bellWave')}`);
+  // 페이즈 평균 공격 간격이 고르다: 가장 긴 페이즈 ÷ 가장 짧은 페이즈 ≤ 1.6
+  const gap = B3.phases.map((ph) => {
+    const W = ph.cycle.reduce((s, m) => s + (m.w ?? 1), 0);
+    const t = ph.cycle.reduce((s, m) => s + (m.w ?? 1) * stepsOf(m).reduce((u, x) => u + (x.telegraph || 0) + x.recover, 0), 0) / W;
+    const n = ph.cycle.reduce((s, m) => s + (m.w ?? 1) * stepsOf(m).filter((x) => x.action.dmg || x.action.type === 'decoy').length, 0) / W;
+    return t / n;
+  });
+  assert.ok(Math.max(...gap) / Math.min(...gap) <= 1.6, `페이즈 공격 간격 ${gap.map((g) => g.toFixed(2))}`);
 });

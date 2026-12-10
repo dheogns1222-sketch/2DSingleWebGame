@@ -156,34 +156,37 @@ export const BOSSES = {
   boss3: { name: '그림자 사제', hp: 95750, spd: 48, dmg: 125, exp: 800,  type: 'caster',   drop: 'shadow_gem', skill: 'chain', tex: 'boss3', sub: '그림자 성당의 군주',
     // 3페이즈(2026-12-09 개편, 근거 docs/balance/calibration_boss3_2026-12-09.md): 가중치 선택·같은 공격 연속 금지·시드 난수(러너 rng)
     // 공격 계획 = src/sim/bossAttacks.js, 규칙 = src/sim/bossPattern.js checkPattern·checkBlind, 전환 연출 = src/sim/bossIntro.js PHASE_CUT
-    // dmg는 보정 전 상대값: tuning이 접촉 125를 최대 1타 22%로 맞추고 나머지를 같은 비율로 곱한다(탄 55 ≈ 7% · 72 ≈ 10% · 빛기둥 100 ≈ 16%, 추정)
+    // dmg는 보정 전 상대값: tuning이 접촉 125를 최대 1타 22%로 맞추고 나머지를 같은 비율로 곱한다(탄 55 ≈ 7% · 72 ≈ 10% · 파동 100 ≈ 16% · 빛기둥 112 ≈ 19%, 추정)
     // 요청 6 blind(사제 전용): 예고 1.4초 → dur초간 플레이어 주변만 보임. recover ≥ dur = 어둠 중 사제의 새 공격 없음. 어둠 직후 원형 탄은 예고 0.6초
     // name = 페이즈 이름 [scenario-writer 검수 대상]
+    // 2026-12-10 실측 보정(docs/balance/calibration_boss3_2026-12-10.md): 처치 331초(목표 240) · 순피해 ×0.4 → 쉬는 구간 축소·빛기둥/파동 한 단계 상향·어둠 3.5초
+    // dpsCalib = 실측 DPS ÷ 모형 DPS 잔차(1·3페이즈 0.865·1.00을 체력 몫으로 평균 = 0.93). 이 보스에만 적용(tuning·balance → bossPattern.patternDpsMul)
+    dpsCalib: 0.93,
     phases: [
     { hpBelow: 1, name: '성가', pick: 'weighted', cycle: [
-      { w: 3, telegraph: 0.6, action: { type: 'spiral', arms: 3, waves: 22, every: 0.12, turn: 0.1, speed: 70, dmg: 55 }, recover: 2.9 },
-      { w: 3, telegraph: 0.5, action: { type: 'aimedFan', n: 3, spread: 0.5, speed: 110, dmg: 72 }, recover: 1.1 },
+      { w: 3, telegraph: 0.6, action: { type: 'spiral', arms: 3, waves: 22, every: 0.12, turn: 0.1, speed: 70, dmg: 55 }, recover: 2.6 },
+      { w: 3, telegraph: 0.5, action: { type: 'aimedFan', n: 3, spread: 0.5, speed: 110, dmg: 72 }, recover: 0.9 },
       { w: 2, action: { type: 'combo', steps: [
         { telegraph: 0.4, action: { type: 'teleport', minDist: 64 }, recover: 0.2 },
-        { telegraph: 0.5, action: { type: 'ring', n: 12, dmg: 72 }, recover: 1.4 }] } }] },
+        { telegraph: 0.5, action: { type: 'ring', n: 12, dmg: 72 }, recover: 1.2 }] } }] },
     { hpBelow: 0.66, name: '그림자', pick: 'weighted', cut: { kind: 'lightsOut', ms: 1300 }, cycle: [
-      { w: 2, telegraph: 0.6, action: { type: 'decoy', n: 2, r: 96, pop: 0.012, life: 10, every: 2.6, speed: 80, dmg: 55 }, recover: 1.4 },
-      { w: 3, telegraph: 0.4, action: { type: 'lightLanes', w: 48, safe: 2, warn: 1.2, dmg: 100 }, recover: 1.8 },
+      { w: 2, telegraph: 0.6, action: { type: 'decoy', n: 2, r: 96, pop: 0.012, life: 8, every: 2.0, speed: 80, dmg: 55 }, recover: 1.0 },
+      { w: 3, telegraph: 0.4, action: { type: 'lightLanes', w: 48, safe: 2, warn: 1.2, dmg: 112 }, recover: 1.3 },
       { w: 2, action: { type: 'combo', steps: [
         { telegraph: 0.5, action: { type: 'summon', n: 3, kinds: ['ghost'], hunt: { every: 1.8, windup: 0.45, dash: 0.3, speed: 170, life: 7.5 } }, recover: 0.3 },
-        { telegraph: 1.4, action: { type: 'blind', dur: 4 }, recover: 4.3 },
-        { telegraph: 0.6, action: { type: 'ring', n: 14, dmg: 72 }, recover: 1.4 }] } }] },
+        { telegraph: 1.4, action: { type: 'blind', dur: 3.5 }, recover: 3.8 },
+        { telegraph: 0.6, action: { type: 'ring', n: 14, dmg: 72 }, recover: 1.2 }] } }] },
     { hpBelow: 0.33, name: '종의 붕괴', pick: 'weighted', cut: { kind: 'bellBreak', ms: 1400 }, haste: { below: 0.2, mul: 0.7 }, cycle: [
-      { w: 3, telegraph: 0.8, action: { type: 'bellWave', r: [72, 112, 150], gap: 0.5, speed: 120, w: 10, dmg: 90 }, recover: 2.4 },
+      { w: 3, telegraph: 0.8, action: { type: 'bellWave', r: [72, 112, 150], gap: 0.5, speed: 120, w: 10, dmg: 100 }, recover: 2.3 },
       { w: 2, action: { type: 'combo', steps: [
         { telegraph: 0.5, action: { type: 'aimedFan', n: 3, spread: 0.5, speed: 110, dmg: 72 }, recover: 0.3 },
         { telegraph: 0.5, action: { type: 'spiral', arms: 3, waves: 14, every: 0.12, turn: 0.1, speed: 70, dmg: 55 }, recover: 1.8 }] } },
       { w: 2, action: { type: 'combo', steps: [
-        { telegraph: 0.4, action: { type: 'lightLanes', w: 48, safe: 2, warn: 1.2, dmg: 100 }, recover: 1.3 },
+        { telegraph: 0.4, action: { type: 'lightLanes', w: 48, safe: 2, warn: 1.2, dmg: 112 }, recover: 1.3 },
         { telegraph: 0.5, action: { type: 'aimedFan', n: 3, spread: 0.5, speed: 110, dmg: 72, volleys: 2, gap: 0.3 }, recover: 1.0 }] } },
       { w: 2, action: { type: 'combo', steps: [
         { telegraph: 0.4, action: { type: 'teleport', minDist: 64 }, recover: 0.2 },
-        { telegraph: 0.7, action: { type: 'bellWave', r: [80, 120], gap: 0.5, speed: 120, w: 10, dmg: 90 }, recover: 1.7 }] } }] },
+        { telegraph: 0.7, action: { type: 'bellWave', r: [80, 120], gap: 0.5, speed: 120, w: 10, dmg: 100 }, recover: 1.7 }] } }] },
   ] },
   // ── Phase 5: 던전 1층 부하 (lt*) · 최종 (boss4). tex = VARCO 시트 키(없으면 ph 자리표시: 기존 텍스처+틴트+배율)
   // 행동: slam = 예고 원(플레이어 발밑) 뒤 내려찍기(jump: 보스가 그 자리로 도약) / fan = 예고 부채꼴 뒤 부채 탄막

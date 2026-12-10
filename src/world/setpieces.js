@@ -270,6 +270,8 @@ export const SETPIECES = {
     [26, 31, 'pc_column'], [26, 34, 'pc_column'], [28, 27, 'pc_column'], [28, 30, 'pc_column'],
     [38, 42, 'sp_candlestand'], [36, 45, 'pc_grave'], [38, 45, 'pc_grave2'], [36, 48, 'pc_cross'],
   ],
+  // 마을 연못(동남쪽): 직사각형 물가를 둥근 웅덩이로 바꾼 뒤 둑 돌·풀로 경계를 흐린다(전부 밟는 바닥 장식)
+  town: [[41, 27, 'pf_fern'], [44, 27, 'pc_rubble', { flat: 1 }], [36, 29, 'pf_mossrock', { flat: 1 }], [39, 28, 'pf_violet', { flat: 1 }], [36, 31, 'pf_fern']],
   // 화산: 비어 있던 북서·남서 큰 방 랜드마크 + 묶음
   volcano: [
     [15, 15, 'sp_obsidian'], [14, 13, 'pv_crystal'], [20, 17, 'pv_ore'], [14, 17, 'sp_cinder', { flat: 1 }],

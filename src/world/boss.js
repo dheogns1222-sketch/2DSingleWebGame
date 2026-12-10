@@ -852,6 +852,7 @@ export const bossMethods = {
       if (f.palette) o.palette = f.palette;
       if (f.alpha) o.alpha = f.alpha;
       if (f.life) o.life = f.life;
+      if (f.flash) o.flash = f.flash;
       this.fx.spawn(f.name, x0 + dx, (f.at === 'boss' ? mid + (FX_HEART[f.name] || 0) : feet) + dy, o);
     })));
     if (beat.flicker) for (let i = 0; i <= beat.flicker; i++) C.timers.push(this.time.delayedCall(i * 90, () => b.active && b.setAlpha(i % 2 || i === beat.flicker ? 1 : 0.35)));

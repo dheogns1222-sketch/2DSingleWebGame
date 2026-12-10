@@ -34,8 +34,8 @@ const conv = (atlas, o = {}) => ({
 });
 // 기존 tiles.png(19칸)는 규약 대신 인덱스를 직접 지정 (던전 모습 유지)
 // tiles.png 2행: 재질별 바닥 변형 3 · 디테일 2 · 벽윗면 1 (tools/tiles.mjs). 벽 덩어리 안쪽은 윗면(어두운 바위), 바닥과 맞닿는 줄만 앞면
-const legacy = ({ floor, path, wall, hazard, house, altStar, vars, detail, top, wallVar }) => ({
-  atlas: 'tiles', floor, path, wall, wallTop: top, wallVar, house, hazA: hazard, hazB: hazard, bridge: 17, fence: 18,
+const legacy = ({ floor, path, zone, wall, hazard, house, altStar, vars, detail, top, wallVar }) => ({
+  atlas: 'tiles', floor, path: zone ?? path, wall, wallTop: top, // zone = ',' 칸 바닥 재질 구역(tiles.png 3행) wallVar, house, hazA: hazard, hazB: hazard, bridge: 17, fence: 18,
   star: altStar ?? floor, floorVars: vars, floorDetail: detail, detailP: 0.05,
   solid: [wall, house, hazard, 18, top, ...(wallVar != null ? [wallVar] : [])],
 });
@@ -43,11 +43,12 @@ export const THEMES = {
   town:      conv('tiles_town', { cluster: [[1, 0.86, 2]] }), // 1 = 꽃 핀 풀(테두리 고정이라 덩어리 경계가 안 보임)
   forest:    conv('tiles_forest', { star: 1, starVars: [26, 27], rim: false, canopyEdge: true, // '*' = 꽃밭(변형 3종) / rim=false: 수관(나무) 덩어리엔 벽 테두리 빛을 넣지 않음
     wallVars: [7, 28, 29], hazVars: [[30, 31]], solid: [5, 6, 7, 8, 9, 11, 24, 25, 28, 29, 30, 31] }), // canopyEdge = 바닥과 맞닿은 수관 테두리 굴곡(autotile) · wallVars = 숲 가장자리 앞면 4종(수관 밑단+줄기+풀잎) · hazVars = 늪 좌우 반전 프레임 짝
-  volcano:   conv('tiles_volcano', { cluster: [[1, 0.8, 2], [2, 0.88, 3]], starVars: [26, 27, 16, 17, 18, 19],
+  volcano:   conv('tiles_volcano', { cluster: [[[1, 40, 41], 0.8, 2], [[2, 42, 43, 44], 0.88, 3]], starVars: [26, 27, 16, 17, 18, 19],
+    floorVars: [16, 17, 18, 32, 33, 34, 35, 36, 37, 38, 39], floorVarP: 0.8, // 바닥 "ㄴ" 홈 반복 깨기: 뒤집기·회전 8장 + 변형 3장을 좌표 해시로(기본 타일 비중 50% → 16%)
     hazVars: [[28, 29], [30, 31]], solid: [5, 6, 7, 8, 9, 11, 24, 25, 28, 29, 30, 31] }), // 1 = 불씨 금, 2 = 잿돌, '*' = 불씨 바닥(변형 3종) · hazVars = 용암 좌우·상하 반전 프레임 짝(반복 깨기)
   cathedral: conv('tiles_cathedral', { cluster: [[1, 0.8, 2]], star: 1, starVars: [16, 17, 20],
     wallVars: [26, 26, 26, 27, 7], solid: [5, 6, 7, 8, 9, 11, 24, 25, 26, 27] }), // 벽 앞면 = 벽돌(5·26) + 드문 아치 창(27)·담쟁이(7) 각 12% · '*' 룬 원(12)이 300칸 넘게 반복돼 얼룩처럼 보였다 → 금 간 바닥(1). 이끼(2)는 밝은 초록 네모로 튀어 제외
-  cave:   legacy({ floor: 4, path: 4, wall: 5, hazard: 3, house: 5, altStar: 4, vars: [14, 19, 20, 21], detail: [22, 23], top: 24 }),
-  mine:   legacy({ floor: 7, path: 7, wall: 8, hazard: 6, house: 8, vars: [15, 25, 26, 27], detail: [28, 29], top: 30, wallVar: 37 }),
-  church: legacy({ floor: 9, path: 9, wall: 10, hazard: 3, house: 10, vars: [16, 31, 32, 33], detail: [34, 35], top: 36 }),
+  cave:   legacy({ floor: 4, path: 4, zone: 38, wall: 5, hazard: 3, house: 5, altStar: 4, vars: [14, 19, 20, 21], detail: [22, 23], top: 24 }),
+  mine:   legacy({ floor: 7, path: 7, zone: 39, wall: 8, hazard: 6, house: 8, vars: [15, 25, 26, 27], detail: [28, 29], top: 30, wallVar: 37 }),
+  church: legacy({ floor: 9, path: 9, zone: 40, wall: 10, hazard: 3, house: 10, vars: [16, 31, 32, 33], detail: [34, 35], top: 36 }),
 };

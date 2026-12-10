@@ -372,8 +372,8 @@ export const skillsMethods = {
     this.awakenT ||= {};
     if (now - (this.awakenT[id] || 0) < 1500) return;
     this.awakenT[id] = now;
-    const look = awakenLook(m.node.tier), name = AWAKEN_FX[BRANCHES[m.branch].awaken];
-    this.fx.spawn(name, x, y + 8, { scale: look.scale, alpha: look.alpha, speedMul: look.speed, palette: fxPalette(sk) });
+    const look = awakenLook(m.node.tier, id), name = AWAKEN_FX[BRANCHES[m.branch].awaken];
+    this.fx.spawn(name, x, y + look.dy, { scale: look.scale, alpha: look.alpha, speedMul: look.speed, palette: fxPalette(sk) });
     sfx('awaken');
   },
 

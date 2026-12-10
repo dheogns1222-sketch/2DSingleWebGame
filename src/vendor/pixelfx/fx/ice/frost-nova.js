@@ -78,6 +78,8 @@ function snowflake(p, C, x, y, L, spin, k) {
 }
 
 export function create(o) {
+  // [게임 수정] o.flash(0~1, 기본 1): 터지는 순간 흰 섬광·불빛, 얼음 띠, 바닥 서리 밝기 배율. 1 미만이면 흰색 대신 팔레트 밝은 색(Lv3+ 서리 고리·얼음 감옥이 화면을 하얗게 덮지 않게)
+  const FL = o.flash ?? 1, DIMMED = FL < 1;
   const C = fit(o.palette, 8), DIM = [C[0], C[0], C[1], C[2], C[3], C[4], C[5], C[6]], REACH = o.reach;
   const R = new Rng(o.seed), floor = () => 0;
   const ps = new Particles({ rng: R, ground: floor, sparks: [C[7], C[6], C[5], C[4]], haze: C[5] });
@@ -114,8 +116,9 @@ export function create(o) {
     if (t < CHARGE) return;
     const u = clamp((t - CHARGE) / (SPREAD + 0.15));
     if (u >= 1) return;
-    band(p, 0, 0, front(t) + 2, 0.16, Math.max(2, 10 * Math.pow(1 - u, 0.7)), u < 0.75 ? 1 : (1 - u) / 0.25, C, (g) => Math.sin(g) < 0 === back, t - CHARGE < 0.1);
-    if (!back) for (const s of [-1, 1]) p.glow(s * (front(t) + 2), -2, 22, C[5], 0.55 * (1 - u));
+    // [게임 수정] DIMMED: 얼음 띠 두께 절반·어두운 팔레트·흰 테 없음
+    band(p, 0, 0, front(t) + 2, 0.16, Math.max(2, (DIMMED ? 5 : 10) * Math.pow(1 - u, 0.7)), (u < 0.75 ? 1 : (1 - u) / 0.25) * (DIMMED ? 0.5 + 0.4 * FL : 1), DIMMED ? DIM : C, (g) => Math.sin(g) < 0 === back, !DIMMED && t - CHARGE < 0.1);
+    if (!back) for (const s of [-1, 1]) p.glow(s * (front(t) + 2), -2, 22, C[5], 0.55 * FL * (1 - u));
   };
 
   return {
@@ -135,8 +138,8 @@ export function create(o) {
       }
       if (t >= CHARGE && !released) {
         released = true;
-        lights.add(0, CORE_Y, 84, C[4], 0.8, 0.55);
-        lights.add(0, CORE_Y, 45, WHITE, 0.7, 0.12);
+        lights.add(0, CORE_Y, DIMMED ? 50 : 84, C[4], 0.8 * FL, 0.55); // [게임 수정] 섬광 빛 축소
+        lights.add(0, CORE_Y, DIMMED ? 22 : 45, DIMMED ? C[5] : WHITE, 0.7 * FL, 0.12);
         for (let i = 0; i < 22; i++) {
           const a = R.range(-Math.PI, 0.25), sp = R.range(110, 280);
           bits.add({ kind: B.SHARD, x: R.range(-3, 3), y: CORE_Y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, g: 0.7, drag: 0.6, bounce: 0.3, life: R.range(0.9, 1.5), a: R.range(0, TAU), va: R.range(-20, 20), s: R.range(1.5, 3.5), c: R.pick([C[7], C[6], C[5]]) });
@@ -186,7 +189,7 @@ export function create(o) {
     },
     drawBack(p) {
       const out = 1 - smooth(HOLD + 0.2, HOLD + MELT + 0.6, t), fr = front(t);
-      if (out > 0 && t > CHARGE) frost(p, C, -Math.max(12, fr + 1), Math.max(12, fr + 1), REACH, out, fr);
+      if (out > 0 && t > CHARGE) frost(p, DIMMED ? DIM : C, -Math.max(12, fr + 1), Math.max(12, fr + 1), REACH, out * (DIMMED ? 0.5 + 0.4 * FL : 1), fr); // [게임 수정] 바닥 서리 밝기
       ring(p, true);
       drawCrystals(p, true);
       ps.draw(p, "back");
@@ -199,13 +202,13 @@ export function create(o) {
         snowflake(p, C, 0, CORE_Y, (2 + 5.5 * k * k) * beat, t * 4, k);
       } else if (t < CHARGE + 0.22) {
         const a = (t - CHARGE) / 0.22;
-        flare(p, 0, CORE_Y, 36 * Math.pow(1 - a, 1.5), 1 - a, C);
-        p.glow(0, CORE_Y, 46, WHITE, 0.6 * (1 - a));
+        flare(p, 0, CORE_Y, (DIMMED ? 36 * (0.4 + 0.4 * FL) : 36) * Math.pow(1 - a, 1.5), (1 - a) * FL, DIMMED ? DIM : C); // [게임 수정] 섬광 원판 축소
+        p.glow(0, CORE_Y, DIMMED ? 22 : 46, DIMMED ? C[5] : WHITE, 0.6 * FL * (1 - a));
       }
       // the frosted floor gives off a cold light while the ice stands
       if (t > CHARGE) {
         const k = (1 - smooth(HOLD, HOLD + MELT + 0.3, t)) * (0.85 + 0.15 * Math.sin(t * 2.4)), fr = front(t);
-        for (let i = -3; i <= 3; i++) p.glow((i / 3.5) * fr, -4, 26, C[4], 0.16 * k);
+        for (let i = -3; i <= 3; i++) p.glow((i / 3.5) * fr, -4, 26, C[4], 0.16 * FL * k);
       }
       bits.draw(p);
       ps.draw(p, "front");

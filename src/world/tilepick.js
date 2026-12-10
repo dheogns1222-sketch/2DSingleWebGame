@@ -24,11 +24,19 @@ const variant = (seed, x, y, salt, base, vars, detail, pv = 0.5, pd = 0.04) => {
   return base;
 };
 
+/** 오브젝트 칸(보스 K·적 E 등)이 재질 구역(',') 한가운데면 그 칸 바닥도 구역 재질로 — 구역에 네모 구멍이 나지 않게 */
+export const surfChar = (grid, x, y) => {
+  const ch = grid[y][x];
+  if ('.,*#~=|hU'.includes(ch)) return ch;
+  const z = (dx, dy) => grid[y + dy]?.[x + dx] === ',';
+  return (z(-1, 0) && z(1, 0)) || (z(0, -1) && z(0, 1)) ? ',' : ch;
+};
 /** 맵 id·테마로 (ch,x,y) → 타일 번호 함수를 만든다 */
 export function makeTileOf(grid, th, id) {
   const seed = hashStr(id);
   const isWall = (c) => c === '#' || c === 'h' || c === 'U';
   return (ch, x, y) => {
+    if (grid[y]?.[x] === ch) ch = surfChar(grid, x, y);
     const r = lat(seed, x, y, 0);
     if (ch === '#' || ch === 'h' || ch === 'U') { // U = 건물 앵커: 그림은 Task 5, 지금은 집벽 타일
       if (ch !== '#') return th.house;
@@ -46,8 +54,8 @@ export function makeTileOf(grid, th, id) {
     if (ch === '*') return variant(seed, x, y, 17, th.star, th.starVars, null, 0.67);
     if (ch === '=') return th.bridge;
     if (ch === '|') return th.fence;
-    if (th.cluster) for (const [t, thr, salt] of th.cluster) if (noise(seed, x, y, 5, salt) > thr) return t;
+    if (th.cluster) for (const [t, thr, salt] of th.cluster) if (noise(seed, x, y, 5, salt) > thr) return Array.isArray(t) ? pick(t, lat(seed, x, y, salt + 40)) : t; // 목록이면 방향 변형을 좌표 해시로
     if (th.vars) for (const [p, t] of th.vars) if (r < p) return t;
-    return variant(seed, x, y, 13, th.floor, th.floorVars, th.floorDetail, 0.5, th.detailP ?? 0.04);
+    return variant(seed, x, y, 13, th.floor, th.floorVars, th.floorDetail, th.floorVarP ?? 0.5, th.detailP ?? 0.04);
   };
 }

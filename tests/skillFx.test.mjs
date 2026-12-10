@@ -30,3 +30,29 @@ test('부채꼴 각도는 가운데 대칭', () => {
   const f = fanOffsets(3, 0.5);
   assert.deepEqual(f, [-0.5, 0, 0.5]);
 });
+
+// 시각 회귀(v3.6.x): 전환 연출 구체·서리 섬광·각성 가림
+import { flashFor, awakenLook } from '../src/sim/skillFx.js';
+import { PHASE_CUT } from '../src/sim/bossIntro.js';
+import { readFileSync } from 'node:fs';
+
+test('사제 페이즈 전환 이펙트는 0.5배·반투명(화면 가운데 큰 검은 구체 금지)', () => {
+  for (const seq of Object.values(PHASE_CUT)) for (const b of seq.beats) for (const f of b.fx || []) {
+    if (f.name === 'darkBoom' || f.name === 'poof') {
+      assert.ok((f.scale ?? 1) <= 0.5, f.name + ' scale');
+      assert.ok((f.alpha ?? 1) <= 0.6, f.name + ' alpha');
+    }
+  }
+});
+
+test('frostNova 섬광: Lv3+만 낮춤, Lv1~2는 원래 그림', () => {
+  assert.equal(flashFor('frostNova', 2), undefined);
+  assert.ok(flashFor('frostNova', 3) < 1 && flashFor('frostNova', 5) < 1);
+  const src = readFileSync(new URL('../src/vendor/pixelfx/fx/ice/frost-nova.js', import.meta.url), 'utf8');
+  assert.match(src, /o\.flash \?\? 1/);
+});
+
+test('열기 장막 각성 이펙트는 다른 스킬보다 작고 옅다', () => {
+  const q = awakenLook(5, 'heat_veil'), n = awakenLook(5, 'fireball');
+  assert.ok(q.scale < 0.8 && q.alpha < n.alpha && q.dy > n.dy);
+});

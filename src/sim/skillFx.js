@@ -43,16 +43,22 @@ export const FX_CAP = { scale: 1.8, alphaHigh: 0.68 };
 export const LOOP_LIFE = 1.2;
 /** 섬광 원판(흰 빛·불덩이 코어)이 있는 이펙트 → 스킬 단계별 섬광 배율(o.flash). Lv3+ 다단·대형 폭발이 대상·숫자를 가리지 않게 */
 export const FLASHY = ['smallBoom', 'bigBoom', 'zapHit', 'critHit'];
-export function flashFor(name, slv) { return FLASHY.includes(name) ? (slv >= 3 ? 0.4 : 0.7) : undefined; }
+export function flashFor(name, slv) {
+  if (name === 'frostNova') return slv >= 3 ? 0.45 : undefined; // 서리 고리·얼음 감옥 Lv3+: 흰 섬광·넓은 얼음 띠 밝기 낮춤(Lv1~2는 원래 그림)
+  return FLASHY.includes(name) ? (slv >= 3 ? 0.4 : 0.7) : undefined;
+}
 export function fxLifeFor(loop, life) { return life > 0 ? life : loop ? LOOP_LIFE : 0; }
 
 /** 각성 이펙트: 계열 → pixelfx 이름 */
 export const AWAKEN_FX = { spiritFlame: 'spiritFlame', snowflake: 'snowflake', zap: 'zapHit', bloom: 'bloom', hex: 'hex', rune: 'rune', halo: 'halo' };
 /** 노드 단계(1~5) → 각성 이펙트 크기·진하기·재생 속도. 가림 최소화: 크기 ≤ 0.85, 진하기 ≤ 0.62, 1초 안팎으로 끝 */
-export function awakenLook(tier) {
+export function awakenLook(tier, skillId) {
   const t = Math.max(1, Math.min(5, tier));
-  return { scale: +(0.45 + 0.1 * t).toFixed(2), alpha: +(0.42 + 0.05 * t).toFixed(2), speed: 1.4 };
+  const look = { scale: +(0.45 + 0.1 * t).toFixed(2), alpha: +(0.42 + 0.05 * t).toFixed(2), speed: 1.4, dy: 8 };
+  return AWAKEN_QUIET[skillId] ? { ...look, ...AWAKEN_QUIET[skillId] } : look;
 }
+/** 자기 모티프가 주인공인 스킬: 각성 이펙트를 작게·옅게·발밑 아래로(열기 장막 Lv5 아지랑이를 spiritFlame 기둥이 가리던 문제) */
+export const AWAKEN_QUIET = { heat_veil: { scale: 0.5, alpha: 0.3, dy: 14 } };
 
 /** 투사체 n발의 부채꼴 각도 오프셋(라디안). 1발이면 [0] */
 export function fanOffsets(n, step = 0.35) {

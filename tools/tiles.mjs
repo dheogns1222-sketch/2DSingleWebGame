@@ -24,6 +24,7 @@ const getc = (t, x, y) => { const i = (wrap(y) * S + wrap(x)) * 4; return [t[i],
 const same = (a, b) => a[0] === b[0] && a[1] === b[1] && a[2] === b[2];
 const flipY = (t) => { const o = newT(); for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) put(o, x, S - 1 - y, getc(t, x, y)); return o; };
 const flipX = (t) => { const o = newT(); for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) put(o, S - 1 - x, y, getc(t, x, y)); return o; };
+const rot90 = (t) => { const o = newT(); for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) put(o, S - 1 - y, x, getc(t, x, y)); return o; };
 /** 결정적 해시 0~1 */
 const hh = (...a) => {
   let h = 2166136261;
@@ -64,6 +65,8 @@ function organic(spec) {
   return (kind = 'base', vseed = 0) => {
     const f = kind === 'base' ? base : lockRing(base, field(spec.seed + 977 * (vseed + 1), spec.oct));
     const tone = Array.from(f, (v) => toneOf(v, th));
+    // edgeMid: 바깥 1px를 중간 톤으로 고정 → 이 타일을 뒤집거나 돌려 섞어도 이음매가 없다(화산 바닥 "ㄴ" 홈 반복 깨기, 2026-12-10)
+    if (spec.edgeMid) for (let i = 0; i < S * S; i++) if (ringM(i % S, (i / S) | 0) === 0) tone[i] = 1;
     // 외톨이 픽셀 정리(테두리 2px 제외 → 변형끼리 이음매 유지)
     for (let pass = 0; pass < 2; pass++) for (let y = 2; y < S - 2; y++) for (let x = 2; x < S - 2; x++) {
       const i = y * S + x, n = [tone[i - 1], tone[i + 1], tone[i - S], tone[i + S]];
@@ -418,7 +421,7 @@ const forestGrass = organic({ pal: PAL.forestGrass, seed: 31, feat: (t, R, p, ki
   if (kind === 'detail' && v === 1) { const m = P(['#6b4a2c', '#8a6438', '#c9b27a']); put(t, 7, 8, m[2]); put(t, 8, 8, m[2]); put(t, 7, 9, m[0]); put(t, 8, 9, m[1]); put(t, 10, 10, m[2]); put(t, 10, 11, m[0]); } // 작은 버섯
 } });
 const forestDirt = organic({ pal: PAL.forestDirt, seed: 41, feat: dirtFeat(P(['#3f3a33', '#5c564c', '#787064', '#958c7d', '#b0a693'])) });
-const basalt = organic({ pal: PAL.basalt, seed: 51, feat: (t, R, p, kind, v) => {
+const basalt = organic({ pal: PAL.basalt, seed: 51, edgeMid: true, feat: (t, R, p, kind, v) => {
   const e = P(PAL.ember);
   if (kind === 'base' || kind === 'var') pebble(t, inner(R), inner(R), p);
   if (kind === 'cluster' && v === 0) crack(t, inner(R), 4, 5, e[0], R); // 불씨 금
@@ -468,6 +471,10 @@ const mineFloor = organic({ pal: PAL.mineFloor, seed: 91, feat: (t, R, p, kind, 
   tiles.push(mine('var', 1), mine('var', 2), mine('var', 3), mine('detail', 0), mine('detail', 1), top(PAL.mineTop, 121));
   tiles.push(church(2), church(3), church(4), flagstone(PAL.churchFlag, 101, 5, { moss: PAL.moss }), flagstone(PAL.churchFlag, 101, 6, { moss: ['#4a3f5c', '#5e4f74'] }), top(PAL.churchTop, 131));
   tiles.push(rockFace(PAL.mineFace, 8, { beam: PAL.wood }));
+  // 3행 38~40: 던전 바닥 재질 구역(맵의 ',' 칸 = THEMES legacy path) — 이끼 카펫 · 판자 바닥 · 붉은 융단. 지형 전환(autotile)이 가장자리를 둥글게 섞는다
+  tiles.push(organic({ pal: ['#1b2a14', '#2f4a22', '#3f5a2e', '#557a3a', '#7aa04c'], seed: 191, feat: (t, R, p) => { for (let k = 0; k < 3; k++) tuft(t, inner(R), inner(R), p); } })('base'));
+  tiles.push(planks(['#1e130c', '#3a2618', '#4e3422', '#62442c', '#7a5838'], 192));
+  tiles.push(organic({ pal: ['#2a0f14', '#4a1a22', '#5e222b', '#722b33', '#8a3a3f'], seed: 193, qs: [0.15, 0.85] })('base'));
   await writeAtlas('tiles.png', tiles, 19);
 }
 
@@ -521,6 +528,9 @@ const PROC = {
       8: lava(PAL.lava, 148, 0), 9: lava(PAL.lava, 148, 1), 12: basalt('star'), 10: flagstone(PAL.causeway, 171, 0, { crack: false }), // 10 = 용암 위 돌 둑길(예전 VARCO 크롭은 아래에 용암 띠가 붙어 세로로 이으면 줄무늬)
       16: b.v[0], 17: b.v[1], 18: b.v[2], 19: b.d[0], 20: b.d[1], 21: a.v[0], 22: a.v[1], 23: a.d[0],
       24: top('var', 1), 25: top('var', 2), 26: basalt('star', 1), 27: basalt('star', 2),
+      // 32~39 바닥 방향 변형: 기본·변형 바닥을 뒤집고 돌린 8장(바깥 1px 중간 톤 고정이라 이음매 없음) — THEMES.volcano.floorVars가 좌표 해시로 섞는다
+      32: flipX(b.base), 33: flipY(b.base), 34: rot90(b.base), 35: rot90(rot90(rot90(b.base))), 36: rot90(rot90(b.v[0])), 37: rot90(b.v[1]), 38: flipX(b.v[2]), 39: flipY(rot90(b.base)),
+      40: flipX(b.c1), 41: rot90(b.c1), 42: flipX(b.c2), 43: rot90(b.c2), 44: flipY(rot90(b.c2)), // 덩어리 바닥(불씨 금·잿돌) 방향 변형 — cluster 목록
       28: flipX(lava(PAL.lava, 148, 0)), 29: flipX(lava(PAL.lava, 148, 1)), 30: flipY(lava(PAL.lava, 148, 0)), 31: flipY(lava(PAL.lava, 148, 1)), // 용암 변형 프레임 짝(THEMES.volcano.hazVars)
     };
   },
@@ -543,6 +553,7 @@ for (const [theme, defs] of Object.entries(CROPS)) {
   for (const d of defs) q.push(quantize(await crop(src, cw, ch, d)));
   const pr = PROC[theme](q);
   const tiles = [];
-  for (let i = 0; i < 32; i++) tiles.push(pr[i] ?? q[i] ?? pr[0]);
+  const n = Math.max(32, Math.ceil((Math.max(...Object.keys(pr).map(Number)) + 1) / 16) * 16); // 3행(32~) 쓰는 테마는 48칸
+  for (let i = 0; i < n; i++) tiles.push(pr[i] ?? q[i] ?? pr[0]);
   await writeAtlas(`tiles_${theme}.png`, tiles, 16);
 }

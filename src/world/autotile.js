@@ -2,6 +2,7 @@
 // 칸 종류: f 바닥(풀·돌바닥·장식) > p 길 > H 위험지형(물·용암). 우선순위가 높은 재질이 낮은 칸 안으로 번져
 // 둥근 가장자리(바깥/안쪽 모서리 포함)를 만든다. 벽(W)은 번지지 않고, 아래 바닥에 그림자(AO)·벽 윗면에 테두리 빛을 준다.
 // 가장자리 흔들림은 월드 픽셀 좌표 노이즈라 이웃 칸끼리 자연스럽게 이어진다. 시각 전용 — 충돌은 칸의 원래 타일 그대로.
+import { surfChar } from './tilepick.js';
 const T = 16;
 
 const kindOf = (ch, th) => {
@@ -66,7 +67,7 @@ export function autotile({ grid, data, th, seed, img }) {
   const shade = makeShade(img);
   const noise = makeNoise(seed >>> 0);
   const H = grid.length, Wd = grid[0].length;
-  const K = grid.map((row) => [...row].map((ch) => kindOf(ch, th)));
+  const K = grid.map((row, y) => [...row].map((ch, x) => kindOf(surfChar(grid, x, y), th)));
   const kAt = (x, y) => (y < 0 || y >= H || x < 0 || x >= Wd ? 'W' : K[y][x]);
   const isWall = (k) => k === 'W' || k === 'B';
   const px = (tile, x, y) => { const i = ((Math.floor(tile / cols) * T + y) * img.width + (tile % cols) * T + x) * 4; return [img.data[i], img.data[i + 1], img.data[i + 2]]; };

@@ -131,7 +131,8 @@ export function renderLiquid(out, ow, oh, ox, oy, t, mask, cfg) {
   const fl = (k, j = 0) => [Math.floor(t * fx * k + t * j), Math.floor(t * fy * k)];
   const water = mode === 'water';
   const L = [
-    layer(table(128, water ? 32 : 16, water ? 4 : 16, 11), ...fl(1)),
+    // 용암·늪 격자 간격(20·24px)은 타일 16px 배수가 아니다 → 무늬 덩어리가 칸에 맞춰 줄 서지 않는다(2026-12-10 "ㄷ" 균열 반복)
+    layer(water ? table(128, 32, 4, 11) : table(120, 20, 24, 11), ...fl(1)),
     layer(table(80, water ? 16 : 8, water ? 4 : 8, 23), ...fl(1.7, -0.6)),
     layer(table(176, 44, 44, 37), ...fl(0.3)),
   ];
@@ -145,7 +146,8 @@ export function renderLiquid(out, ow, oh, ox, oy, t, mask, cfg) {
     n += scan(o32, ow, ox, oy, x0, y0, x1, y1, mask, L, (x, y, d, a, b, c) => {
       if (d === 1) return Math.sin(t * 5 + x * 0.9 + y * 0.7) > 0.3 ? R[5] : R[3]; // 가장자리 1px 열기 일렁임
       const v = a * 0.5 + b * 0.3 + c * 0.35 - 0.1 - (d < 4 ? 0.06 * (4 - d) : 0); // 물가 쪽은 식어 껍질
-      if (v > 0.4 && v < 0.68 && Math.abs(b - 0.5) < 0.03 && a > 0.5) return R[6];          // 흐르는 밝은 균열(가는 선)
+      // 흐르는 밝은 균열(가는 선): b(80px 주기) 하나의 등고선이면 같은 "ㄷ" 모양이 80px마다 되풀이됐다 → c(176px)를 섞어 주기 880px
+      if (v > 0.4 && v < 0.68 && Math.abs(b * 0.6 + c * 0.4 - 0.5) < 0.026 && a > 0.5) return R[6];
       return R[v < 0.22 ? 0 : v < 0.32 ? 1 : v < 0.46 ? 2 : v < 0.58 ? 3 : v < 0.68 ? 4 : v < 0.76 ? 5 : 6];
     });
     events(t, x0, y0, x1, y1, cfg, 2.4, 0.33, 0.9, (px, py, f) => { // 기포 → 터짐 → 불씨

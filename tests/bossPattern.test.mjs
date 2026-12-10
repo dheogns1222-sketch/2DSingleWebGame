@@ -275,3 +275,18 @@ test('피격률 목표: 사제 공격 1타는 접촉(22%)보다 약하고 탄은
     assert.ok(avg / Math.max(1, n) >= 1.5 && avg / Math.max(1, n) <= 4.5, `단계${pi} 공격 간격 ${(avg / n).toFixed(2)}s`);
   });
 });
+
+test('빛기둥 줄 경계는 16px 타일 격자 — 예고 칸·판정·연출이 같은 칸', () => {
+  const box = { x0: 32, y0: 48, x1: 32 + 16 * 23, y1: 48 + 16 * 13 };
+  for (let s = 1; s <= 30; s++) {
+    const r = makeRngLocal(s), plan = lanePlan({ w: 48 }, box, { x: 150, y: 120 }, r);
+    const lo = plan.orient === 'h' ? box.y0 : box.x0, hi = plan.orient === 'h' ? box.y1 : box.x1;
+    plan.lanes.forEach((l, i) => {
+      assert.equal((l.a0 - lo) % 16, 0, '시작 경계 격자');
+      assert.ok(l.a1 === hi || (l.a1 - lo) % 16 === 0, '끝 경계 격자');
+      if (i) assert.equal(l.a0, plan.lanes[i - 1].a1, '줄 사이 틈·겹침 없음');
+      assert.ok(l.a1 > l.a0);
+    });
+  }
+  function makeRngLocal(seed) { let a = seed >>> 0; return () => { a = (a + 0x6d2b79f5) >>> 0; let t = Math.imul(a ^ (a >>> 15), a | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+});

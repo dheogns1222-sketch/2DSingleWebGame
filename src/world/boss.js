@@ -622,17 +622,23 @@ export const bossMethods = {
   /** 스테인드 빛기둥: 켜질 줄이 warn초 동안 짙어지다(색 유리 4색) 한꺼번에 내리꽂힌다. 어두운 줄이 안전 */
   atkLanes(b, a) {
     const p = this.player, box = b.arenaBox, plan = lanePlan(a, box, p, b.runner.rng);
-    const COLS = [0x9a66e0, 0xe0b04a, 0xc8a4ff, 0xd0607a], g = this.add.graphics().setDepth(3);
+    // 예고·연출·판정이 같은 칸을 쓰도록: 줄 안의 아레나 바닥 타일만 칠한다(벽·바깥 칸 제외), 깊이는 소품 위(860)
+    const COLS = [0x9a66e0, 0xe0b04a, 0xc8a4ff, 0xd0607a], g = this.add.graphics().setDepth(860);
     const rect = (l) => (plan.orient === 'h' ? [box.x0, l.a0, box.x1 - box.x0, l.a1 - l.a0] : [l.a0, box.y0, l.a1 - l.a0, box.y1 - box.y0]);
+    const cells = (l) => { const out = []; for (const k of this.arena || []) { const [tx, ty] = k.split(',').map(Number), c = plan.orient === 'h' ? ty * TILE : tx * TILE; if (c >= l.a0 && c < l.a1) out.push([tx * TILE, ty * TILE]); } return out; };
+    const laneCells = plan.lanes.map((l) => (l.lit ? cells(l) : []));
     const draw = (k, boom) => {
       g.clear();
       plan.lanes.forEach((l, i) => {
         if (!l.lit) return;
-        const [x, y, w, h] = rect(l), c = boom ? 0xf0e4ff : COLS[i % COLS.length];
-        g.fillStyle(c, boom ? 0.7 : 0.1 + 0.32 * k).fillRect(x, y, w, h);
+        const c = boom ? 0xf0e4ff : COLS[i % COLS.length];
+        g.fillStyle(c, boom ? 0.75 : 0.1 + 0.32 * k);
+        for (const [x, y] of laneCells[i]) g.fillRect(x, y, TILE, TILE); // 실제 맞는 칸만
         g.lineStyle(1, COLS[i % COLS.length], 1);
-        if (plan.orient === 'h') { g.lineBetween(x, y, x + w, y); g.lineBetween(x, y + h - 1, x + w, y + h - 1); }
-        else { g.lineBetween(x, y, x, y + h); g.lineBetween(x + w - 1, y, x + w - 1, y + h); }
+        for (const [x, y] of laneCells[i]) { // 줄 경계(=판정 경계) 테두리
+          if (plan.orient === 'h') { if (y === l.a0) g.lineBetween(x, y, x + TILE, y); if (y + TILE === l.a1) g.lineBetween(x, y + TILE - 1, x + TILE, y + TILE - 1); }
+          else { if (x === l.a0) g.lineBetween(x, y, x, y + TILE); if (x + TILE === l.a1) g.lineBetween(x + TILE - 1, y, x + TILE - 1, y + TILE); }
+        }
       });
     };
     let boomed = false;
@@ -645,14 +651,15 @@ export const bossMethods = {
         boomed = true;
         draw(1, true);
         this.tweens.add({ targets: g, alpha: 0, duration: 320 });
-        plan.lanes.forEach((l) => {
+        // 빛기둥 연출도 판정 칸 안에서만: 고정 크기 FX(flamePillar)는 줄 밖으로 삐져나와 예고와 달라 보였다 → 칸마다 내리꽂는 빛줄기
+        plan.lanes.forEach((l, i) => {
           if (!l.lit) return;
-          const [x, y, w, h] = rect(l);
-          for (const f of [0.25, 0.75]) this.fx.spawn('flamePillar', Math.round(x + (plan.orient === 'h' ? w * f : w / 2)), Math.round(y + (plan.orient === 'h' ? h / 2 : h * f)), { palette: ENV_RAMP.violet, alpha: 0.85 }); // 빛기둥
+          for (const [x, y] of laneCells[i]) { const sx = x + 4 + ((x * 7 + y * 3) % 8); g.fillStyle(0xffffff, 0.9).fillRect(sx, y, 2, TILE); }
         });
         this.shake(160, 0.006); sfx('boom');
         const pl = this.player;
-        if (laneHit(plan, pl.x, pl.y)) {
+        const onArena = (this.arena || new Set()).has(Math.floor(pl.x / TILE) + ',' + Math.floor(pl.y / TILE));
+        if (laneHit(plan, pl.x, pl.y) && onArena) { // 칠해진 칸(줄 안 + 아레나 바닥)에 있을 때만
           const c = plan.orient === 'h' ? pl.y : pl.x, l = plan.lanes.find((q) => q.lit && c >= q.a0 && c < q.a1), mid = (l.a0 + l.a1) / 2;
           this.hurtPlayer(a.dmg, this.hitSrc(b, a, plan.orient === 'h' ? pl.x : mid, plan.orient === 'h' ? mid : pl.y));
         }

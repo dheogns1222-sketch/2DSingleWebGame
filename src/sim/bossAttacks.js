@@ -68,7 +68,9 @@ export function lanePlan(a, box, player, rng = Math.random) {
   const orient = a.orient === 'h' || a.orient === 'v' ? a.orient : rng() < 0.5 ? 'h' : 'v';
   const w = a.w || 48, lo = orient === 'h' ? box.y0 : box.x0, hi = orient === 'h' ? box.y1 : box.x1;
   const n = Math.max(2, Math.floor((hi - lo) / w)), warn = a.warn ?? 1.2;
-  const lanes = Array.from({ length: n }, (_, i) => ({ a0: Math.round(lo + ((hi - lo) * i) / n), a1: Math.round(lo + ((hi - lo) * (i + 1)) / n), lit: true }));
+  // 줄 경계는 16px 타일 격자에 맞춘다(예고 그리드 = 실제 판정 = 연출 범위가 같은 칸)
+  const snap = (v) => lo + Math.round((v - lo) / 16) * 16;
+  const lanes = Array.from({ length: n }, (_, i) => ({ a0: snap(lo + ((hi - lo) * i) / n), a1: i === n - 1 ? hi : snap(lo + ((hi - lo) * (i + 1)) / n), lit: true }));
   const pc = orient === 'h' ? player.y : player.x, reach = PLAYER_SPD * warn * 0.6;
   const dist = (l) => (pc < l.a0 ? l.a0 - pc : pc > l.a1 ? pc - l.a1 : 0);
   let near = lanes.map((l, i) => i).filter((i) => dist(lanes[i]) <= reach);

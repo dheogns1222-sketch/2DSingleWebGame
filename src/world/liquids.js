@@ -12,7 +12,8 @@ const T = 16;
 // mode: water | lava | swamp. cover = 액체 칸 전체를 다시 칠함(용암·늪: 바탕 타일 무늬를 완전히 가린다)
 // flow = 흐름 방향(초당 px, 정수 단위로 끊어 이동)
 export const LIQUIDS = {
-  town: { mode: 'water', ramp: ['#3e74c1', '#69a6de', '#a3c9ed', '#f9fbff'], foam: ['#a3c9ed', '#f9fbff'], flow: [3, 0.6] },
+  // town: 연못이 130ms당 1% 미만으로 거의 정지해 보였다(2026-12-10 감사) → 물결 마루를 두껍게(crest) + 물방울 동심원(rings)
+  town: { mode: 'water', ramp: ['#3e74c1', '#69a6de', '#a3c9ed', '#f9fbff'], foam: ['#a3c9ed', '#f9fbff'], flow: [5, 1], crest: 0.04, rings: true },
   cave: { mode: 'water', ramp: ['#384867', '#3e74c1', '#69a6de', '#a3c9ed'], foam: ['#69a6de', '#a3c9ed'], flow: [2, 0.5] },
   cathedral: { mode: 'water', ramp: ['#21283e', '#384867', '#384867', '#69a6de'], foam: ['#384867', '#69a6de'], flow: [1.5, 0.4], dim: true },
   church: { mode: 'water', ramp: ['#21283e', '#384867', '#384867', '#69a6de'], foam: ['#384867', '#69a6de'], flow: [1.5, 0.4], dim: true },
@@ -184,7 +185,7 @@ export function renderLiquid(out, ow, oh, ox, oy, t, mask, cfg) {
       if (d < reach && b > 0.55) return F[0];
     }
     const v = a * 0.6 + b * 0.4;
-    if (Math.abs(v - 0.6) < 0.018) return P[2];  // 물결 마루(밝은 가로 줄)
+    if (Math.abs(v - 0.6) < (cfg.crest || 0.018)) return P[2];  // 물결 마루(밝은 가로 줄)
     if (v > 0.8) return P[1];                    // 밝게 비친 면
     if (v < 0.22 && c < 0.5) return P[0];        // 어두운 골
     return 0;
@@ -193,6 +194,11 @@ export function renderLiquid(out, ow, oh, ox, oy, t, mask, cfg) {
     if (liqAt(px, py) < 3) return;
     put(px, py, P[3]);
     if (f > 0.2 && f < 0.7) { put(px - 1, py, P[2]); put(px + 1, py, P[2]); put(px, py - 1, P[2]); put(px, py + 1, P[2]); }
+  });
+  if (cfg.rings) events(t, x0, y0, x1, y1, { mode: 'ring' }, 2.6, 0.35, 1.2, (px, py, f) => { // 물방울 동심원: 반지름 1→5px로 퍼지며 끊긴 고리
+    if (liqAt(px, py) < 6) return;
+    const r = 1 + Math.floor(f * 5), c = f < 0.6 ? P[2] : P[1];
+    for (let k = 0; k < 12; k++) { if ((k + Math.floor(f * 8)) % 4 === 3) continue; const a = k / 12 * Math.PI * 2; put(px + Math.round(Math.cos(a) * r), py + Math.round(Math.sin(a) * r * 0.6), c); }
   });
   return n;
 }

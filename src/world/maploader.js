@@ -139,6 +139,7 @@ export const maploaderMethods = {
     buildSeal(this); // 퍼즐방 봉인 문장 + 보스방 봉인문 문장(퍼즐 파츠·봉인문 배치 뒤)
     this.placeBuildings(th); // 마을 건물·이름표
     this.scatterDecor(); // 빈 평지 바닥 장식(충돌 없음)
+    this.placeSetPieces(); // 지역 랜드마크·소품 묶음·다리 난간(src/world/setpieces.js)
     this.placeMinis();
     if (!M.world && !M.safe) this.placeSpring(grid);
     // at 불일치(벽 안 시작 방지): 'P' → 링크 문자 → 첫 걸을 수 있는 칸 순으로 폴백

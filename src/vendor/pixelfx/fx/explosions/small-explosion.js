@@ -55,6 +55,9 @@ function rock(p, b, st) {
 export function create(o) {
   const F = fit(o.palette, 8), S = o.size, RAD = 18 * S, POWER = 0.9 * Math.pow(S, 0.8), EARTH = 1.6, st = stone(o.stone);
   const R = new Rng(o.seed), floor = () => 0;
+  // [게임 수정] o.flash(0~1, 기본 1): 섬광 원판·흰 빛 크기와 세기 배율. 1 미만이면 흰색 대신 팔레트 밝은 색(대상 가림 최소)
+  const FL = o.flash ?? 1, HOT = FL < 1 ? F[6] : WHITE, PZ = FL < 1 ? 0.5 + 0.4 * FL : 1; // PZ: 불덩이 입자 크기 배율
+  const PN = FL < 1 ? 0.45 + 0.3 * FL : 1; // [게임 수정] PN: 불티 입자 수 배율(Lv3+ 다단 폭발이 겹쳐 화면이 하얗게 밝아지는 것 방지)
   let blazes;
   const ps = new Particles({ rng: R, ground: floor, sparks: [F[6], F[5], F[3], F[2]], onLand: (x, y) => blazes.add(x, y - 0.25, R.range(0.9, 1.5), R.range(0.55, 0.85)) });
   blazes = new Blazes(ps);
@@ -63,20 +66,20 @@ export function create(o) {
   let t = 0;
 
   // the fireball
-  flashes.push({ r: RAD * 1.05, life: 0.06, max: 0.06 });
+  flashes.push({ r: RAD * 1.05 * FL, life: 0.06, max: 0.06 });
   rings.push({ r0: RAD * 0.45, r1: RAD * 2.7, life: 0.34, max: 0.34, thick: 3, c: F[5] }, { r0: RAD * 0.3, r1: RAD * 1.6, life: 0.22, max: 0.22, thick: 1.8, c: F[3] });
-  lights.add(0, Y, RAD * 3.4, WARM, 0.6 * POWER, 0.7);
-  lights.add(0, Y, RAD * 1.6, WHITE, 0.6, 0.08);
-  for (let i = 0; i < 5; i++) ps.spawn(P.FIRE, R.range(-2.5, 2.5), Y + R.range(-2.5, 2.5), R.range(-20, 20), R.range(-40, -10), R.range(0.18, 0.3), 0, R.range(RAD * 0.4, RAD * 0.55));
-  for (let i = 0; i < Math.round(28 * POWER); i++) {
+  lights.add(0, Y, RAD * 3.4 * FL, WARM, 0.6 * POWER * FL, 0.7);
+  lights.add(0, Y, RAD * 1.6 * FL, HOT, 0.6 * FL, 0.08);
+  for (let i = 0; i < 5; i++) ps.spawn(P.FIRE, R.range(-2.5, 2.5), Y + R.range(-2.5, 2.5), R.range(-20, 20), R.range(-40, -10), R.range(0.18, 0.3), 0, R.range(RAD * 0.4 * PZ, RAD * 0.55 * PZ));
+  for (let i = 0; i < Math.round(28 * POWER * PN); i++) {
     const a = R.range(0, TAU), d = R.range(0, RAD * 0.55), sp = R.range(40, 210) * POWER;
-    ps.spawn(P.FIRE, Math.cos(a) * d, Y + Math.sin(a) * d, Math.cos(a) * sp, Math.sin(a) * sp * 0.8 - 40, R.range(0.55, 1.15), 0, R.range(RAD * 0.22, RAD * 0.46), 0, R.chance(0.45) ? PF.SMOKES | PF.BIG : 0);
+    ps.spawn(P.FIRE, Math.cos(a) * d, Y + Math.sin(a) * d, Math.cos(a) * sp, Math.sin(a) * sp * 0.8 - 40, R.range(0.55, 1.15), 0, R.range(RAD * 0.22 * PZ, RAD * 0.46 * PZ), 0, R.chance(0.45) ? PF.SMOKES | PF.BIG : 0);
   }
   for (let i = 0; i < 5; i++) {
     const a = R.range(0, TAU), d = R.range(RAD * 0.1, RAD * 0.5);
     ps.spawn(P.SMOKE, Math.cos(a) * d, Y + Math.sin(a) * d, Math.cos(a) * 30, Math.sin(a) * 20 - 30, R.range(0.9, 1.5), rgb(34, 29, 38), R.range(RAD * 0.15, RAD * 0.26), R.range(0.06, 0.2), PF.BIG);
   }
-  for (let i = 0; i < 5; i++) ps.spawn(P.FIRE, R.range(-RAD * 0.25, RAD * 0.25), Y, R.range(-12, 12), R.range(-180, -100), R.range(0.8, 1.3), 0, R.range(RAD * 0.24, RAD * 0.36), R.range(0, 0.1), R.chance(0.6) ? PF.SMOKES | PF.BIG : 0);
+  for (let i = 0; i < 5; i++) ps.spawn(P.FIRE, R.range(-RAD * 0.25, RAD * 0.25), Y, R.range(-12, 12), R.range(-180, -100), R.range(0.8, 1.3), 0, R.range(RAD * 0.24 * PZ, RAD * 0.36 * PZ), R.range(0, 0.1), R.chance(0.6) ? PF.SMOKES | PF.BIG : 0);
   for (let i = 0; i < Math.round(10 * POWER); i++) {
     const a = R.range(0, TAU), d = R.range(0, RAD * 0.7), sp = R.range(15, 100);
     ps.spawn(P.SMOKE, Math.cos(a) * d, Y + Math.sin(a) * d, Math.cos(a) * sp, Math.sin(a) * sp * 0.6 - 35, R.range(1.8, 2.8), 0, R.range(RAD * 0.26, RAD * 0.44), R.range(0.12, 0.45), PF.BIG);
@@ -138,7 +141,7 @@ export function create(o) {
         const k2 = f.life / f.max, r = f.r * (0.8 + 0.2 * k2);
         p.circle(0, Y, r + 1.2, F[2]);
         p.circle(0, Y, r, k2 > 0.45 ? F[6] : F[5]);
-        p.circle(0, Y, r * 0.6, k2 > 0.45 ? WHITE : F[6]);
+        p.circle(0, Y, r * 0.6, k2 > 0.45 ? HOT : F[6]);
       }
       for (const r of rings) {
         const k2 = r.life / r.max, e = 1 - Math.pow(k2, 3);

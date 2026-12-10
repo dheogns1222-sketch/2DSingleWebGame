@@ -4,7 +4,8 @@ import { SKILLS, SLOT_LEVELS, MANA, mpCost } from '../data.js';
 import { stats, maxSlots } from '../state.js';
 import { resolveSkill, skillLv } from '../sim/skillLevels.js';
 import { sfx } from '../audio.js';
-import { hitstopGate, fxPalette, fanOffsets, FX_R, FX_CAP, AWAKEN_FX, awakenLook } from '../sim/skillFx.js';
+import { hitstopGate, fxPalette, fanOffsets, FX_R, FX_CAP, AWAKEN_FX, awakenLook, flashFor } from '../sim/skillFx.js';
+import { dotRing } from '../sim/pixelMotion.js';
 import { BRANCHES, NODE_OF } from '../data/skillTree.js';
 import { autoUnlocks, nodeState } from '../sim/skillTree.js';
 import { pointsAvailable } from '../sim/skillLevels.js';
@@ -20,12 +21,22 @@ export const skillsMethods = {
     const ep = this.mapEpoch;
     return this.time.delayedCall(ms, () => { if (this.mapEpoch === ep) fn(); });
   },
-  essenceGain(kill) {
+  essenceGain(kill, e) {
     const s = this.state, lv = skillLv(s, 'essence');
     if (!lv) return;
     const sk = skillFor(s, 'essence'), st = stats(s), n = kill ? sk.mpOnKill || 0 : sk.mpOnHit || 0;
     if (n) devMana('essence', s.mp, st.mp, n);
     if (n) s.mp = Math.min(st.mp, s.mp + n);
+    if (n && e) this.essenceLook(sk, e.x, e.y, kill);
+  },
+  /** 정수 흡수 외형: 맞은 자리에서 청록 정수 점이 시전자에게 날아들고(처치 땐 2개), 몸에서 점이 빨려 드는 모티프. 0.15초에 한 번 */
+  essenceLook(sk, x, y, kill) {
+    const now = this.time.now;
+    if (now - (this.essT || 0) < 150) return;
+    this.essT = now;
+    for (let k = 0; k < (kill ? 2 : 1); k++) this.drainWisp(x + k * 4, y - k * 3, 0x5ee6d0, k * 60);
+    const p = this.player;
+    if (p) this.later(220, () => this.player && this.skFx(sk, 'skillMotif', this.player.x, this.player.y, { kind: sk.motif || 'siphon', lv: sk.slv || 1, scale: 1, follow: this.player }));
   },
 
   castSlot(i) {
@@ -94,7 +105,7 @@ export const skillsMethods = {
         const gain = Math.round(st2.mp * sk.mpGain);
         devMana(id, s.mp, st2.mp, gain);
         s.mp = Math.min(st2.mp, s.mp + gain);
-        this.ring(p.x, p.y, 26 * sk.vis.scale, this.skCol(sk), 500, 0.15);
+        this.ring(p.x, p.y, 26 * sk.vis.scale, this.skCol(sk), 500, sk.motif ? 0 : 0.15); // 모티프가 있으면 면 없이 점선만
         this.floatText(p.x, p.y - 12, '+' + gain + ' MP', '#5ee6d0');
         this.floatText(p.x, p.y - 2, '-' + cost, '#ff6b6b');
         sfx('pick');
@@ -110,7 +121,7 @@ export const skillsMethods = {
           devShield(id, s);
           this.shieldSk = null;
         }
-        this.ring(p.x, p.y, 28 * sk.vis.scale, this.skCol(sk), 500, 0.15);
+        this.ring(p.x, p.y, 28 * sk.vis.scale, this.skCol(sk), 500, sk.motif ? 0 : 0.15);
         this.floatText(p.x, p.y - 12, '+' + Math.round(st2.hp * sk.heal), '#7bd389');
         sfx('pick');
       } else if (sk.buff) {
@@ -120,13 +131,14 @@ export const skillsMethods = {
         if (sk.veilBlast) this.skBlast(sk, p.x, p.y, sk.veilBlast, dmg, null);
         if (sk.buff === 'shield') { s.shieldHp = sk.absorb || 60; this.shieldSk = sk; } // 반사·파괴 폭발은 onShield* 훅
         if (sk.buff === 'shield') devShield(id, s);
-        this.ring(p.x, p.y, 22 * sk.vis.scale, this.skCol(sk), 600, 0.2);
+        this.ring(p.x, p.y, 22 * sk.vis.scale, this.skCol(sk), 600, sk.motif ? 0 : 0.2);
         this.ui.toast(`${sk.name}! (${sk.dur}초)`, sk.color, 'combat');
         sfx('level');
       } else if (sk.freeze) {
         this.ring(p.x, p.y, sk.radius, this.skCol(sk), 700, 0.12);
         const hit = [];
         for (const e of this.enemies.getChildren()) if (e.active && !e.sealed && Phaser.Math.Distance.Between(e.x, e.y, p.x, p.y) < sk.radius + 8) { e.stun = sk.freeze; e.setTint(this.hexCol(sk.freezeTint || '#a569bd')); hit.push(e); }
+        if (sk.freezeMotif) hit.slice(0, 6).forEach((e, i) => this.skFx(sk, 'skillMotif', e.x, e.y - 12, { kind: sk.freezeMotif, r: 6, lv: sk.slv || 1, scale: 1, tag: 'f' + i, follow: e })); // 멈춘 적마다 작은 시계
         devStatusN(id, 'freeze', hit.length, sk.freeze);
         for (const b of this.ebullets.getChildren()) if (Phaser.Math.Distance.Between(b.x, b.y, p.x, p.y) < sk.radius) { b.setVelocity(0, 0); b.frozen = sk.freeze; b.reflect = !!sk.reflect; }
         // Lv4+ 파쇄: 정지가 풀리는 순간 멈췄던 적에게 피해
@@ -135,7 +147,7 @@ export const skillsMethods = {
           if (hit.length) { this.skillImpact(sk, p.x, p.y, null); sfx('boom'); }
         });
         this.later(sk.freeze * 1000, () => { for (const e of hit.slice(0, 6)) if (e.active) this.skEnd(sk, e.x, e.y); }); // 소멸: 시간이 다시 흐름
-        this.cameras.main.flash(200, 120, 80, 160);
+        this.camFlash([200, 120, 80, 160, 0.35]); // 화면 전체 보라 막은 옅게 — 시간 정지 모양은 시계판(skillMotif clock)이 맡는다
         sfx('boom');
       } else {
         // 주변 폭발형(서리 고리·화염 고리): waves만큼 0.22초 간격으로 다시 터지고, linger면 장판을 남긴다
@@ -176,8 +188,8 @@ export const skillsMethods = {
         z.kind = 'totem'; z.skill = id; z.sk = sk; z.dmg = dmg; z.life = sk.dur; z.tick = 0; z.atk = st.atk;
         this.traps.add(z);
         this.tweens.add({ targets: z, y: z.y - 2, yoyo: true, repeat: -1, duration: 300 });
-        z.area = this.add.graphics().setDepth(2).setPosition(x, y);
-        z.area.fillStyle(ac, sk.mode === 'turret' ? 0.05 : 0.14).fillCircle(0, 0, sk.radius).lineStyle(1, ac, 0.8).strokeCircle(0, 0, sk.radius);
+        z.area = this.add.graphics().setDepth(2).setPosition(Math.round(x), Math.round(y));
+        this.dotCircle(z.area, sk.radius, ac, sk.areaFill ?? (sk.mode === 'turret' ? 0.04 : 0.08), ac, 0.8); // 도트 점선 범위
       }
       sfx('boom');
     }
@@ -200,7 +212,7 @@ export const skillsMethods = {
     if (last && now - last.t < 160 && Math.hypot(last.x - x, last.y - y) < 40) return;
     g[k] = { t: now, x, y };
     const scale = Math.min(FX_CAP.scale, o.scale ?? sk.vis.scale);
-    this.fx.spawn(name, x, y, { palette: fxPalette(sk), alpha: sk.slv >= 4 ? FX_CAP.alphaHigh : 1, ...o, scale });
+    this.fx.spawn(name, x, y, { palette: fxPalette(sk), alpha: sk.slv >= 4 ? FX_CAP.alphaHigh : 1, flash: flashFor(name, sk.slv || 1), dots: true, ...o, scale }); // flash: 섬광 원판 축소 · dots: critHit 도트 불티
   },
   /** 사거리 안 적(가까운 순) */
   enemiesNear(x, y, r) {
@@ -214,6 +226,10 @@ export const skillsMethods = {
     const n = sk.castFx;
     if (n === 'castGlint') this.skFx(sk, n, x, y - 2, { kind: sk.castKind || 'star', scale: 1 });
     else if (n === 'heal') this.skFx(sk, n, x, y + 8);
+    else if (n === 'skillMotif') {                                 // 스킬별 모티프(data motif). 시전자를 따라간다, 1배 고정
+      const d = this.aimDir ? this.aimDir(sk.range || 160) : { x: 1, y: 0 };
+      this.skFx(sk, n, x, y, { kind: sk.motif, lv: sk.slv || 1, dir: Math.atan2(d.y, d.x), scale: 1, follow: this.player });
+    }
     else if (n) this.skFx(sk, n, x, y, { scale: 1 });
     if (sk.sustainFx === 'aura') {
       const A = (this.auraSk ||= {});
@@ -240,7 +256,7 @@ export const skillsMethods = {
     fanOffsets(n, n > 1 ? Math.min(0.9, 2.4 / (n - 1)) : 0).forEach((off, i) => {
       const a = base + off;
       const b = this.shoot(tex, new Phaser.Math.Vector2(Math.cos(a), Math.sin(a)), sk.speed || 200, atk, sk.mult, { explode: sk.radius || 0, life: 1.6, target: t });
-      b.slowOnHit = sk.slow || 0; b.pierce = !!sk.pierce; b.sk = sk; b.trail = !!sk.vis.trail;
+      b.slowOnHit = sk.slow || 0; b.pierce = !!sk.pierce; b.sk = sk; b.trail = !!sk.vis.trail || !!sk.alwaysTrail; // alwaysTrail: 작고 빠른 탄(바람 칼날)은 Lv1부터 궤적
       b.tex0 = tex; b.shape = sk.shape || 'orb';
       this.fitBullet(b, 6 * box[0] * sc, 6 * box[1] * sc);
       if (sk.vis.palette) b.trailCol = this.skCol(sk, i % 2); // Lv3+: 잔상 꼬리 2색(탄 도트는 물들이지 않음)
@@ -250,7 +266,8 @@ export const skillsMethods = {
   /** 스킬 적중 1회의 외형·2차 효과. exploded = 폭발이 따로 터지는 탄(작은 폭발 중복 방지) */
   skillHit(sk, x, y, e, dmg, ang = 0, exploded = false) {
     const hf = sk.hitFx === undefined ? 'hitSpark' : sk.hitFx; // data SKILL_LOOK.hitFx(null = 없음)
-    if (hf) this.skFx(sk, hf, x, y, hf === 'castGlint' ? { kind: 'star', scale: 1 } : { angle: ang });
+    if (hf) this.skFx(sk, hf, x, y, hf === 'castGlint' ? { kind: 'star', scale: 1 } : { angle: ang, ...(sk.hitMotif ? { scale: 1 } : {}) }); // 적중 모티프가 있으면 공용 불꽃은 1배(2배 흰 별이 대상을 가림)
+    if (sk.hitMotif) this.skFx(sk, 'skillMotif', x, y, { kind: sk.hitMotif, lv: sk.slv || 1, dir: ang, r: sk.hitMotif === 'thorns' ? Math.min(16, Math.round((sk.radius || 40) / 4)) : 0, scale: 1, tag: 'hm' });
     // Lv3+: 적중 2차 폭발(data SKILL_LOOK.hitBoom — 원소별. smallBoom은 불꽃·연기 입자가 팔레트와 무관하게 주황이라 불·연금만)
     const hb = sk.hitBoom === undefined ? 'smallBoom' : sk.hitBoom;
     if (sk.slv >= 3 && !exploded && hb) this.skFx(sk, hb, x, y + 2, { tag: 'boom', ...(hb === 'iceShatter' ? { scale: 2 } : hb === 'castGlint' ? { kind: 'ring', scale: 1 } : {}) });
@@ -272,12 +289,13 @@ export const skillsMethods = {
 
   /** 스킬 폭발: 판정 링(+Lv3 2색 안쪽 링) + 단계 이펙트. impact=false면 적중 2차 효과 생략(탄 폭발 중복 방지) */
   skBlast(sk, x, y, r, dmg, fxName, onHit, impact = true) {
-    this.ring(x, y, r, this.skCol(sk));
-    if (sk.vis.palette) this.ring(x, y, r * 0.6, this.skCol(sk, 1), 260, 0.1);
+    const fa = sk.areaFill ?? 0.18; // areaFill 0 = 점선 고리만(장판·다단 폭발이 겹쳐 막이 되지 않게)
+    this.ring(x, y, r, this.skCol(sk), 320, fa);
+    if (sk.vis.palette) this.ring(x, y, r * 0.6, this.skCol(sk, 1), 260, Math.min(fa, 0.1));
     if (sk.vis.tierRing) this.ring(x, y, r * 1.12, this.skCol(sk, 1), 380, 0);   // 티어 Ⅲ: 바깥 테
     if (sk.drain && !sk.speed) onHit = this.drainWrap(sk, dmg, onHit);          // 그림자 티어: 범위 흡혈(탄은 bulletHit이 처리)
     // 픽셀 이펙트를 판정 반경에 맞춰 키운다(이펙트 기본 반경 FX_R 기준) — 그려진 폭발 = 실제 피격 범위
-    if (fxName) this.skFx(sk, fxName, x, y + 4, { scale: Math.max(sk.vis.scale || 1, r / (FX_R[fxName] || r)) });
+    if (fxName) this.skFx(sk, fxName, x, y + 4, { scale: sk.fxScale ?? Math.max(sk.vis.scale || 1, r / (FX_R[fxName] || r)) }); // fxScale: 판정과 무관한 장식 이펙트(생명의 숲 bloom) 배율 고정
     this.aoe(x, y, r, dmg, onHit, sk);
     this.breakCracks(x, y, r);
     if (impact) this.skillHit(sk, x, y, null, dmg, 0, true);
@@ -314,8 +332,8 @@ export const skillsMethods = {
 
   /** 남는 장판(linger): 0.5초마다 약한 피해 + 스킬 상태이상 */
   zone(x, y, r, sk, dmg, secs) {
-    const z = this.add.graphics().setDepth(2).setPosition(x, y).setAlpha(0.85);
-    z.fillStyle(this.skCol(sk), 0.2).fillCircle(0, 0, r).lineStyle(1, this.skCol(sk, 1), 0.7).strokeCircle(0, 0, r);
+    const z = this.add.graphics().setDepth(2).setPosition(Math.round(x), Math.round(y)).setAlpha(0.85);
+    this.dotCircle(z, r, this.skCol(sk), sk.areaFill ?? 0.08, this.skCol(sk, 1), 0.7); // 도트 점선 장판
     z.kind = 'zone'; z.sk = sk; z.r = r; z.dmg = dmg * 0.3; z.life = secs; z.tick = 0.5;
     this.traps.add(z);
   },
@@ -330,11 +348,19 @@ export const skillsMethods = {
       this.later(sk.strike * 1000, () => {
         warn.destroy();
         this.skBlast(sk, x, y, sk.radius, dmg, sk.fx || 'bigBoom', sk.status ? (e) => this.applyStatus(e, sk) : null);
-        if (sk.flash) this.cameras.main.flash(...sk.flash);
+        if (sk.flash) this.camFlash(sk.flash);
         this.shake(260, 0.012);
         if (sk.linger) this.zone(x, y, sk.radius, sk, dmg, sk.linger);
       });
     });
+  },
+
+  /** 화면 번쩍임 [ms, r, g, b, 최대 진하기(기본 1)]. 진하기는 이번 한 번만 적용하고 끝나면 1로 되돌린다 */
+  camFlash([ms, r, g, b, a = 1]) {
+    const cam = this.cameras.main, F = cam.flashEffect;
+    F.alpha = a;
+    cam.flash(ms, r, g, b, true);
+    cam.once('cameraflashcomplete', () => { F.alpha = 1; });
   },
 
   /** Lv5 각성: 시전자 발밑에 도는 마법진 + 전용 효과음 */
@@ -352,15 +378,24 @@ export const skillsMethods = {
   },
 
   awakenCircle(x, y, sk) {
-    const g = this.add.graphics().setDepth(2).setPosition(x, y + 6).setAlpha(0.85);
+    const g = this.add.graphics().setDepth(2).setPosition(Math.round(x), Math.round(y + 6)).setAlpha(0.85);
     const c1 = this.skCol(sk), c2 = this.skCol(sk, 1), R = 30, r = R - 7;
-    g.lineStyle(2, c1, 1).strokeCircle(0, 0, R).lineStyle(1, c2, 1).strokeCircle(0, 0, r);
-    for (let t = 0; t < 2; t++) {                                   // 육망성(삼각형 두 개)
-      const pts = [0, 1, 2].map((k) => { const a = (k * Math.PI * 2) / 3 + t * Math.PI + Math.PI / 2; return new Phaser.Math.Vector2(Math.cos(a) * r, Math.sin(a) * r); });
-      g.strokePoints(pts, true);
-    }
-    g.setScale(0.4);
-    this.tweens.add({ targets: g, scale: 1, angle: 120, duration: 700, ease: 'Cubic.out' });
+    // 펼침: 비정수 배율(0.4→1)·객체 회전 대신 정수 반지름·정수 꼭짓점으로 다시 그림(도트 1px 유지)
+    const st = { k: 0.4 }; let last = -1;
+    const draw = () => {
+      const RR = Math.round(R * st.k), rr = Math.round(r * st.k);
+      if (RR === last) return;
+      last = RR; g.clear();
+      g.fillStyle(c1, 1); for (const [px, py] of dotRing(RR, 3, 0)) g.fillRect(px, py, 1, 1);
+      g.fillStyle(c2, 1); for (const [px, py] of dotRing(rr, 2, 1)) g.fillRect(px, py, 1, 1);
+      for (let t = 0; t < 2; t++) for (let k = 0; k < 3; k++) {          // 육망성: 꼭짓점 사이 정수 점선
+        const a0 = (k * Math.PI * 2) / 3 + t * Math.PI + Math.PI / 2 + st.k * 1.2, a1 = ((k + 1) * Math.PI * 2) / 3 + t * Math.PI + Math.PI / 2 + st.k * 1.2;
+        const x0 = Math.round(Math.cos(a0) * rr), y0 = Math.round(Math.sin(a0) * rr), x1 = Math.round(Math.cos(a1) * rr), y1 = Math.round(Math.sin(a1) * rr), m = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0), 1);
+        for (let s = 0; s <= m; s++) g.fillRect(Math.round(x0 + ((x1 - x0) * s) / m), Math.round(y0 + ((y1 - y0) * s) / m), 1, 1);
+      }
+    };
+    draw();
+    this.tweens.add({ targets: st, k: 1, duration: 700, ease: 'Cubic.out', onUpdate: draw });
     this.tweens.add({ targets: g, alpha: 0, delay: 450, duration: 350, onComplete: () => g.destroy() });
     sfx('awaken');
   },
@@ -428,6 +463,7 @@ export const skillsMethods = {
     if (!e.active) return;
     devStatus(e, sk); // 개발 로그: 상태이상 부여(1초 묶음)
     if (sk.slow) e.slow = sk.slow;
+    if (sk.snareMotif) this.skFx(sk, 'skillMotif', e.x, e.y + 4, { kind: sk.snareMotif, r: 6, lv: sk.slv || 1, scale: 1, tag: 's' + (e.x | 0), follow: e }); // 묶인 적 발밑 가시
     if (sk.status === 'poison') e.poison = 4;
     if (sk.status === 'slow') e.slow = 3;
     if (sk.status === 'stun' && sk.statusLook === 'ice') { e.stun = 1.2; this.floatText(e.x, e.y - 10, '빙결', '#a3f6f4'); this.iceLock(e, sk, 1.2); } // 얼음 감옥: 얼음 덮개
@@ -565,6 +601,8 @@ export const skillsMethods = {
         im.setTint(this.hexCol(A[k]?.color || DEF[k]));
         im.setPosition(Math.round(p.x), Math.round(p.y + 7 - i * 2)).setDepth(p.depth - 1);
         im.setAlpha((0.55 + 0.25 * Math.sin(this.time.now / 160 + i)) * Math.min(1, left));
+        const am = A[k]?.auraMotif;                                   // 유지 모티프(열기 장막: 몸 둘레 아지랑이) 0.4초마다
+        if (am && left > 0.5 && this.time.now - (this.auraMT || 0) > 400) { this.auraMT = this.time.now; this.skFx(A[k], 'skillMotif', p.x, p.y, { kind: am, lv: A[k].slv || 1, scale: 1, tag: 'aura', follow: p }); }
         i++;
       } else if (I[k]) {
         if (I[k].scene) I[k].destroy();
@@ -575,11 +613,12 @@ export const skillsMethods = {
     }
   },
   /** 흡혈 외형(drainLook): 넋 도트가 맞은 자리에서 시전자에게 날아든다(0.25초, 1배) */
-  drainWisp(x, y) {
+  drainWisp(x, y, tint = 0, delay = 0) {
     const p = this.player;
     if (!p || !this.textures.exists('p_soul')) return;
     const w = this.add.image(Math.round(x), Math.round(y), 'p_soul').setDepth(705).setAlpha(0.9), x0 = x, y0 = y;
-    this.tweens.addCounter({ from: 0, to: 1, duration: 250, ease: 'Quad.in',
+    if (tint) w.setTint(tint);
+    this.tweens.addCounter({ from: 0, to: 1, duration: 250, delay, ease: 'Quad.in',
       onUpdate: (tw) => { const k = tw.getValue(); if (!this.player) return; w.setPosition(Math.round(x0 + (this.player.x - x0) * k), Math.round(y0 + (this.player.y - y0) * k)); },
       onComplete: () => w.destroy() });
   },

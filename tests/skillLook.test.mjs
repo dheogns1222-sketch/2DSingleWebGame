@@ -84,7 +84,8 @@ test('회귀: 예전 id 하드코딩과 같은 외형·판정', () => {
   // 낙하: 유성 bigBoom · 낙뢰 zapHit + 화면 번쩍임(예전 값 그대로)
   assert.equal(resolveSkill('meteor', 1).fx, 'bigBoom');
   assert.equal(resolveSkill('thunder', 1).fx, 'zapHit');
-  assert.deepEqual(SKILL_LOOK.thunder.flash, [90, 255, 250, 200]);
+  assert.deepEqual(SKILL_LOOK.thunder.flash.slice(0, 4), [90, 255, 250, 200]); // 5번째 = 최대 진하기(화면 과밝음 완화)
+  assert.ok(SKILL_LOOK.thunder.flash[4] <= 0.4);
   assert.equal(SKILL_LOOK.meteor.flash, undefined);
   // 연쇄 적중: 그림자 사슬 darkBoom(그대로) · 시간 정지 색 그대로 · 마력 방패 파괴 bigBoom(그대로)
   assert.equal(SKILL_LOOK.chain.hitFx, 'darkBoom');

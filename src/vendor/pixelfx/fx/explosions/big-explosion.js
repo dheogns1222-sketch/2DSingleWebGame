@@ -29,6 +29,9 @@ const BLASTS = [
 
 export function create(o) {
   const F = fit(o.palette, 8), FR = fireRamp(F), HR = heatRamp(FR), st = stone(o.stone), R = new Rng(o.seed), floor = () => 0, WARM = mix(F[3], F[6], 0.45);
+  // [게임 수정] o.flash(0~1, 기본 1): 섬광 원판·흰 빛 크기와 세기 배율. 1 미만이면 흰색 대신 팔레트 밝은 색(대상 가림 최소)
+  const FL = o.flash ?? 1, HOT = FL < 1 ? F[6] : WHITE, PZ = FL < 1 ? 0.5 + 0.4 * FL : 1; // PZ: 불덩이 입자 크기 배율
+  const PN = FL < 1 ? 0.45 + 0.3 * FL : 1; // [게임 수정] PN: 불티 입자 수 배율(Lv3+ 다단 폭발이 겹쳐 화면이 하얗게 밝아지는 것 방지)
   const [W, H] = meta.size, [OX, OY] = meta.origin, X0 = -OX + 3, X1 = W - OX - 3, Y0 = -OY + 3, Y1 = H - OY - 3;
   let blazes;
   const ps = new Particles({ rng: R, ground: floor, sparks: [F[6], F[5], F[3], F[2]], onLand: (x, y) => blazes.add(x, y - 0.25, R.range(3, 4.4), R.range(0.7, 1.25)) });
@@ -44,16 +47,16 @@ export function create(o) {
 
   const blast = ({ x, y, rad, power, main }) => {
     // the later beats flash and ring in the air; the first is a dome on the floor (drawn from t)
-    if (!main) flashes.push({ x, y, r: rad * 1.05, life: 0.06, max: 0.06 });
+    if (!main) flashes.push({ x, y, r: rad * 1.05 * FL, life: 0.06, max: 0.06 });
     if (!main) rings.push({ x, y, r0: rad * 0.45, r1: rad * 2.7, life: 0.36, max: 0.36, thick: 3, c: F[5] }, { x, y, r0: rad * 0.3, r1: rad * 1.6, life: 0.24, max: 0.24, thick: 1.8, c: F[3] });
     // light: a big warm flare (raised for a ground blast, so it lights the air and the floor gets a pool)
-    lights.add(x, main ? y - 24 : y, main ? 72 : rad * 3.4, WARM, 0.6 * power, 0.8);
-    lights.add(x, main ? y - 12 : y, main ? 44 : rad * 1.6, WHITE, 0.6, 0.1);
+    lights.add(x, main ? y - 24 : y, (main ? 72 : rad * 3.4) * FL, WARM, 0.6 * power * FL, 0.8);
+    lights.add(x, main ? y - 12 : y, (main ? 44 : rad * 1.6) * FL, HOT, 0.6 * FL, 0.1);
     const down = main ? 0.25 : Math.PI; // a ground blast throws nothing into the floor
-    for (let i = 0; i < 5; i++) ps.spawn(P.FIRE, x + R.range(-2.5, 2.5), y + R.range(-2.5, 2.5), R.range(-20, 20), R.range(-40, -10), R.range(0.18, 0.3), 0, R.range(rad * 0.4, rad * 0.55));
-    for (let i = 0; i < Math.round(26 * power); i++) {
+    for (let i = 0; i < 5; i++) ps.spawn(P.FIRE, x + R.range(-2.5, 2.5), y + R.range(-2.5, 2.5), R.range(-20, 20), R.range(-40, -10), R.range(0.18, 0.3), 0, R.range(rad * 0.4 * PZ, rad * 0.55 * PZ));
+    for (let i = 0; i < Math.round(26 * power * PN); i++) {
       const a = main ? R.range(-Math.PI - down, down) : R.range(0, TAU), d = R.range(0, rad * 0.55), sp = R.range(40, 200) * power;
-      ps.spawn(P.FIRE, x + Math.cos(a) * d, y + Math.sin(a) * d, Math.cos(a) * sp, Math.sin(a) * sp * 0.8 - 40, R.range(0.55, 1.15), 0, R.range(rad * 0.22, rad * 0.46), 0, R.chance(0.45) ? PF.SMOKES | PF.BIG : 0);
+      ps.spawn(P.FIRE, x + Math.cos(a) * d, y + Math.sin(a) * d, Math.cos(a) * sp, Math.sin(a) * sp * 0.8 - 40, R.range(0.55, 1.15), 0, R.range(rad * 0.22 * PZ, rad * 0.46 * PZ), 0, R.chance(0.45) ? PF.SMOKES | PF.BIG : 0);
     }
     for (let i = 0; i < 5; i++) {
       const a = R.range(-Math.PI, 0), d = R.range(rad * 0.1, rad * 0.5);
@@ -169,7 +172,7 @@ export function create(o) {
         rock(p, b, st, FR);
       }
       drawPs(p, ps, "front", FR);
-      if (t < 0.24) flare(p, 0, -14, 70 * Math.pow(1 - t / 0.24, 1.4), 1 - t / 0.24, F);
+      if (t < 0.24) flare(p, 0, -14, 70 * FL * Math.pow(1 - t / 0.24, 1.4), (1 - t / 0.24) * FL, F);
       if (t < 0.5) {
         const u = t / 0.5, r = 34 + 80 * ease.outCubic(u);
         p.ring(0, 0, r, Math.max(1, 3 * (1 - u) + 0.5), u < 0.3 ? F[6] : u < 0.6 ? F[5] : F[3], (v, a) => (Math.sin(a) > 0 ? 0 : Math.min(1, (1 - u) * 1.6)));
@@ -179,7 +182,7 @@ export function create(o) {
         const k2 = f.life / f.max, r = f.r * (0.8 + 0.2 * k2);
         p.circle(f.x, f.y, r + 1.2, F[2]);
         p.circle(f.x, f.y, r, k2 > 0.45 ? F[6] : F[5]);
-        p.circle(f.x, f.y, r * 0.6, k2 > 0.45 ? WHITE : F[6]);
+        p.circle(f.x, f.y, r * 0.6, k2 > 0.45 ? HOT : F[6]);
       }
       for (const r of rings) {
         const k2 = r.life / r.max, e = 1 - Math.pow(k2, 3);

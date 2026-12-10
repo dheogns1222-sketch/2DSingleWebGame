@@ -42,6 +42,8 @@ export function create(o) {
   const C = fit(o.palette, 8), R = new Rng(o.seed), X = 0, Y = -o.height, A = o.aim, floor = () => 0;
   const ps = new Particles({ rng: R, ground: floor, sparks: [C[7], C[6], C[5], C[3]] });
   const bits = new Bits({ ground: floor }), lights = new Lights();
+  // [게임 수정] o.flash(0~1): 섬광·빛 배율, 1 미만이면 흰색 대신 팔레트 밝은 색. o.dots: 파편·별을 1~2px 정수 도트로(둥근 불티 덩어리 금지)
+  const FL = o.flash ?? 1, HOT = FL < 1 ? C[6] : WHITE, DOT = !!o.dots;
   const sp = spikes(R, 14, A, { len: [11, 15], w: [1.8, 2.5], fwd: 1.4, back: 0.6, jag: 0.5 });
   [...sp].sort((a, b) => b.len - a.len).slice(0, 2).forEach((s) => (s.len *= 1.3));
   const segs = Array.from({ length: 7 }, (_, i) => {
@@ -49,9 +51,9 @@ export function create(o) {
     return { a, gap: R.range(0.55, 0.85), dr: R.range(0.08, 0.4) + 0.15 * Math.max(0, Math.cos(a - A)), w: 0.7 + 0.5 * Math.max(0, Math.cos(a - A)) };
   });
 
-  lights.add(X, Y, 84, C[5], 0.6, 0.5);
-  lights.add(X, Y, 30, WHITE, 0.7, 0.1);
-  lights.add(X, -4, 44, C[4], 0.3, 0.45);
+  lights.add(X, Y, 84 * FL, C[5], 0.6 * FL, 0.5);
+  lights.add(X, Y, 30 * FL, HOT, 0.7 * FL, 0.1);
+  lights.add(X, -4, 44 * FL, C[4], 0.3 * FL, 0.45);
   // sparks: most sprayed on along the blow, a few kicked back
   for (let i = 0; i < 36; i++) {
     const back = R.chance(0.22), a = (back ? A + Math.PI : A) + R.range(-1, 1) * (back ? 0.6 : 0.8), v = R.range(170, 430) * (back ? 0.6 : 1);
@@ -60,7 +62,7 @@ export function create(o) {
   // shards: bright splinters that tumble down, bounce and settle
   for (let i = 0; i < 10; i++) {
     const a = A + R.range(-1, 1) * 1.1 - 0.35, v = R.range(110, 280);
-    bits.add({ kind: B.SHARD, x: X, y: Y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 40, g: 0.8, drag: 0.7, bounce: 0.35, life: R.range(0.55, 0.85), a: R.range(0, TAU), va: R.range(-25, 25), s: R.range(2, 4.5), c: R.pick([C[7], C[6], C[6], C[5]]) });
+    bits.add({ kind: B.SHARD, x: X, y: Y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 40, g: 0.8, drag: 0.7, bounce: 0.35, life: R.range(0.55, 0.85) * (DOT ? 0.6 : 1), a: R.range(0, TAU), va: R.range(-25, 25), s: DOT ? R.pick([1, 1, 2]) : R.range(2, 4.5), c: R.pick([C[7], C[6], C[6], C[5]]) });
   }
   // embers of light drifting up and off, and glints that pop round the ring after the hit
   for (let i = 0; i < 12; i++) {
@@ -69,7 +71,7 @@ export function create(o) {
   }
   for (let i = 0; i < 5; i++) {
     const a = R.range(0, TAU), d = R.range(14, 34);
-    ps.spawn(P.STAR, X + Math.cos(a) * d, Y + Math.sin(a) * d * 0.8, 0, -4, R.range(0.22, 0.38), R.chance(0.5) ? C[6] : WHITE, R.range(1.6, 3), R.range(0.08, 0.32));
+    ps.spawn(P.STAR, X + Math.cos(a) * d, Y + Math.sin(a) * d * 0.8, 0, -4, R.range(0.22, 0.38), R.chance(0.5) ? C[6] : HOT, DOT ? 1 : R.range(1.6, 3), R.range(0.08, 0.32));
   }
 
   let t = 0;
@@ -94,8 +96,8 @@ export function create(o) {
       // the flare blooms as the star collapses
       const f = (t - 0.04) / 0.28;
       if (f > 0 && f < 1) {
-        flare(p, X, Y, 64 * Math.pow(1 - f, 1.3), 1 - f, C);
-        p.glow(X, Y, 56, C[5], 0.4 * (1 - f));
+        flare(p, X, Y, 64 * FL * Math.pow(1 - f, 1.3), (1 - f) * FL, C);
+        p.glow(X, Y, 56 * FL, C[5], 0.4 * FL * (1 - f));
       }
       // the starburst slams in: a white frame, an overshoot, a settle, then it breaks up
       for (let i = 0; i < KEYS.length - 1; i++)
@@ -105,8 +107,8 @@ export function create(o) {
         }
       const pop = Math.exp(-t / 0.05);
       if (pop > 0.02) {
-        p.glow(X, Y, 44, C[5], 0.4 * pop);
-        p.glow(X, Y, 12, WHITE, 0.6 * pop);
+        p.glow(X, Y, 44 * FL, C[5], 0.4 * FL * pop);
+        p.glow(X, Y, 12 * FL, HOT, 0.6 * FL * pop);
       }
       lights.draw(p);
     },

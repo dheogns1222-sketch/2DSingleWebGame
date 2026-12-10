@@ -5,6 +5,7 @@ import { stats } from '../state.js';
 import { sfx } from '../audio.js';
 import { DASH, dashInfo, tryDash, clampDashSpeed } from '../sim/dash.js';
 import { devHeal } from '../devhook.js';
+import { dotRing, pixelSquash, pulseSteps, growScale } from '../sim/pixelMotion.js';
 
 export const combatMethods = {
 
@@ -170,7 +171,7 @@ export const combatMethods = {
     if (e.sealed) { this.sealedHit(e, b.x, b.y); b.destroy(); return; }
     if (b.hitSet && b.hitSet.has(e)) return;
     this.damageEnemy(e, b.dmg, null, b.sk);
-    if (b.basic) this.essenceGain(!e.active || e.hp <= 0);
+    if (b.basic) this.essenceGain(!e.active || e.hp <= 0, e);
     if (b.sk?.drain) devHeal(b.sk.id + ':drain', this.state.hp, stats(this.state).hp, b.dmg * b.sk.drain); // 개발 로그
     if (b.sk?.drain) { const st = stats(this.state); this.state.hp = Math.min(st.hp, this.state.hp + b.dmg * b.sk.drain); }
     if (b.sk?.drainLook) this.drainWisp(e.x, e.y); // 흡혈 외형: 넋이 시전자에게 날아옴
@@ -188,13 +189,30 @@ export const combatMethods = {
     this.fx.spawn('hitSpark', x, y, { palette: ['#4a235a', '#c39bd3', '#ffffff'] });
   },
 
+  /** 범위 표시(장판·설치물): 옅은 면(알파 ≤ 0.08) + 1도트 점선 테두리. 매끈한 원 대신 도트 세계에 맞춘다 */
+  dotCircle(g, r, color, fillA = 0.06, lineColor = color, lineA = 0.85) {
+    if (fillA > 0) g.fillStyle(color, Math.min(0.08, fillA)).fillCircle(0, 0, Math.round(r));
+    g.fillStyle(lineColor, lineA);
+    for (const [px, py] of dotRing(r)) g.fillRect(px, py, 1, 1);
+    return g;
+  },
+
   /** 판정 원과 같은 크기의 링을 그려 이펙트와 타격 범위를 일치시킨다 */
+  //  도트 점선 고리(1도트 점, 정수 좌표) + 옅은 장판(알파 ≤ 0.08). 커지는 연출은 배율 대신 정수 반지름으로 다시 그린다
   ring(x, y, r, color, dur = 320, fill = 0.18) {
-    const g = this.add.graphics().setDepth(860).setPosition(x, y); // 적 탄(905) 아래
-    g.fillStyle(color, fill); g.fillCircle(0, 0, r);
-    g.lineStyle(2, color, 0.85); g.strokeCircle(0, 0, r);
-    g.setScale(0.2);
-    this.tweens.add({ targets: g, scale: 1, duration: dur * 0.4, ease: 'Cubic.out' });
+    const g = this.add.graphics().setDepth(860).setPosition(Math.round(x), Math.round(y)); // 적 탄(905) 아래
+    const st = { k: 0.2 }, fa = Math.min(0.08, fill);
+    let last = -1;
+    const draw = () => {
+      const R = Math.max(2, Math.round(r * st.k));
+      if (R === last) return;
+      last = R; g.clear();
+      if (fa > 0) { g.fillStyle(color, fa); g.fillCircle(0, 0, R); }
+      g.fillStyle(color, 0.9);
+      for (const [px, py] of dotRing(R)) g.fillRect(px, py, 1, 1);
+    };
+    draw();
+    this.tweens.add({ targets: st, k: 1, duration: dur * 0.4, ease: 'Cubic.out', onUpdate: draw });
     this.tweens.add({ targets: g, alpha: 0, delay: dur * 0.4, duration: dur * 0.6, onComplete: () => g.destroy() });
     return g;
   },
@@ -223,8 +241,22 @@ export const combatMethods = {
   morph(o, sx, sy, ms) {
     if (!o || !o.active || o.morphing) return;
     o.morphing = true;
-    const b = o.baseScale || 1;
-    this.tweens.add({ targets: o, scaleX: b * sx, scaleY: b * sy, duration: ms, yoyo: true, ease: 'Quad.out', onComplete: () => { o.morphing = false; o.setScale(b); } });
+    const b = o.baseScale || 1, k = (sx - sy) / 2; // 비정수 배율 트윈 대신 정수 픽셀 스쿼시 3단계(k → k/2 → 0)
+    pixelSquash(o, b, k);
+    this.time.delayedCall(ms, () => o.active && pixelSquash(o, b, k / 2));
+    this.time.delayedCall(ms * 2, () => { o.morphing = false; if (o.active) o.setScale(b); });
+  },
+
+  /** 강조 펄스(퍼즐 꽃·화로 점화): 그림 크기를 정수 픽셀 +2 → +1 → 원래로. 비정수 1.15·1.2배 트윈 금지 */
+  pixelPulse(o, ms) {
+    if (!o || !o.active || o.pulsing) return;
+    o.pulsing = true;
+    const bx = o.scaleX, by = o.scaleY, w = o.width || 1, h = o.height || 1;
+    for (const [t, px] of pulseSteps(ms)) this.time.delayedCall(t, () => {
+      if (!o.active) return;
+      if (px) o.setScale(...growScale(w, h, bx, by, px));
+      else { o.setScale(bx, by); o.pulsing = false; }
+    });
   },
 
   shake(ms, k) { if (this.settings.shake) this.cameras.main.shake(ms, k); },

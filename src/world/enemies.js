@@ -13,15 +13,12 @@ import { dmgShow, elemOf } from './dmgtext.js';
 import { devLog, devDmg, devMana, devShieldAbs } from '../devhook.js';
 import { claimRewards, overflowExp, OVERFLOW_ITEM } from '../sim/skillTier.js';
 import { giveHint } from '../sim/recipeHints.js';
+import { pixelBob, pixelSquash } from '../sim/pixelMotion.js';
+export { pixelSquash };
 
 // 적 몸통 상한(px). 타일 16px 안에 들어와야 1칸 통로·문을 지날 수 있다
 export const BODY_MAX = { mini: [14, 12] };
 
-/** 도트 정수 스쿼시: 출렁임(k)을 화면 픽셀 단위로 반올림해 배율을 정한다(16px → 15·16·17px). 비정수 배율로 도트 행이 들쭉날쭉 끊기지 않게 */
-export function pixelSquash(o, base, k) {
-  const w = o.width || 1, h = o.height || 1;
-  o.setScale(Math.max(1, Math.round(w * base * (1 + k))) / w, Math.max(1, Math.round(h * base * (1 - k))) / h);
-}
 // 정예 몹 표시: 1.5배 확대(도트 1.5px 혼재) 대신 같은 도트 크기 + 금빛 1px 외곽선 텍스처
 const ELITE_EDGE = [255, 236, 170];
 
@@ -204,7 +201,7 @@ export const enemiesMethods = {
         e.setVelocity(v.x + e.sep.x * 40, v.y + e.sep.y * 40);
         e.setDepth(e.y);
         if (e.slow > 0) e.setTint(0x9ee7ff); else if (e.poison > 0) e.setTint(0xd2b4de); else if (e.hitT <= 0) { if (e.eliteTint) e.setTint(e.eliteTint); else e.clearTint(); }
-        if (!e.morphing) { e.phaseT += dt * (e.def.flyer ? 9 : 5); pixelSquash(e, e.baseScale, Math.sin(e.phaseT) * 0.07); }
+        if (!e.morphing) { e.phaseT += dt * (e.def.flyer ? 9 : 5); pixelBob(e, e.baseScale, Math.sin(e.phaseT)); } // 숨쉬기 = 1px 들썩임(비정수 배율 금지)
         continue;
       }
       if (e.home && Phaser.Math.Distance.Between(e.x, e.y, e.home.x, e.home.y) > 150) { this.physics.moveTo(e, e.home.x, e.home.y, e.def.spd); continue; }
@@ -228,7 +225,7 @@ export const enemiesMethods = {
       e.setFlipX(p.x < e.x);
       e.setDepth(e.y);
       if (e.slow > 0) e.setTint(0x9ee7ff); else if (e.poison > 0) e.setTint(0xd2b4de); else if (e.hitT <= 0) { if (e.eliteTint) e.setTint(e.eliteTint); else e.clearTint(); }
-      if (!e.morphing) { e.phaseT += dt * (e.def.flyer ? 9 : 5); pixelSquash(e, e.baseScale, Math.sin(e.phaseT) * 0.07); }
+      if (!e.morphing) { e.phaseT += dt * (e.def.flyer ? 9 : 5); pixelBob(e, e.baseScale, Math.sin(e.phaseT)); } // 숨쉬기 = 1px 들썩임(비정수 배율 금지)
     }
   },
 

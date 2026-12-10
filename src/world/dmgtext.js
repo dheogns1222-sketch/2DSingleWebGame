@@ -83,12 +83,18 @@ export function dmgClear(scene) {
 /** 한 번 떠오르고 사라지는 글자(플레이어 피격·회복·방어 등) — 같은 DOM 스타일 */
 export function floatOnce(scene, x, y, text, color = '#ffffff') {
   const el = document.createElement('div');
-  el.className = 'dmg pop small';
+  const lab = !/^[+-]?d/.test(String(text)); // 상태 글자(기절·빙결 등)는 배경판
+  el.className = 'dmg pop small' + (lab ? ' lab' : '');
   el.style.setProperty('--c', color);
   el.textContent = text;
   root().appendChild(el);
   const p = worldToScreen(scene, x, y);
-  el.style.transform = `translate(${Math.round(p.x)}px, ${Math.round(p.y)}px) translate(-50%, -100%)`;
+  // 겹침 회피: 0.6초 안·가로 40px 안에 먼저 뜬 글자가 있으면 한 줄(16px)씩 위로
+  const now = scene.time.now, R = (scene._fo ||= []).filter((q) => now - q.t < 600);
+  let py = Math.round(p.y);
+  while (R.some((q) => Math.abs(q.x - p.x) < 40 && Math.abs(q.y - py) < 14)) py -= 16;
+  R.push({ t: now, x: p.x, y: py }); scene._fo = R;
+  el.style.transform = `translate(${Math.round(p.x)}px, ${py}px) translate(-50%, -100%)`;
   setTimeout(() => el.classList.add('out'), 450);
   setTimeout(() => el.remove(), 950);
 }

@@ -24,9 +24,10 @@ import * as halo from './vendor/pixelfx/fx/holy/halo.js';
 // 게임 자체 모듈(src/fxmods): 스킬 시전·유지·소멸 반짝임, 얼음 타격
 import * as castGlint from './fxmods/cast-glint.js';
 import * as iceShatter from './fxmods/ice-shatter.js';
-import { intScale } from './sim/skillFx.js';
+import * as skillMotif from './fxmods/skill-motif.js';
+import { intScale, fxLifeFor } from './sim/skillFx.js';
 
-const MODS = { hitSpark, critHit, smallBoom, bigBoom, collect, poof, frostNova, flamePillar, sporeBurst, darkBoom, blinkOut, heal, levelUp, spiritFlame, snowflake, zapHit, bloom, hex, rune, halo, castGlint, iceShatter };
+const MODS = { hitSpark, critHit, smallBoom, bigBoom, collect, poof, frostNova, flamePillar, sporeBurst, darkBoom, blinkOut, heal, levelUp, spiritFlame, snowflake, zapHit, bloom, hex, rune, halo, castGlint, iceShatter, skillMotif };
 /** 쓸 수 있는 이펙트 이름 · 반복(loop) 이펙트 이름(이건 opts.life로 끝을 정해야 사라진다) — 데이터 표 검사용 */
 export const FX_NAMES = Object.keys(MODS);
 export const FX_LOOP = FX_NAMES.filter((k) => MODS[k].meta?.loop);
@@ -63,7 +64,8 @@ export class FxLayer {
     const mod = MODS[name];
     if (!mod) return;
     if (this.list.length >= MAX) this.list.shift();
-    const { follow, scale: want = 1, alpha = 1, speedMul = 1, life = 0, ...rest } = opts;
+    const { follow, scale: want = 1, alpha = 1, speedMul = 1, life: life0 = 0, ...rest } = opts;
+    const life = fxLifeFor(!!mod.meta?.loop, life0); // 반복 이펙트는 수명 없이 부르면 기본 수명(끝없이 남는 것 방지)
     try {
       const nat = NATIVE[name] && want > 1.02 ? NATIVE[name](Math.min(2, want)) : null;
       const scale = nat ? 1 : intScale(want);

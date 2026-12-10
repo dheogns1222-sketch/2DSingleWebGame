@@ -43,6 +43,8 @@ function fern(R) {
 
 export function create(o) {
   const C = fit(o.palette, 8), R = new Rng(o.seed), ps = new Particles({ rng: R }), lights = new Lights();
+  // [게임 수정] o.flash(0~1, 기본 1): 섬광 원판·흰 빛 크기와 세기 배율. 1 미만이면 흰색 대신 팔레트 밝은 색(대상 가림 최소)
+  const FL = o.flash ?? 1, HOT = FL < 1 ? C[6] : WHITE;
   const tree = fern(R), Y0 = R.range(-14, 6);
   // sparks that jink: they fly out and jerk to a new heading every few hundredths of a second
   const kinked = Array.from({ length: 16 }, () => {
@@ -55,8 +57,8 @@ export function create(o) {
       t += dt;
       if (!hit && t >= SNAP) {
         hit = true;
-        lights.add(0, 0, 60, C[4], 0.7, 0.3);
-        lights.add(0, 0, 14, WHITE, 0.5, 0.07);
+        lights.add(0, 0, 60 * FL, C[4], 0.7 * FL, 0.3);
+        lights.add(0, 0, 14 * FL, HOT, 0.5 * FL, 0.07);
         for (let i = 0; i < 3; i++) ps.spawn(P.SMOKE, R.range(-3, 5), R.range(-4, 2), R.range(-5, 8), -R.range(8, 16), R.range(0.55, 0.75), mix(ASH, C[4], 0.3), R.range(2.5, 3.8), R.range(0.08, 0.16));
       }
       for (const s of kinked) {
@@ -115,8 +117,8 @@ export function create(o) {
         }
         p.circle(0, 0, 3 * (1 - a) + 1, C[5]);
         p.circle(0, 0, 2 * (1 - a) + 0.5, WHITE);
-        p.glow(0, 0, 20, C[4], 0.55 * (1 - a));
-        if (t < SNAP + 0.07) p.glow(0, 0, 9, WHITE, 0.4);
+        p.glow(0, 0, 20 * FL, C[4], 0.55 * FL * (1 - a));
+        if (t < SNAP + 0.07) p.glow(0, 0, 9 * FL, HOT, 0.4 * FL);
       }
       // the sparks: a bright head, the zigzag behind it cooling
       for (const s of kinked) {

@@ -10,11 +10,17 @@ import { introOf, fxPoints, stepOf, PHASE_CUT } from '../sim/bossIntro.js';
 import { rand } from '../sim/rng.js';
 import { devLog } from '../devhook.js';
 import { pixelSquash } from './enemies.js';
+import { pixelBob } from '../sim/pixelMotion.js';
 import { FINAL_ID, FB_PHASES, FB_RULE, TEAL, TEAL_HEX, ABSORB, burnerSockets, zonePlan, inHeatRing, spillItems, absorbPlan, guardMul, resonanceDue } from '../sim/finalBoss.js';
 import { ENV_RAMP } from '../sim/bossEnv.js';
 
 // 패턴 소환 동시 상한 (보스 제외 잡몹)
 const MINION_CAP = 4;
+
+// 바닥과 명도가 겹치는 보스: 1도트 밝은 테두리(림라이트) + 발밑 그림자로 형체 분리
+const BOSS_RIM = { boss3: 0xcfa8ff, lt3: 0xe8deff }; // 바닥과 명도가 비슷한 보스(사제·종지기 망령)에 1px 밝은 테
+// 분신 전환(66%) darkBoom: 동시에 3개가 2배 불투명으로 터지면 흰 고리가 플레이어·보스·탄을 덮는다 → 0.5배·반투명
+export const DECOY_FX = { scale: 0.5, alpha: 0.6 }; // 0.5배(intScale 허용 값)
 
 export const bossMethods = {
 
@@ -293,7 +299,37 @@ export const bossMethods = {
     this.physics.world.resume();
   },
 
+  /** 림라이트: 보스와 같은 프레임을 밝은 단색으로 상하좌우 1도트 어긋나게 뒤에 깔고, 발밑에 도트 그림자 */
+  bossRim(b) {
+    let R = this.bRim;
+    const col = b && BOSS_RIM[b.bossId];
+    if (!col || !b.active) { if (R) { for (const o of R.list) if (o.scene) o.destroy(); this.bRim = null; } return; }
+    if (!R || R.b !== b || !R.list[0].scene) {
+      if (R) for (const o of R.list) if (o.scene) o.destroy();
+      if (!this.textures.exists('boss_shadow')) {
+        const W = 30, H = 8, c = this.textures.createCanvas('boss_shadow', W, H), g = c.getContext();
+        for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+          const d = ((x + 0.5 - W / 2) / (W / 2)) ** 2 + ((y + 0.5 - H / 2) / (H / 2)) ** 2;
+          if (d <= 1) { g.fillStyle = `rgba(5,2,10,${d < 0.45 ? 0.55 : 0.35})`; g.fillRect(x, y, 1, 1); } // 2단계(도트)
+        }
+        c.refresh();
+      }
+      const list = [[-1, 0], [1, 0], [0, -1], [0, 1]].map(([dx, dy]) => Object.assign(this.add.image(0, 0, b.texture.key, b.frame.name).setTintFill(col), { dx, dy }));
+      list.push(Object.assign(this.add.image(0, 0, 'boss_shadow'), { shadow: true }));
+      R = this.bRim = { b, list };
+    }
+    const on = b.visible && !b.isCropped, bx = Math.round(b.x), by = Math.round(b.y), s = b.scaleY || 1;
+    for (const o of R.list) {
+      o.setVisible(on);
+      if (!on) continue;
+      if (o.shadow) { o.setPosition(bx, Math.round(by + (1 - b.originY) * b.height * s - 2)).setDepth(b.depth - 2).setAlpha(b.alpha); continue; }
+      o.setTexture(b.texture.key, b.frame.name).setOrigin(b.originX, b.originY).setScale(b.scaleX, b.scaleY).setFlipX(b.flipX)
+        .setPosition(bx + o.dx * s, by + o.dy * s).setDepth(b.depth - 1).setAlpha(0.8 * b.alpha);
+    }
+  },
+
   updateBoss(dt) {
+    this.bossRim(this.boss);
     this.updateBlind(dt); // 요청 6: 시야 제한은 보스가 사라져도 스스로 끝난다
     const b = this.boss;
     if (this.fbs && this.fbs.b !== b) this.fbClear(); // 맵 이동·처치: 최종 보스 잔여물 정리
@@ -313,7 +349,7 @@ export const bossMethods = {
     b.lastX = b.x; b.lastY = b.y;
     if (!playerIn) { this.physics.moveTo(b, b.home.x, b.home.y, b.def.spd); return; }
     // 숨쉬기(모핑)
-    if (!b.morphing) pixelSquash(b, b.baseScale, Math.sin(this.time.now / 260) * 0.03); // 정수 픽셀 단위 출렁임
+    if (!b.morphing) pixelBob(b, b.baseScale, Math.sin(this.time.now / 260)); // 숨쉬기 = 1px 들썩임(비정수 배율 금지)
     b.setDepth(b.y + 10);
     this.runBossTasks(dt);
     if (!b.active) return;
@@ -706,7 +742,7 @@ export const bossMethods = {
     this.clearDecoys();
     const real = plan.spots[plan.real];
     b.setPosition(real.x, real.y);
-    this.bossFx('darkBoom', b, { palette: ENV_RAMP.violet });
+    this.bossFx('darkBoom', b, { palette: ENV_RAMP.violet, ...DECOY_FX });
     const popHp = Math.max(1, Math.round(b.maxHp * a.pop)), list = [];
     plan.spots.forEach((s, i) => {
       if (i === plan.real) return;
@@ -720,18 +756,18 @@ export const bossMethods = {
       e.type = 'decoy'; e.owner = `${b.bossId}:decoy`;
       e.hp = e.maxHp = 1e9; e.popAt = e.maxHp - popHp;
       Object.assign(e, { slow: 0, poison: 0, hitT: 0, shot: 99, phaseT: 0, baseScale: b.baseScale, morphing: true, wind: null, dsh: (a.every || 2.6) * (0.6 + 0.4 * list.length) });
-      this.bossFx('darkBoom', e, { palette: ENV_RAMP.violet });
+      this.bossFx('darkBoom', e, { palette: ENV_RAMP.violet, ...DECOY_FX });
       list.push(e);
     });
     sfx('dash');
-    const pop = (e, hit) => { if (!e.active) return; this.bossFx(hit ? 'darkBoom' : 'poof', e, { palette: ENV_RAMP.violet }); if (hit) { this.floatText(e.x, e.y - 30, '분신', '#c8a4ff'); sfx('hit'); } e.destroy(); };
+    const pop = (e, hit) => { if (!e.active) return; this.bossFx(hit ? 'darkBoom' : 'poof', e, { palette: ENV_RAMP.violet, ...DECOY_FX }); if (hit) { this.floatText(e.x, e.y - 30, '분신', '#c8a4ff'); sfx('hit'); } e.destroy(); };
     this.bossTask(b, { decoys: list, update: (dt, age) => {
       const p = this.player;
       for (const e of [...list]) {
         const gone = !e.active || e.hp <= e.popAt || age >= (a.life || 10);
         if (gone) { pop(e, e.active && e.hp <= e.popAt); list.splice(list.indexOf(e), 1); continue; }
         e.setVelocity(0, 0).setFlipX(p.x < e.x).setDepth(e.y + 10);
-        pixelSquash(e, e.baseScale, Math.sin(this.time.now / 260) * 0.03); // 진짜와 같은 숨쉬기
+        pixelBob(e, e.baseScale, Math.sin(this.time.now / 260)); // 진짜와 같은 숨쉬기
         e.dsh -= dt;
         if (e.wind == null && e.dsh <= 0.45) e.wind = Math.atan2(p.y - e.y, p.x - e.x); // 0.45초 예고(붉은 빛) 뒤 그 방향으로
         if (e.wind != null) e.setTint(0xff7755);

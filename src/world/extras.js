@@ -89,7 +89,7 @@ export function installExtras(World) {
     }
     if (ch === 'p') { solid('ruin_pillar'); return true; }
     if (ch === 'm') { const o = this.add.image(cx, cy, 'blue_shrooms').setDepth(2); this.objects.add(o); this.tweens.add({ targets: o, alpha: 0.7, yoyo: true, repeat: -1, duration: 900 }); return true; }
-    if (ch === 'c') { const o = solid('campfire'); this.tweens.add({ targets: o, scaleY: 1.08, yoyo: true, repeat: -1, duration: 180 }); return true; }
+    if (ch === 'c') { const o = solid('campfire'); this.tweens.add({ targets: o, y: o.y - 1, yoyo: true, repeat: -1, duration: 180, ease: 'Stepped' }); return true; } // 불꽃 일렁임 = 1px 들썩임(scaleY 1.08 비정수 배율 금지)
     if (ch === 'b' && this.M.world) { // 지역 장식: 테마 소품(없으면 기존 그림)
       if (this.placeDecorChar(cx, cy, tx, ty)) return true;
       const th = this.M.theme;

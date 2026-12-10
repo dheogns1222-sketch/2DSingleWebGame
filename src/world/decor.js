@@ -4,6 +4,7 @@ import { TILE } from '../data.js';
 import { stats } from '../state.js';
 import { hashStr } from './tilepick.js';
 import { makeLabel, placeLabel, removeLabel } from './worldlabels.js';
+import { ensureSetPieceTextures, setPiecePlan, bridgeRails, arenaCells, MAP_PROPS, MAP_SCATTER } from './setpieces.js';
 const escHtml = (s) => String(s).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);
 
 // 건물 문 앞 안내·상호작용. talk = 이 NPC의 대사를 연다(npc 문자 / 'merchant')
@@ -72,18 +73,19 @@ const WALKABLE = '.,*';
  * - 출입구·포털·NPC·상자·스폰점 등 오브젝트 문자에서 2칸 이내 금지, 보스(K)에서 5칸 이내 금지
  * - 이미 놓은 장식과 최소 3칸 간격, (맵 id, x, y) 해시로 결정 → 재입장해도 같은 배치
  */
-export function scatterPlan(grid, theme, mapId) {
-  const S = SCATTER[theme];
+export function scatterPlan(grid, theme, mapId, avoid = null) {
+  const S = MAP_SCATTER[mapId] || SCATTER[theme];
   if (!S) return [];
-  const H = grid.length, W = grid[0].length, out = [];
+  const H = grid.length, W = grid[0].length, out = [], arena = arenaCells(grid);
   const near = (x, y, r, test) => { for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) { const c = grid[y + dy]?.[x + dx]; if (c != null && test(c)) return true; } return false; };
   const isObj = (c) => !'.,*#~=|hU'.includes(c);
   for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
     if (!OPEN.includes(grid[y][x])) continue;
     const h = hashStr(`sc:${mapId}:${x}:${y}`);
-    if ((h % 10000) / 10000 >= S.p) continue;
+    if ((h % 10000) / 10000 >= S.p * (arena.has(x + ',' + y) ? 0.4 : 1)) continue; // 보스홀은 성기게(같은 데칼 반복·판정 가독성)
     if (near(x, y, 1, (c) => !WALKABLE.includes(c)) || near(x, y, 2, isObj) || near(x, y, 5, (c) => c === 'K')) continue;
     if (out.some((o) => Math.abs(o.tx - x) < 3 && Math.abs(o.ty - y) < 3)) continue;
+    if (avoid && [-1, 0, 1].some((dy) => [-1, 0, 1].some((dx) => avoid.has(x + dx + ',' + (y + dy))))) continue; // 랜드마크·소품 묶음 자리
     const key = S.list[(h >>> 14) % S.list.length];
     if (PUZZLE_LOOKALIKE[mapId]?.has(key) && nearPuzzle(grid, x, y)) continue;
     out.push({ tx: x, ty: y, key });
@@ -93,7 +95,7 @@ export function scatterPlan(grid, theme, mapId) {
 
 /** 타일 해시로 소품 하나를 정한다(같은 맵·좌표면 항상 같은 결과) */
 export function pickProp(theme, mapId, tx, ty, dungeon = false, grid = null) {
-  let list = dungeon ? DUNGEON_PROPS[theme] : PROPS[theme];
+  let list = MAP_PROPS[mapId] || (dungeon ? DUNGEON_PROPS[theme] : PROPS[theme]);
   if (!list) return null;
   const ban = PUZZLE_LOOKALIKE[mapId];
   if (ban && grid && nearPuzzle(grid, tx, ty)) list = list.filter((p) => !ban.has(p[0]));
@@ -121,7 +123,7 @@ export function installDecor(World) {
       s.body.updateCenter();
     }
     this.objects.add(s);
-    if (o.flick) this.tweens.add({ targets: s, alpha: 0.8, scaleY: 1.04, yoyo: true, repeat: -1, duration: 160 + Math.random() * 140 });
+    if (o.flick) this.tweens.add({ targets: s, alpha: 0.8, yoyo: true, repeat: -1, duration: 160 + Math.random() * 140 }); // 불꽃 일렁임은 알파만(scaleY 1.04 비정수 배율 금지)
     return s;
   };
 
@@ -148,6 +150,7 @@ export function installDecor(World) {
   /** 'b' 장식 문자: 마을·지역 필드는 테마 소품, 던전은 DUNGEON_PROPS. 처리했으면 true */
   P.placeDecorChar = function (cx, cy, tx, ty) {
     const dungeon = this.M.theme !== 'town' && !this.M.world;
+    ensureSetPieceTextures(this);
     const pick = pickProp(this.M.theme, this.mapId, tx, ty, dungeon, this.grid);
     if (!pick || !this.textures.exists(pick[0])) return false;
     this.placeProp(cx, cy, pick[0], pick[2]);
@@ -156,10 +159,30 @@ export function installDecor(World) {
 
   /** 바닥 장식 흩뿌리기(시각 전용, 충돌 없음) */
   P.scatterDecor = function () {
-    for (const d of scatterPlan(this.grid, this.M.theme, this.mapId)) {
+    ensureSetPieceTextures(this);
+    const avoid = new Set();
+    for (const e of setPiecePlan(this.mapId, this.grid).ok) if (!e.wall) for (const [x, y] of e.cells) avoid.add(x + ',' + y);
+    for (const d of scatterPlan(this.grid, this.M.theme, this.mapId, avoid)) {
       if (!this.textures.exists(d.key)) continue;
       const o = this.add.image(d.tx * TILE + 8, (d.ty + 1) * TILE - 1, d.key).setOrigin(0.5, 1).setDepth(2);
       this.objects.add(o);
+    }
+  };
+
+  /** 지역 랜드마크·소품 묶음(src/world/setpieces.js 배치표, 규칙 검사 통과분만) + 다리 난간 */
+  P.placeSetPieces = function () {
+    ensureSetPieceTextures(this);
+    const texW = (k) => (this.textures.exists(k) ? this.textures.get(k).getSourceImage().width : 16);
+    for (const e of setPiecePlan(this.mapId, this.grid, texW).ok) {
+      if (!this.textures.exists(e.key)) continue;
+      const cx = e.x * TILE + 8 + e.dx, cy = e.y * TILE + 8;
+      if (e.wall) { this.objects.add(this.add.image(cx, (e.y + 1) * TILE, e.key).setOrigin(0.5, 1).setDepth(1)); continue; } // 벽 장식: 타일 바로 위, 모든 것 아래
+      this.placeProp(cx, cy, e.key, e.solid ? { bw: e.bw, bh: e.bh, flick: e.flick } : { solid: false });
+    }
+    for (const r of bridgeRails(this.grid)) {
+      const x = r.x * TILE, y = r.y * TILE;
+      const pos = { n: [x, y - 1, 1], s: [x, y + 13, y + TILE], sh: [x, y, 0.6], w: [x - 1, y, 1], e: [x + 13, y, 1] }[r.side];
+      this.objects.add(this.add.image(pos[0], pos[1], r.key).setOrigin(0, 0).setDepth(pos[2]));
     }
   };
 
@@ -323,7 +346,9 @@ export function installDecor(World) {
       const pl = this.pillar;
       if (pl) {
         const A = [0, 0.35, 0.6, 0.9][st], H = [0, 60, 90, 130][st];
-        pl.setDisplaySize(14 + st * 3, H || 1).setAlpha(A * (0.8 + 0.2 * Math.sin(this.time.now / 400)) * 0.5);
+        // 배율은 가로 1배·세로 정수배(1·2)만. 높이는 위쪽을 잘라(crop) 맞춘다(예전 setDisplaySize 0.88배 등 비정수 금지)
+        const sy = H > 64 ? 2 : 1, ch = Math.max(1, Math.min(64, Math.round(H / sy)));
+        pl.setScale(1, sy).setCrop(0, 64 - ch, 16, ch).setAlpha(A * (0.8 + 0.2 * Math.sin(this.time.now / 400)) * 0.5);
         pl.y = c.y - 30;
       }
     }

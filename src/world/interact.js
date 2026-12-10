@@ -196,8 +196,7 @@ export const interactMethods = {
       if (r.result === 'right' || r.result === 'done') {
         // 맞음: 부드럽게 피어나는 연출 + 장치 한 칸 점등
         o.setTint(0xfff3b0);
-        const sx = o.scaleX, sy = o.scaleY;
-        this.tweens.add({ targets: o, scaleX: sx * 1.15, scaleY: sy * 1.15, yoyo: true, duration: 160 });
+        this.pixelPulse(o, 160); // 강조: 비정수 1.15배 대신 정수 픽셀 +2 → +1 → 0
         this.fx.spawn(def.fx || 'bloom', o.x, o.y - 2, { palette: r.sym.bloom });
         sfx('pick');
         if (r.result === 'done') { this.puzzleFails = 0; this.solvePuzzle(); }
@@ -242,7 +241,7 @@ export const interactMethods = {
     o.lit = true; o.used = true; o.label = '타오르는 화로';
     o.clearTint();
     this.flickTorch(o);
-    this.tweens.add({ targets: o, scaleX: 1.2, scaleY: 1.2, yoyo: true, duration: 160 });
+    this.pixelPulse(o, 160); // 강조: 비정수 1.2배 대신 정수 픽셀
     this.fx.spawn('collect', o.x, o.y - 4, { palette: ['#7d3c00', '#ffb347', '#fff3a0'] });
     sfx('pick');
     const parts = this.torchParts || [], n = parts.filter((t) => t.lit).length;

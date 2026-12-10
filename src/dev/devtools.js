@@ -57,6 +57,9 @@ function placeAt(S, ch) {
   return false;
 }
 
+/** 개발 진입(go·stage): 튜토리얼 안내를 닫는다(방향키 입력 전까지 남아 보스 HP바·머리를 가렸다) */
+function skipTut(S) { if (S.tut) { S.tut = null; S.ui?.tip(null); } }
+
 function run(line) {
   const S = scene();
   const [cmd, ...a] = line.trim().split(/\s+/);
@@ -69,6 +72,7 @@ function run(line) {
   switch (cmd) {
     case 'go': {
       if (!MAPS[a[0]]) return '없는 맵: ' + a[0];
+      skipTut(S);
       S.enterMap(a[0], a[1] || 'P');
       return `${a[0]} 이동`;
     }
@@ -76,6 +80,7 @@ function run(line) {
       const id = STAGE_ALIAS[a[0]] || a[0];
       if (!STAGE_MAP[id]) return '사용: stage <boss1|boss2|boss3|boss4|lt1|lt2|lt3> (1~4·priest 등 별칭 가능)';
       setupStage(S, id);
+      skipTut(S);
       S.enterMap(STAGE_MAP[id], 'P');
       placeAt(scene(), 'K');
       // 맵 진입 컷신·대화가 끝나면 플레이어를 입구로 돌려놓는 흐름이 있어, 컷신이 끝난 뒤 한 번 더 보스방 앞으로(최대 15초 대기)

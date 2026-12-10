@@ -39,6 +39,12 @@ export function intScale(s) {
 
 /** 스킬 이펙트 가림 상한: 폭발 그림 최대 배율(요청값 — 실제 그림은 intScale로 0.5·1·2), Lv4+ 투명도 */
 export const FX_CAP = { scale: 1.8, alphaHigh: 0.68 };
+/** 반복(loop) 이펙트를 life 없이 부르면 끝나지 않고 몸에 남는다(각성 spiritFlame 잔류 버그). 기본 수명(초)을 강제한다 */
+export const LOOP_LIFE = 1.2;
+/** 섬광 원판(흰 빛·불덩이 코어)이 있는 이펙트 → 스킬 단계별 섬광 배율(o.flash). Lv3+ 다단·대형 폭발이 대상·숫자를 가리지 않게 */
+export const FLASHY = ['smallBoom', 'bigBoom', 'zapHit', 'critHit'];
+export function flashFor(name, slv) { return FLASHY.includes(name) ? (slv >= 3 ? 0.4 : 0.7) : undefined; }
+export function fxLifeFor(loop, life) { return life > 0 ? life : loop ? LOOP_LIFE : 0; }
 
 /** 각성 이펙트: 계열 → pixelfx 이름 */
 export const AWAKEN_FX = { spiritFlame: 'spiritFlame', snowflake: 'snowflake', zap: 'zapHit', bloom: 'bloom', hex: 'hex', rune: 'rune', halo: 'halo' };

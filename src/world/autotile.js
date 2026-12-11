@@ -50,7 +50,7 @@ function makeShade(img) {
     cache.set(key, out);
     return out;
   };
-  return { dark: (c) => pick(c, -1), light: (c) => pick(c, 1) };
+  return { dark: (c) => pick(c, -1), light: (c) => pick(c, 1), has: (c) => set.has((c[0] << 16) | (c[1] << 8) | c[2]) };
 }
 
 /**
@@ -72,7 +72,10 @@ export function autotile({ grid, data, th, seed, img }) {
   const isWall = (k) => k === 'W' || k === 'B';
   const px = (tile, x, y) => { const i = ((Math.floor(tile / cols) * T + y) * img.width + (tile % cols) * T + x) * 4; return [img.data[i], img.data[i + 1], img.data[i + 2]]; };
   const repTile = { f: th.floor, p: th.path };
-  const rim = th.rim !== false;
+  const rim = th.rim !== false, lipOn = th.lip !== false;
+  // 바닥 대표 밝기(턱 대비 판정용): 바닥 타일 평균
+  let floorL = 0;
+  for (let py = 0; py < T; py++) for (let qx = 0; qx < T; qx++) floorL += lum(...px(th.floor, qx, py)) / (T * T);
 
   const uniq = [], seen = new Map(), cells = [];
   const intern = (buf) => {
@@ -100,13 +103,29 @@ export function autotile({ grid, data, th, seed, img }) {
     const aoNW = ground && !aoN && !aoW && nb(-1, -1) === 'W', aoNE = ground && !aoN && !aoE && nb(1, -1) === 'W';
     const wallTop = a === 'W' && isWall(nb(0, 1));
     const open = (k) => k === 'f' || k === 'p' || k === 'H' || k === 'N';
-    const rN = rim && wallTop && open(nb(0, -1)), rW = rim && a === 'W' && open(nb(-1, 0)), rE = rim && a === 'W' && open(nb(1, 0));
-    const rNW = rim && wallTop && !rN && !rW && open(nb(-1, -1)), rNE = rim && wallTop && !rN && !rE && open(nb(1, -1));
+    // th.lip === false(마을 생울타리): 턱 없이 예전 1px 테두리 빛만(윗면 북·서·대각 밝게, 동 어둡게)
+    const rN = rim && !lipOn && wallTop && open(nb(0, -1)), rNW = rim && !lipOn && wallTop && !rN && open(nb(-1, -1)) && !open(nb(-1, 0));
+    const rNE = rim && !lipOn && wallTop && !rN && open(nb(1, -1)) && !open(nb(1, 0));
+    // 벽 앞면(아래가 바닥) 칸 옆이 바닥이면 테두리(서 밝게·동 어둡게). 턱을 쓰는 테마는 윗면 턱과 굵기를 맞춰 2px
+    const rW = rim && a === 'W' && (!lipOn || !wallTop) && open(nb(-1, 0)), rE = rim && a === 'W' && (!lipOn || !wallTop) && open(nb(1, 0));
+    // 폭 1 벽(양옆 모두 열림, 외딴 기둥·칸막이)은 턱 대신 thin, 앞면 옆 테두리도 1px — 사방 턱이 액자처럼 보였다
+    const narrow = open(nb(-1, 0)) && open(nb(1, 0));
+    const rWd = lipOn && !narrow ? 2 : 1;
+    // 벽 윗면 칸이 바닥과 맞닿은 변(북·서·동, 대각 모서리): 솟은 벽 덩어리로 읽히게 2px 밝은 턱 + 안쪽 1px 어두운 선.
+    // 1px 빛만 주던 때는 계단식으로 깎인 보스홀 아래 모서리·측면이 바닥에 뚫린 평평한 어두운 구멍처럼 보였다(2026-12-10 재감사 S2)
+    // 다리·울타리(N)·물·용암(H)과 맞닿은 변은 턱 대신 1px 빛만(thin) — 용암가 액자·외딴 기둥 액자 방지
+    const lOn = rim && lipOn && wallTop;
+    const lN = lOn && open(nb(0, -1)), lW = lOn && open(nb(-1, 0)), lE = lOn && open(nb(1, 0));
+    const lNW = lOn && !lN && !lW && open(nb(-1, -1)), lNE = lOn && !lN && !lE && open(nb(1, -1));
+    const thin = (dx, dy) => { const k = nb(dx, dy); return narrow || k === 'N' || k === 'H'; };
+    // 벽 윗면 바로 위(북) 바닥 칸: 벽과 맞닿는 아래 변 1px 어둡게(접지선)
+    const aoS = rim && lipOn && ground && nb(0, 1) === 'W' && isWall(nb(0, 2));
+    const lip = lN || lW || lE || lNW || lNE;
     // 수관 가장자리(th.canopyEdge, 숲): 바닥과 맞닿은 수관 윗면 칸은 칸 경계에서 일자로 잘려 보였다 → 잎 덩어리 모양(8px 주기 반원)으로 바닥이 파고들고 1px 어두운 테두리
     const ce = th.canopyEdge && wallTop, cN = ce && open(nb(0, -1)), cW = ce && open(nb(-1, 0)), cE = ce && open(nb(1, 0));
     // 다리·둑길(N)이 물·용암과 맞닿은 변: 1px 어두운 테두리(물 위에 놓인 판으로 읽히게)
     const bN = a === 'N' && nb(0, -1) === 'H', bS = a === 'N' && nb(0, 1) === 'H', bW = a === 'N' && nb(-1, 0) === 'H', bE = a === 'N' && nb(1, 0) === 'H';
-    if (!spills.length && !aoN && !aoW && !aoE && !aoNW && !aoNE && !rN && !rW && !rE && !rNW && !rNE && !cN && !cW && !cE && !bN && !bS && !bW && !bE) continue;
+    if (!spills.length && !aoN && !aoW && !aoE && !aoNW && !aoNE && !aoS && !rN && !rNW && !rNE && !rW && !rE && !lip && !cN && !cW && !cE && !bN && !bS && !bW && !bE) continue;
 
     // 위험지형 움직임은 액체 연출 층이 맡는다(바탕 타일은 정지) → 프레임 하나만 만든다
     const own = data[y][x], liq = a === 'H' ? new Uint8Array(T * T) : null;
@@ -143,8 +162,27 @@ export function autotile({ grid, data, th, seed, img }) {
         }
         if ((bN && py === 0) || (bS && py >= T - 2) || (bW && qx === 0) || (bE && qx === T - 1)) c = shade.dark(c);
         if ((aoN && py < 2) || (aoW && qx === 0) || (aoE && qx === T - 1) || (aoNW && qx === 0 && py < 2) || (aoNE && qx === T - 1 && py < 2)) { c = shade.dark(c); keep = 0; }
-        if ((rN && py === 0) || (rW && qx === 0) || (rNW && qx === 0 && py === 0)) c = shade.light(c);
-        else if ((rE && qx === T - 1) || (rNE && qx === T - 1 && py === 0)) c = shade.dark(c);
+        if (aoS && py === T - 1) { c = shade.dark(c); keep = 0; }
+        if ((rN && py === 0) || (rW && qx < rWd) || (rNW && qx === 0 && py === 0)) c = shade.light(c);
+        else if ((rE && qx >= T - rWd) || (rNE && qx === T - 1 && py === 0)) c = shade.dark(c);
+        if (lip) { // 바닥 쪽 변에서의 거리(대각 모서리는 체비셰프) → 0·1 밝은 턱, 2 어두운 안쪽 선
+          let d = 9, tL = 9, tD = 9; // tL·tD = thin 변(서·북 밝게, 동 어둡게 1px)
+          const side = (on, v, th1, dk) => { if (!on) return; if (!th1) d = Math.min(d, v); else if (dk) tD = Math.min(tD, v); else tL = Math.min(tL, v); };
+          side(lN, py, thin(0, -1), false);
+          side(lW, qx, thin(-1, 0), false);
+          side(lE, T - 1 - qx, thin(1, 0), true);
+          side(lNW, Math.max(qx, py), thin(-1, -1), false);
+          side(lNE, Math.max(T - 1 - qx, py), thin(1, -1), true);
+          // 팔레트에 없는 색이 나오면 그 단계는 건너뜀(새 색 금지)
+          const pal = (f, v) => { const r = f(v); return shade.has(r) ? r : v; };
+          // 대비 확보: 한 단계 밝은 색이 바닥보다 어둡거나 +10 이하면 안쪽 1px도 두 단계, 어두운 선이 벽색과 12 미만이면 두 단계
+          const l1 = pal(shade.light, c), l2 = pal(shade.light, l1);
+          if (d === 0) c = l2; // 바깥 1px = 가장 밝은 모서리 빛
+          else if (d === 1) c = lum(...l1) <= floorL + 10 ? l2 : l1;
+          else if (tL === 0) c = l1;
+          else if (tD === 0) c = pal(shade.dark, c);
+          else if (d === 2) { const k1 = pal(shade.dark, c), k2 = pal(shade.dark, k1); c = lum(...c) - lum(...k1) < 12 && (k2[0] | k2[1] | k2[2]) ? k2 : k1; } // 순흑(000000)이면 한 단계에서 멈춤
+        }
         const i = (py * T + qx) * 4;
         buf[i] = c[0]; buf[i + 1] = c[1]; buf[i + 2] = c[2]; buf[i + 3] = 255;
         if (liq) liq[py * T + qx] = keep;

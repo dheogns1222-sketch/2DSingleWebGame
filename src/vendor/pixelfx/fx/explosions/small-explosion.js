@@ -106,7 +106,7 @@ export function create(o) {
     ps.spawn(P.SMOKE, s * R.range(0, RAD * 0.6), -R.range(1, 5 + RAD * 0.04), s * R.range(3, 9.5) * RAD * CM, -R.range(2, 15), R.range(1.1, 2.0) * CM, st.dust, R.range(4, 7) + RAD / 6, R.range(0, 0.06), PF.BIG);
   }
   for (let i = 0; i < 26 * Math.min(1.5, S) * CN; i++)
-    rocks.add({ kind: B.CHUNK, x: R.range(-0.4, 0.4) * RAD, y: -3, vx: R.range(-9, 9) * RAD * 0.25, vy: -R.range(7, 16) * RAD * 0.9, g: 1, drag: 0.4, bounce: 0.3, life: R.range(1.8, 2.6), a: R.range(0, TAU), va: R.range(-16, 16), s: R.int(1, 3) });
+    rocks.add({ kind: B.CHUNK, x: R.range(-0.4, 0.4) * RAD, y: -3, vx: R.range(-9, 9) * RAD * 0.25, vy: -R.range(7, 16) * RAD * 0.9, g: 1, drag: 0.4, bounce: 0.3, life: R.range(0.9, 1.3) /* [게임 수정] 바위 잔류 1.8~2.6→0.9~1.3초(바닥 검은 띠) */, a: R.range(0, TAU), va: R.range(-16, 16), s: R.int(1, 3) });
   for (let i = 0; i < Math.round(EARTH * RAD * 4); i++) {
     const u = R.range(-1, 1), a = -Math.PI / 2 + u * 0.5, sp = R.range(5, 15) * RAD * (1 - 0.45 * Math.abs(u));
     ps.spawn(P.GRIT, u * 0.25 * RAD, -1, Math.cos(a) * sp, Math.sin(a) * sp, R.range(1.2, 2.2), R.pick([st.light, st.body, st.body, st.shade]), R.chance(0.45) ? 2 : 1);
@@ -130,7 +130,7 @@ export function create(o) {
       lights.update(dt);
     },
     drawBack(p) {
-      scorch(p, F, t, 22 * S, 1.2 + RAD / 14, 1 - (CALM ? smooth(1.0, 2.0, t) : smooth(meta.duration - 1.2, meta.duration - 0.2, t))); // [게임 수정] calm: 그을음 2초 안에 사라짐
+      scorch(p, F, t, 13 * S, 1.2 + RAD / 14, 1 - (CALM ? smooth(0.6, 1.2, t) : smooth(0.9, 1.6, t))); /* [게임 수정] 그을음 반폭 22→13·1.6초 안에(검은 가로 줄) */ // [게임 수정] calm: 그을음 2초 안에 사라짐
       ps.draw(p, "back");
       blazes.drawBack(p);
       const k = t / 0.5;

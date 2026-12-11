@@ -5,7 +5,7 @@ import { addItem, maxSlots, goldMul, stats } from '../state.js';
 import { sfx, bossMusic } from '../audio.js';
 import { createPatternRunner, moveKey, busyOf } from '../sim/bossPattern.js';
 import { spiralPlan, fanPlan, decoyPlan, lanePlan, laneHit, bellPlan, bellHits } from '../sim/bossAttacks.js';
-import { FX_HEART, FX_CAP } from '../sim/skillFx.js';
+import { FX_HEART, FX_CAP, stunTick, intScale } from '../sim/skillFx.js';
 import { introOf, fxPoints, stepOf, PHASE_CUT } from '../sim/bossIntro.js';
 import { rand } from '../sim/rng.js';
 import { devLog } from '../devhook.js';
@@ -20,7 +20,8 @@ const MINION_CAP = 4;
 // 바닥과 명도가 겹치는 보스: 1도트 밝은 테두리(림라이트) + 발밑 그림자로 형체 분리
 const BOSS_RIM = { boss3: 0xcfa8ff, lt3: 0xe8deff }; // 바닥과 명도가 비슷한 보스(사제·종지기 망령)에 1px 밝은 테
 // 분신 전환(66%) darkBoom: 동시에 3개가 2배 불투명으로 터지면 흰 고리가 플레이어·보스·탄을 덮는다 → 0.5배·반투명
-export const DECOY_FX = { scale: 0.5, alpha: 0.6 }; // 0.5배(intScale 허용 값)
+// → 1배·반투명 0.5(0.5배는 작은 구체로만 보여 분신 전환이 약했다. 중심 높이는 bossFx가 배율만큼 보정)
+export const DECOY_FX = { scale: 1, alpha: 0.5 };
 
 export const bossMethods = {
 
@@ -132,7 +133,8 @@ export const bossMethods = {
   /** 보스 중심에 이펙트: pixelfx는 원점이 바닥이고 폭발 중심이 그 위(FX_HEART px)에 있어, 그만큼 내려 보스 몸 중심과 맞춘다 */
   bossFx(name, b, opts = {}) {
     const cy = b.y + (0.5 - b.originY) * b.displayHeight; // 스프라이트 시각 중심
-    this.fx.spawn(name, b.x, cy + (FX_HEART[name] || 0), { scale: Math.max(1, b.displayWidth / 64), ...opts });
+    const sc = opts.scale ?? Math.max(1, b.displayWidth / 64);
+    this.fx.spawn(name, b.x, cy + Math.round((FX_HEART[name] || 0) * intScale(sc)), { ...opts, scale: sc }); // 폭발 중심 높이도 그림 배율만큼(0.5배 분신 darkBoom이 몸 아래로 27px 내려가던 문제)
   },
 
   /** 보스 등장: 보스바·아레나·음악은 바로, 연출은 src/sim/bossIntro.js 표(첫 조우 full / 이후 short)를 재생한다 */
@@ -347,14 +349,14 @@ export const bossMethods = {
     // 보스는 보스 방 밖으로 못 나간다. 플레이어가 방을 나가면 제자리로 돌아간다
     if (!this.inArena(b.x, b.y)) { b.setPosition(b.lastX ?? b.home.x, b.lastY ?? b.home.y); b.setVelocity(0, 0); if (b.mv === 'charge') b.mv = 'still'; }
     b.lastX = b.x; b.lastY = b.y;
-    if (!playerIn) { this.physics.moveTo(b, b.home.x, b.home.y, b.def.spd); return; }
+    if (!playerIn) { if (stunTick(b, dt, 2)) this.unfreeze(b); else if (b.stun > 0) { b.setVelocity(0, 0); return; } this.physics.moveTo(b, b.home.x, b.home.y, b.def.spd); return; } // 정지는 아레나 밖에서도 풀린다(보라 틴트 잔류 방지)
     // 숨쉬기(모핑)
     if (!b.morphing) pixelBob(b, b.baseScale, Math.sin(this.time.now / 260)); // 숨쉬기 = 1px 들썩임(비정수 배율 금지)
     b.setDepth(b.y + 10);
     this.runBossTasks(dt);
     if (!b.active) return;
     b.slow = Math.max(0, b.slow - dt);
-    if (b.stun > 0) { b.stun -= dt * 2; b.setVelocity(0, 0); if (b.stun <= 0) b.clearTint(); return; }
+    if (b.stun > 0) { b.setVelocity(0, 0); if (stunTick(b, dt, 2)) this.unfreeze(b); return; }
     if (b.poison > 0) { b.poison -= dt; b.pt = (b.pt || 0) + dt; if (b.pt > 0.5) { b.pt = 0; this.damageEnemy(b, 4, '#c39bd3'); if (!b.active) return; } }
     b.t += dt;
     const ang = Math.atan2(p.y - b.y, p.x - b.x);

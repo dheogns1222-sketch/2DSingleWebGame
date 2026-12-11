@@ -9,6 +9,7 @@ import { AI_DEFAULTS, newAI, nextMobState, wanderStep, newStuck, trackStuck, agg
 import { createSpawner, normalizePoints, MIN_PLAYER_DIST } from '../sim/spawner.js';
 import { separationVectors } from '../sim/separation.js';
 import { rand } from '../sim/rng.js';
+import { stunTick } from '../sim/skillFx.js';
 import { dmgShow, elemOf } from './dmgtext.js';
 import { devLog, devDmg, devMana, devShieldAbs } from '../devhook.js';
 import { claimRewards, overflowExp, OVERFLOW_ITEM } from '../sim/skillTier.js';
@@ -189,7 +190,7 @@ export const enemiesMethods = {
         this.ui.toast(`도감 등록: ${e.def.name}`, '#d2b4de');
       }
       e.slow = Math.max(0, e.slow - dt);
-      if (e.stun > 0) { e.stun -= dt; e.setVelocity(0, 0); if (e.stun <= 0) e.clearTint(); continue; }
+      if (e.stun > 0) { e.setVelocity(0, 0); if (stunTick(e, dt)) this.unfreeze(e); continue; }
       e.hitT = Math.max(0, e.hitT - dt);
       if (e.poison > 0) { e.poison -= dt; e.pt = (e.pt || 0) + dt; if (e.pt > 0.5) { e.pt = 0; this.damageEnemy(e, 3, '#c39bd3'); if (!e.active) continue; } }
       const d = Phaser.Math.Distance.Between(e.x, e.y, p.x, p.y);
@@ -247,7 +248,7 @@ export const enemiesMethods = {
     if (e.ai) e.ai = aggroOnHit(e.ai); // 피격 어그로
     e.hitByPlayer = true;
     e.setTintFill(0xffffff);
-    this.time.delayedCall(60, () => { if (!e.active) return; if (e.eliteTint) e.setTint(e.eliteTint); else if (e.sealed) e.setTint(0x6a5a8a); else e.clearTint(); });
+    this.time.delayedCall(60, () => { if (!e.active) return; if (e.eliteTint) e.setTint(e.eliteTint); else if (e.sealed) e.setTint(0x6a5a8a); else if (e.stun > 0 && e.freezeSk) e.setTint(this.hexCol(e.freezeSk.freezeTint || '#a569bd')); else e.clearTint(); }); // 시간 정지 중 맞아도 보라 틴트 유지(해제는 unfreeze)
     if (!e.isBoss) this.morph(e, 1.25, 0.75, 60);
     if (this.settings.dmgNumbers) dmgShow(this, e, amt, elemOf(sk || this._dmgSk, color)); // 원소 색·같은 원소 누적(src/world/dmgtext.js)
     sfx('hit');

@@ -44,7 +44,7 @@ export const LOOP_LIFE = 1.2;
 /** 섬광 원판(흰 빛·불덩이 코어)이 있는 이펙트 → 스킬 단계별 섬광 배율(o.flash). Lv3+ 다단·대형 폭발이 대상·숫자를 가리지 않게 */
 export const FLASHY = ['smallBoom', 'bigBoom', 'zapHit', 'critHit'];
 export function flashFor(name, slv) {
-  if (name === 'frostNova') return slv >= 3 ? 0.45 : undefined; // 서리 고리·얼음 감옥 Lv3+: 흰 섬광·넓은 얼음 띠 밝기 낮춤(Lv1~2는 원래 그림)
+  if (name === 'frostNova') return slv >= 3 ? 0.45 : 0.6; // 서리 고리·얼음 감옥: 흰 섬광·넓은 얼음 띠 밝기 낮춤(Lv1~2도 0.6 — 바닥 흰 띠가 대상 발을 덮던 문제, 얼음 가시는 그대로)
   return FLASHY.includes(name) ? (slv >= 3 ? 0.4 : 0.7) : undefined;
 }
 /** 이펙트별 그림 배율 상한. bigBoom 원본은 360×300(버섯구름 118px 상승)이라 2배면 720×600으로 화면(480×270)보다 크다.
@@ -105,4 +105,13 @@ export const AWAKEN_QUIET = { heat_veil: { scale: 0.5, alpha: 0.3, dy: 14 } };
 /** 투사체 n발의 부채꼴 각도 오프셋(라디안). 1발이면 [0] */
 export function fanOffsets(n, step = 0.35) {
   return Array.from({ length: n }, (_, k) => (k - (n - 1) / 2) * step);
+}
+
+/** 정지·기절 한 틱: stun을 dt*rate만큼 줄이고 이번 틱에 풀렸으면 true. 풀리는 순간의 연출(틴트 해제·시간 정지 해제 반짝임)은
+ *  씬 시계 지연 호출이 아니라 이 판정에 묶는다 — 메뉴·대화·낚시로 멈춘 동안 지연 호출만 흘러 해제 연출이 먼저 끝나고
+ *  보라 틴트·정지가 남던 문제(시간 정지 fx 미종료) */
+export function stunTick(e, dt, rate = 1) {
+  if (!(e.stun > 0)) return false;
+  e.stun -= dt * rate;
+  return e.stun <= 0;
 }

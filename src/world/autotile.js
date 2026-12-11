@@ -142,8 +142,16 @@ export function autotile({ grid, data, th, seed, img }) {
           if (m(-1, 1) && !m(-1, 0) && !m(0, 1)) ds.push(Math.hypot(cx, T - cy));
           if (m(1, 1) && !m(1, 0) && !m(0, 1)) ds.push(Math.hypot(T - cx, T - cy));
           if (!ds.length) continue;
-          const d = ds.reduce((s, v) => smin(s, v));
           const bank = a === 'H';
+          // th.zoneHard(던전 판자·융단 구역): 바닥이 구역 안으로 번지지 않고 곧은 변 + 테두리 2줄(어두운 1px·밝은 1px).
+          // 노이즈 번짐은 융단이 핏자국 얼룩처럼, 판자 띠가 펜스처럼 보였다(2026-12-10 재감사)
+          if (th.zoneHard && a === 'p' && b === 'f') {
+            const e = Math.floor(Math.min(...ds));
+            if (e === 0) c = shade.dark(c); else if (e === 1) c = shade.light(c);
+            continue;
+          }
+          // 물가 모서리를 크게 둥글게(k 7) — 직각 모서리 연못(재감사 S3)
+          const d = ds.reduce((s, v) => smin(s, v, bank ? 7 : 4));
           const depth = bank ? 3.6 : 4.6, amp = bank ? 1.4 : 1.8;
           const f = d - depth - (noise(wx + (b === 'f' ? 0 : 97), wy) * 2 - 1) * amp;
           if (f < 0) {

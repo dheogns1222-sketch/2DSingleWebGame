@@ -178,6 +178,25 @@ function planks(pals, seed) {
   }
   return t;
 }
+/** 바닥 판자(던전 판자 구역): 가로 판자 4장(4px) + 판자마다 다른 세로 이음매 · 대비 낮게(톤 2단 + 이음매 1단). 세로 결·밝은 줄은 울타리처럼 읽혔다(2026-12-10 재감사) */
+function floorPlanks(pals, seed) {
+  const p = P(pals), t = newT();
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+    const b = y >> 2, by = y & 3, joint = Math.floor(hh(seed, b) * 16), tone = 1 + (hh(seed, b, 1) < 0.5 ? 0 : 1);
+    let k = by === 3 ? 0 : by === 0 ? tone + 1 : tone;
+    if (x === joint && by !== 3) k = 0;
+    else if (by === 1 && (x === (joint + 2) % S) && hh(seed, b, 2) < 0.6) k = 0; // 못
+    else if (by === 2 && hh(seed, b, x + 9) < 0.12) k = tone === 1 ? 2 : 1; // 결 점
+    put(t, x, y, p[k]);
+  }
+  return t;
+}
+/** 융단: 단색 바탕 + 4px 주기 짜임 점(가장자리 테두리는 autotile zoneHard). organic 얼룩은 핏자국처럼 보였다(재감사 S3) */
+function rug(pals) {
+  const p = P(pals), t = newT();
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) put(t, x, y, p[((x + y) & 3) === 0 && (y & 1) === 0 ? 1 : (x - y & 7) === 4 && (y & 1) ? 3 : 2]);
+  return t;
+}
 /** 늪물: 정사각 덩어리(가로 띠 없음) + 짧은 물결 2개 + 부평초 점. 예전 = 가로 줄무늬·밝은 물결이 16px마다 반복돼 반투명 판처럼 보임 */
 function swampWater(pals, seed, frame) {
   const p = P(pals), t = newT(), f = field(seed, [[8, 8, 0.5], [4, 4, 0.35], [2, 2, 0.15]]), th = quantiles(f, [0.22, 0.82]);
@@ -473,8 +492,8 @@ const mineFloor = organic({ pal: PAL.mineFloor, seed: 91, feat: (t, R, p, kind, 
   tiles.push(rockFace(PAL.mineFace, 8, { beam: PAL.wood }));
   // 3행 38~40: 던전 바닥 재질 구역(맵의 ',' 칸 = THEMES legacy path) — 이끼 카펫 · 판자 바닥 · 붉은 융단. 지형 전환(autotile)이 가장자리를 둥글게 섞는다
   tiles.push(organic({ pal: ['#1b2a14', '#2f4a22', '#3f5a2e', '#557a3a', '#7aa04c'], seed: 191, feat: (t, R, p) => { for (let k = 0; k < 3; k++) tuft(t, inner(R), inner(R), p); } })('base'));
-  tiles.push(planks(['#1e130c', '#3a2618', '#4e3422', '#62442c', '#7a5838'], 192));
-  tiles.push(organic({ pal: ['#2a0f14', '#4a1a22', '#5e222b', '#722b33', '#8a3a3f'], seed: 193, qs: [0.15, 0.85] })('base'));
+  tiles.push(floorPlanks(['#1e140d', '#2e2016', '#36261a', '#3e2c1e', '#463322'], 192));
+  tiles.push(rug(['#2a0f14', '#4a1a22', '#5e222b', '#6a262f', '#8a3a3f']));
   await writeAtlas('tiles.png', tiles, 19);
 }
 

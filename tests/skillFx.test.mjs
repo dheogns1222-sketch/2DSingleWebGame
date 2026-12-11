@@ -45,8 +45,9 @@ test('사제 페이즈 전환 이펙트는 0.5배·반투명(화면 가운데 �
   }
 });
 
-test('frostNova 섬광: Lv3+만 낮춤, Lv1~2는 원래 그림', () => {
-  assert.equal(flashFor('frostNova', 2), undefined);
+test('frostNova 섬광: Lv1~2도 낮춤(바닥 흰 띠), Lv3+는 더 낮춤', () => {
+  assert.ok(flashFor('frostNova', 1) < 1 && flashFor('frostNova', 2) < 1);
+  assert.ok(flashFor('frostNova', 3) < flashFor('frostNova', 2));
   assert.ok(flashFor('frostNova', 3) < 1 && flashFor('frostNova', 5) < 1);
   const src = readFileSync(new URL('../src/vendor/pixelfx/fx/ice/frost-nova.js', import.meta.url), 'utf8');
   assert.match(src, /o\.flash \?\? 1/);

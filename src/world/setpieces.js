@@ -269,9 +269,13 @@ export const SETPIECES = {
     [16, 33, 'pc_bones', { flat: 1 }], [21, 25, 'sp_candlestand'],
     [26, 31, 'pc_column'], [26, 34, 'pc_column'], [28, 27, 'pc_column'], [28, 30, 'pc_column'],
     [38, 42, 'sp_candlestand'], [36, 45, 'pc_grave'], [38, 45, 'pc_grave2'], [36, 48, 'pc_cross'],
+    // 북쪽 앞뜰·서쪽 종지기 터: 위 절반이 검은 벽 덩어리뿐이라 어둡게 읽혔다(2026-12-10 재감사 S2) → 벽 창 + 촛대 불빛
+    [44, 2, 'sp_window_w', { wall: 1 }], [14, 8, 'sp_window_w', { wall: 1 }], [17, 8, 'sp_window_w', { wall: 1 }],
+    [44, 5, 'sp_candlestand'], [34, 7, 'sp_candlestand'], [48, 7, 'sp_candlestand'], [13, 9, 'sp_candlestand'], [17, 9, 'sp_candlestand'],
   ],
-  // 마을 연못(동남쪽): 직사각형 물가를 둥근 웅덩이로 바꾼 뒤 둑 돌·풀로 경계를 흐린다(전부 밟는 바닥 장식)
-  town: [[41, 27, 'pf_fern'], [44, 27, 'pc_rubble', { flat: 1 }], [36, 29, 'pf_mossrock', { flat: 1 }], [39, 28, 'pf_violet', { flat: 1 }], [36, 31, 'pf_fern']],
+  // 마을 연못(동남쪽, 오른쪽·아래 둑 칸 추가): 직사각형 물가를 둥근 웅덩이로 바꾼 뒤 둑 돌·풀로 경계를 흐린다(전부 밟는 바닥 장식)
+  town: [[41, 27, 'pf_fern'], [44, 27, 'pc_rubble', { flat: 1 }], [36, 29, 'pf_mossrock', { flat: 1 }], [38, 27, 'pf_violet', { flat: 1 }], [36, 31, 'pf_fern'],
+    [47, 30, 'pf_fern'], [46, 32, 'pf_mossrock', { flat: 1 }], [40, 32, 'pf_violet', { flat: 1 }]], // 연못 오른쪽·아래 둑(2026-12-11)
   // 화산: 비어 있던 북서·남서 큰 방 랜드마크 + 묶음
   volcano: [
     [15, 15, 'sp_obsidian'], [14, 13, 'pv_crystal'], [20, 17, 'pv_ore'], [14, 17, 'sp_cinder', { flat: 1 }],

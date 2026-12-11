@@ -37,7 +37,10 @@ export function create(o) {
   const CALM = !!o.calm, CM = CALM ? 0.45 : 1, CN = CALM ? 0.4 : 1, TEND = CALM ? 0.9 : 3.1;
   const [W, H] = meta.size, [OX, OY] = meta.origin, X0 = -OX + 3, X1 = W - OX - 3, Y0 = -OY + 3, Y1 = H - OY - 3;
   let blazes;
-  const ps = new Particles({ rng: R, ground: floor, sparks: [F[6], F[5], F[3], F[2]], onLand: (x, y) => blazes.add(x, y - 0.25, R.range(3, 4.4), R.range(0.7, 1.25)) });
+  // [게임 수정] 바위·불씨 좌우 퍼짐 0.55배, 바위 수명 3.6~5→1.1~1.6초, 바닥 불 3~4.4→1.2~2초.
+  // 바닥 한 줄(y 0)에 내려앉은 바위·불이 화면을 가로지르는 검은 띠로 다음 스킬까지 남던 문제(시간 정지 Lv3 '검은 가로 줄')
+  const ROCK_VX = 0.55;
+  const ps = new Particles({ rng: R, ground: floor, sparks: [F[6], F[5], F[3], F[2]], onLand: (x, y) => blazes.add(x, y - 0.25, R.range(1.2, 2), R.range(0.7, 1.25)) });
   blazes = new Blazes(ps);
   const rocks = new Bits({ ground: floor }), lights = new Lights(), flashes = [], rings = [];
   const plume = new Plume(R, {
@@ -83,7 +86,7 @@ export function create(o) {
     // burning brands that land and keep the ground on fire
     for (let i = 0; i < Math.round(14 * CN); i++) { // [게임 수정] * CN: calm 바닥 불씨(남는 불) 수
       const a = -Math.PI / 2 + R.range(-1.3, 1.3), sp = R.range(160, 340);
-      ps.spawn(P.BRAND, x, y, Math.cos(a) * sp, Math.sin(a) * sp, R.range(0.8, 1.5));
+      ps.spawn(P.BRAND, x, y, Math.cos(a) * sp * ROCK_VX, Math.sin(a) * sp, R.range(0.8, 1.5));
     }
     // the ground's part: dust rolling out along the floor, a dust column, grit and heavy rocks thrown up
     // [게임 수정] calm: 바닥으로 구르는 먼지·먼지 기둥을 적게·짧게·좁게(원본은 좌우 150px까지 2초 넘게 깔림)
@@ -99,7 +102,7 @@ export function create(o) {
     }
     for (let i = 0; i < Math.round(26 * CN); i++) { // [게임 수정] * CN: calm 바위 수
       const big = i < 10, hot = R.chance(0.45), sx = R.sign();
-      rocks.add({ kind: B.CHUNK, x: R.range(-0.4, 0.4) * RAD, y: -4, vx: sx * R.range(30, big ? 120 : 150), vy: -R.range(big ? 280 : 320, big ? 480 : 560), g: 1, drag: 0.3, bounce: 0.3, life: R.range(3.6, 5), a: R.range(0, TAU), va: R.range(-14, 14), s: big ? R.range(2.6, 3.8) : R.range(1.2, 2.4), heat: hot ? R.range(0.6, 1) : 0 });
+      rocks.add({ kind: B.CHUNK, x: R.range(-0.4, 0.4) * RAD, y: -4, vx: sx * R.range(30, big ? 120 : 150) * ROCK_VX, vy: -R.range(big ? 280 : 320, big ? 480 : 560), g: 1, drag: 0.3, bounce: 0.3, life: R.range(1.1, 1.6), a: R.range(0, TAU), va: R.range(-14, 14), s: big ? R.range(2.6, 3.8) : R.range(1.2, 2.4), heat: hot ? R.range(0.6, 1) : 0 });
     }
   };
 
@@ -159,7 +162,7 @@ export function create(o) {
     },
     drawBack(p) {
       // [게임 수정] calm: 그을음 반폭 52→30, 2초 안에 사라짐 · 바닥 충격 띠 132→72px
-      scorch(p, HR, t, CALM ? 30 : 52, 3.4, 1 - (CALM ? smooth(1.2, 2.2, t) : smooth(meta.duration - 1.6, meta.duration - 0.3, t)), 3);
+      scorch(p, HR, t, CALM ? 20 : 28, 3.4, 1 - (CALM ? smooth(0.8, 1.5, t) : smooth(1.2, 2.2, t)), 3); // [게임 수정] 그을음 반폭 52→28(calm 30→20)·2.2초 안에 사라짐: 탑다운에서 3줄 높이 104px 그을음이 '검은 가로 줄'로 5초 남던 문제
       const k = t / 0.6, BW = CALM ? 72 : 132;
       if (k < 1) band(p, 0, 0.5, BW * ease.outCubic(k), 0.16, Math.max(1, 6 * (1 - k)), 1.15 - k, [st.body, st.light, F[3], F[6]], (g) => Math.sin(g) < 0);
       drawPs(p, ps, "back", FR);

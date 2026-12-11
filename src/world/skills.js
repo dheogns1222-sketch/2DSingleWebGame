@@ -35,6 +35,7 @@ export const skillsMethods = {
     if (now - (this.essT || 0) < 150) return;
     this.essT = now;
     for (let k = 0; k < (kill ? 2 : 1); k++) this.drainWisp(x + k * 4, y - k * 3, 0x5ee6d0, k * 60);
+    this.skFx(sk, 'castGlint', x, y - 6, { kind: 'star', scale: 1, tag: 'ess' }); // 맞은 자리 청록 반짝임(정수가 빠져나가는 순간)
     const p = this.player;
     if (p) this.later(220, () => this.player && this.skFx(sk, 'skillMotif', this.player.x, this.player.y, { kind: sk.motif || 'siphon', lv: sk.slv || 1, scale: 1, follow: this.player }));
   },
@@ -146,7 +147,7 @@ export const skillsMethods = {
           for (const e of hit) if (e.active) { if (sk.hitFx) this.skFx(sk, sk.hitFx, e.x, e.y); this.damageEnemy(e, dmg, null, sk); }
           if (hit.length) { this.skillImpact(sk, p.x, p.y, null); sfx('boom'); }
         });
-        this.later(sk.freeze * 1000, () => { for (const e of hit.slice(0, 6)) if (e.active) this.skEnd(sk, e.x, e.y); }); // 소멸: 시간이 다시 흐름
+        hit.slice(0, 6).forEach((e) => { e.freezeSk = sk; }); // 소멸(시간이 다시 흐름) 반짝임은 stun이 실제로 풀리는 순간(unfreeze) — 일시정지와 어긋나지 않게
         this.camFlash([200, 120, 80, 160, 0.35]); // 화면 전체 보라 막은 옅게 — 시간 정지 모양은 시계판(skillMotif clock)이 맡는다
         sfx('boom');
       } else {
@@ -238,6 +239,13 @@ export const skillsMethods = {
       if (sk.regen) A.regen = sk;
       if (sk.absorb) A.shield = sk;
     }
+  },
+  /** 정지·기절 해제: 틴트를 걷고, 시간 정지로 멈췄던 대상이면 소멸 반짝임 */
+  unfreeze(e) {
+    e.clearTint();
+    const sk = e.freezeSk;
+    e.freezeSk = null;
+    if (sk && e.active) this.skEnd(sk, e.x, e.y);
   },
   /** 소멸 단계: data endFx(설치물·지뢰 수명 끝, 버프 끝, 빙결 해제) */
   skEnd(sk, x, y) {
@@ -431,7 +439,8 @@ export const skillsMethods = {
     s.skillLv = s.skillLv || {};
     s.skillLv[id] = lv;
     this.cool[id] = 0; s.mp = stats(s).mp;
-    this.castSkill(id);
+    if (id === 'essence') { const e = this.enemiesNear(this.player.x, this.player.y, 200)[0]; if (e) this.essenceGain(false, e); } // 패시브: 명중 흡수 외형을 바로 재생
+    else this.castSkill(id);
     return `${SKILLS[id].name} Lv${skillLv(s, id)}: ${resolveSkill(id, lv).note}`;
   },
 

@@ -189,8 +189,9 @@ export class Particles {
           // a ball of flame that cools down the ramp as it rises: a darker rim, a lit core, a tongue on top
           const age = 1 - k, heat = Math.min(0.999, Math.pow(age, 0.62) + (q.seed % 1) * 0.1), F = FIRE_RAMP, n = F.length;
           const idx = Math.min(n - 2, Math.floor(heat * (n - 1)));
-          const r = q.size * (0.55 + 0.45 * Math.min(1, age * 7)) * (1 - age * 0.55), c = F[idx];
-          if (idx >= n - 2) p.disc(x, y, r, c, Math.min(1, k * 3) * 0.85);
+          // [게임 수정] 식은 불(주황~붉은 단계 idx 5~7)은 반지름 0.5배·정수 도트로: 매끈한 붉은 원 덩어리가 대상 위에 떠 있던 문제(critHit·폭발 480~900ms)
+          const cool = idx >= n - 4, r0 = q.size * (0.55 + 0.45 * Math.min(1, age * 7)) * (1 - age * 0.55), r = cool ? Math.max(1, Math.round(r0 * 0.5)) : r0, c = F[idx];
+          if (idx >= n - 2) { const a = Math.min(1, k * 3) * 0.85; if (r <= 1) p.px(Math.round(x), Math.round(y), c); else for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) if (i * i + j * j <= r * r && (i + j) % 2 === 0) p.dot(Math.round(x) + i, Math.round(y) + j, c, a); }
           else {
             p.circle(x, y, r, F[Math.min(n - 1, idx + 2)]);
             p.circle(x - r * 0.16, y - r * 0.22, r * 0.78, c);

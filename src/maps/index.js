@@ -35,7 +35,8 @@ const conv = (atlas, o = {}) => ({
 // 기존 tiles.png(19칸)는 규약 대신 인덱스를 직접 지정 (던전 모습 유지)
 // tiles.png 2행: 재질별 바닥 변형 3 · 디테일 2 · 벽윗면 1 (tools/tiles.mjs). 벽 덩어리 안쪽은 윗면(어두운 바위), 바닥과 맞닿는 줄만 앞면
 const legacy = ({ floor, path, zone, wall, hazard, house, altStar, vars, detail, top, wallVar }) => ({
-  atlas: 'tiles', floor, path: zone ?? path, wall, wallTop: top, // zone = ',' 칸 바닥 재질 구역(tiles.png 3행) wallVar, house, hazA: hazard, hazB: hazard, bridge: 17, fence: 18,
+  atlas: 'tiles', floor, path: zone ?? path, wall, wallTop: top, wallVar, house, hazA: hazard, hazB: hazard, bridge: 17, fence: 18, // zone = ',' 칸 바닥 재질 구역(tiles.png 3행)
+  zoneHard: zone === 39 || zone === 40, // 판자·융단 구역 가장자리 = 곧은 테두리(autotile). 이끼(38)는 둥근 번짐 유지
   star: altStar ?? floor, floorVars: vars, floorDetail: detail, detailP: 0.05,
   solid: [wall, house, hazard, 18, top, ...(wallVar != null ? [wallVar] : [])],
 });

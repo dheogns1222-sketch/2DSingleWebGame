@@ -28,7 +28,7 @@ export const meta = {
 };
 
 /** 모티프 이름 → 길이(초). 데이터 검사(tests)가 이 표로 모티프 이름을 확인한다 */
-export const MOTIF_LEN = { drops: 0.75, hexShield: 0.6, orbit: 0.75, plates: 0.6, shell: 0.7, hourglass: 0.85, siphon: 0.35, heat: 0.6, thorns: 0.45, clock: 0.9, gust: 0.3, slash: 0.3 };
+export const MOTIF_LEN = { drops: 0.75, hexShield: 0.6, orbit: 0.75, plates: 0.6, shell: 0.7, hourglass: 0.85, siphon: 0.55, heat: 0.6, thorns: 0.45, clock: 0.9, gust: 0.3, slash: 0.3 };
 
 const R = Math.round;
 const HP_RED = ['#7b241c', '#e74c3c', '#ffb3a7'];
@@ -126,9 +126,10 @@ export function create(o) {
         for (let k = 0; k < (lv >= 3 ? 3 : 1); k++) { const aa = a + k * 0.28, x = R(Math.cos(aa) * 13), y = R(Math.sin(aa) * 13 * 0.6) - 4; if (k) p.px(x, y, C[4]); else blk(p, x, y, 2, 2, C[7]); }
         if (lv >= 5) for (let i = 0; i < 4; i++) { const aa = (i / 4) * TAU; p.px(R(Math.cos(aa) * 13), R(Math.sin(aa) * 13 * 0.6) - 4, C[5]); }
       } else if (kind === 'siphon') {
-        // 2x2 정수 알 6개가 반지름 15 → 0으로 빨려 듦(꼬리 1점) + 끝에 반지름 4 고리
-        bits.forEach((b, i) => { const k = clamp(u / 0.7); if (k >= 1) return; const rr = 15 * (1 - k * k), x = R(Math.cos(b.a) * rr), y = R(Math.sin(b.a) * rr * 0.8) - 6; blk(p, x, y, 2, 2, i % 2 ? C[6] : C[7]); p.px(R(Math.cos(b.a) * (rr + 3)), R(Math.sin(b.a) * (rr + 3) * 0.8) - 6, C[4]); });
-        if (u > 0.6) for (let i = 0; i < 10; i++) { if (dith(i)) continue; const a = (i / 10) * TAU; p.px(R(Math.cos(a) * 4), R(Math.sin(a) * 4) - 6, C[6]); }
+        // 2x2 정수 알 6개가 반지름 22 → 0으로 빨려 듦(꼬리 1점) + 끝에 반지름 5 고리(Lv3+ 바깥 8 한 겹)
+        bits.forEach((b, i) => { const k = clamp(u / 0.6); if (k >= 1) return; const rr = 22 * (1 - k * k), x = R(Math.cos(b.a) * rr), y = R(Math.sin(b.a) * rr * 0.8) - 6; blk(p, x, y, 2, 2, i % 2 ? C[6] : C[7]); p.px(R(Math.cos(b.a) * (rr + 3)), R(Math.sin(b.a) * (rr + 3) * 0.8) - 6, C[4]); });
+        if (u > 0.5) for (const [rr, m, c] of lv >= 3 ? [[5, 12, C[7]], [8, 16, C[5]]] : [[5, 12, C[7]]]) for (let i = 0; i < m; i++) { if (dith(i)) continue; const a = (i / m) * TAU; p.px(R(Math.cos(a) * rr), R(Math.sin(a) * rr) - 6, c); }
+        if (u > 0.5 && u < 0.6) p.px(0, -6, WHITE); // 맺히는 순간 흰 점 한 번
       } else if (kind === 'heat') {
         // 열 아지랑이: 몸 둘레 기둥마다 세로 3px 열 줄기 4개가 위로 올라가며 1px 좌우로 흔들림(맨 위 줄기 흰 끝)
         bits.forEach((b, i) => {
@@ -160,13 +161,13 @@ export function create(o) {
       } else if (kind === 'gust') {
         // 조준 방향 초승달 호(반지름 10~13, 폭 2) — 각도 −1→+1 사이를 휘어 지나감
         const a0 = o.dir || 0, sw = -1 + 2 * Math.min(1, u / 0.6);
-        for (const rr of lv >= 3 ? [10, 12, 14] : [10, 12]) for (let s = -8; s <= 8; s++) {
+        for (const rr of lv >= 3 ? [12, 14, 16, 18] : [12, 14, 16]) for (let s = -8; s <= 8; s++) {
           const aa = s / 8; if (aa > sw || aa < sw - 1.1 || dith(s)) continue;
           const [x, y] = rot(Math.cos(aa) * rr, Math.sin(aa) * rr, a0); p.px(x, y - 4, rr === 10 ? C[7] : C[5]);
         }
       } else if (kind === 'slash') {
         // 엇갈린 베기 두 줄(길이 9, Lv5 12)이 차례로 그어지고 바람 점이 흩어짐
-        const a0 = o.dir || 0, L = lv >= 5 ? 12 : 9;
+        const a0 = o.dir || 0, L = lv >= 5 ? 16 : lv >= 3 ? 13 : 11; // 길이 11/13/16(예전 9/12는 대상 몸에 묻혀 안 보였다)
         [[-0.7, 0], [0.7, 0.12]].forEach(([da, d0]) => {
           const k = clamp((t - d0) / (D * 0.5)), len = R(L * k);
           for (let s = -len; s <= len; s++) { if (dith(s)) continue; const [x, y] = rot(s, 0, a0 + da); p.px(x, y, Math.abs(s) < 2 ? WHITE : C[6]); }

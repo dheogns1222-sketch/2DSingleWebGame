@@ -312,7 +312,7 @@ export const SKILLS = {
 export const SKILL_LOOK = {
   ember: { tex: 'p_fire', shape: 'flick', castFx: 'castGlint', castKind: 'star', hitFx: 'hitSpark', hitBoom: 'smallBoom', fx: 'smallBoom' },
   frost: { castFx: 'castGlint', castKind: 'ring', areaFill: 0, hitFx: 'iceShatter', hitBoom: 'iceShatter', sustainFx: 'castGlint', sustainKind: 'rise' },
-  wind_blade: { tex: 'p_blade', shape: 'dir', box: [1.4, 0.8], castFx: 'skillMotif', motif: 'gust', hitFx: 'hitSpark', hitMotif: 'slash', hitBoom: 'poof', alwaysTrail: true },
+  wind_blade: { tex: 'p_blade', shape: 'dir', box: [1.4, 0.8], castFx: 'skillMotif', motif: 'gust', hitFx: 'hitSpark', hitMotif: 'slash', hitBoom: 'castGlint', alwaysTrail: true },
   brazier: { tex: 'brazier', turretTex: 'p_fire_s', castFx: 'castGlint', castKind: 'ring', sustainFx: 'rune', hitFx: 'hitSpark', hitBoom: 'smallBoom', fx: 'smallBoom', endFx: 'poof' },
   ice_shard: { tex: 'p_arrow', shape: 'dir', box: [1.4, 0.8], castFx: 'castGlint', castKind: 'star', hitFx: 'iceShatter', hitBoom: 'iceShatter' },
   heal_mist: { castFx: 'skillMotif', motif: 'drops', sustainFx: 'aura', endFx: 'castGlint' },

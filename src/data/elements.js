@@ -15,7 +15,7 @@ export const ELEMENTS = {
   wind: { name: '바람', num: '#a5f58d', ramp: ['#1e1a2e', '#35373e', '#60646a', '#3f8987', '#929498', '#c5c8cd', '#a5f58d', '#f9fbff'], pal: ['#a5f58d', '#f9fbff'],
     look: { castFx: 'skillMotif', motif: 'gust', hitFx: 'hitSpark', hitMotif: 'slash', hitBoom: 'windBurst', endFx: 'gustFade' }, awaken: 'windBurst' },
   earth: { name: '대지', num: '#deb28c', ramp: ['#2e1f1c', '#5f3527', '#7a4a33', '#8c5b3c', '#a86d3d', '#b28560', '#ca9c78', '#efcfad'], pal: ['#ca9c78', '#69c562'],
-    look: { castFx: 'castGlint', castKind: 'ring', hitFx: 'hitSpark', hitBoom: 'castGlint', endFx: 'poof' }, awaken: 'bloom' },
+    look: { castFx: 'castGlint', castKind: 'ring', hitFx: 'clodHit', hitBoom: 'castGlint', endFx: 'poof' }, awaken: 'bloom' },
   arcane: { name: '비전', num: '#e1c3fa', ramp: ['#161325', '#1e1a2e', '#291433', '#512f64', '#7a59a1', '#b38ddf', '#e1c3fa', '#f9fbff'], pal: ['#7a59a1', '#e1c3fa'],
     look: { castFx: 'castGlint', castKind: 'star', hitFx: 'hitSpark', hitBoom: 'castGlint', endFx: 'castGlint' }, awaken: 'hex' },
 };

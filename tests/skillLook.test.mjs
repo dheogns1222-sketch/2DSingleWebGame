@@ -91,7 +91,7 @@ test('회귀: 예전 id 하드코딩과 같은 외형·판정', () => {
   // 연쇄 적중: 그림자 사슬 darkBoom(그대로) · 시간 정지 색 그대로 · 마력 방패 파괴 bigBoom(그대로)
   assert.equal(SKILL_LOOK.chain.hitFx, 'darkBoom');
   assert.equal(SKILL_LOOK.time_stop.freezeTint, '#a569bd');
-  assert.equal(SKILL_LOOK.mana_shield.fx, 'collect'); // 예전 bigBoom(주황 불꽃) → 마력 파편(의도한 변경)
+  assert.equal(SKILL_LOOK.mana_shield.fx, 'manaShatter'); // 예전 bigBoom → collect → 육각 파편 manaShatter(설계안 4.3, 의도한 변경)
   // 지뢰 폭발: 포자 sporeBurst · 연금 bigBoom(그대로), 번개는 smallBoom → zapHit(의도한 변경)
   assert.equal(SKILL_LOOK.spore.fx, 'sporeBurst');
   assert.equal(SKILL_LOOK.alch_bomb.fx, 'bigBoom');
@@ -148,4 +148,16 @@ test('사람 모양(actor)을 그리는 이펙트는 시전자 자리에서만 �
     const atOther = [L.hitFx, L.hitBoom, L.endFx, ...(sk.type === 'install' || sk.type === 'mine' || sk.type === 'auto' ? [L.fx, ...sk.levels.map((l) => l.fx)] : [])];
     for (const n of atOther) assert.ok(!ACTOR.includes(n), id + ': ' + n);
   }
+});
+
+test('같은 원소 안 (castFx, blastFx, hitBoom, tex) 묶음이 겹치는 쌍 0 (설계안 4.4·8.2)', () => {
+  const by = {};
+  for (const id of ACTIVE) {
+    const sk = resolveSkill(id, 1), cast = sk.castFx + ':' + (sk.castFx === 'skillMotif' ? sk.motif : sk.castKind || '');
+    const blast = [...new Set(SKILLS[id].levels.map((l) => l.fx).concat(sk.fx))].filter(Boolean).join('+');
+    const key = [cast, blast, sk.hitBoom ?? '', sk.tex ?? ''].join('|');
+    ((by[sk.element] ||= {})[key] ||= []).push(id);
+  }
+  const dup = Object.values(by).flatMap((m) => Object.values(m).filter((ids) => ids.length > 1));
+  assert.deepEqual(dup, []);
 });

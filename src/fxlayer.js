@@ -34,9 +34,18 @@ import * as arcFork from './fxmods/arc-fork.js';
 // 같은 원소 안 구분(설계안 4.4, 2차 일부): 얼음 감옥 iceSpikes · 낙뢰 boltStrike
 import * as iceSpikes from './fxmods/ice-spikes.js';
 import * as boltStrike from './fxmods/bolt-strike.js';
+// 2차(설계안 4.3·8.1 7단계): 냉기 frostMote · 대지 leafFall·clodHit·earthBurst · 전격 staticFloor·sparkFade · 화염 ashFade · 마력 manaShatter
+import * as frostMote from './fxmods/frost-mote.js';
+import * as leafFall from './fxmods/leaf-fall.js';
+import * as staticFloor from './fxmods/static-floor.js';
+import * as sparkFade from './fxmods/spark-fade.js';
+import * as ashFade from './fxmods/ash-fade.js';
+import * as clodHit from './fxmods/clod-hit.js';
+import * as earthBurst from './fxmods/earth-burst.js';
+import * as manaShatter from './fxmods/mana-shatter.js';
 import { intScale, fxLifeFor } from './sim/skillFx.js';
 
-const MODS = { hitSpark, critHit, smallBoom, bigBoom, collect, poof, frostNova, flamePillar, sporeBurst, darkBoom, blinkOut, heal, levelUp, spiritFlame, snowflake, zapHit, bloom, hex, rune, halo, castGlint, iceShatter, skillMotif, windBurst, whirlFloor, gustFade, arcCast, arcFork, iceSpikes, boltStrike };
+const MODS = { hitSpark, critHit, smallBoom, bigBoom, collect, poof, frostNova, flamePillar, sporeBurst, darkBoom, blinkOut, heal, levelUp, spiritFlame, snowflake, zapHit, bloom, hex, rune, halo, castGlint, iceShatter, skillMotif, windBurst, whirlFloor, gustFade, arcCast, arcFork, iceSpikes, boltStrike, frostMote, leafFall, staticFloor, sparkFade, ashFade, clodHit, earthBurst, manaShatter };
 /** 쓸 수 있는 이펙트 이름 · 반복(loop) 이펙트 이름(이건 opts.life로 끝을 정해야 사라진다) — 데이터 표 검사용 */
 export const FX_NAMES = Object.keys(MODS);
 export const FX_LOOP = FX_NAMES.filter((k) => MODS[k].meta?.loop);

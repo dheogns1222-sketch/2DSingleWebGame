@@ -36,7 +36,7 @@ export function rampOf(keys, n = 8) {
 }
 
 /** pixelfx 이펙트의 배율 1 기준 폭발 반경(px). 판정 반경 r에 맞추려면 scale = r / FX_R */
-export const FX_R = { smallBoom: 18, bigBoom: 30, sporeBurst: 28, frostNova: 40, darkBoom: 30, flamePillar: 16, critHit: 10, hitSpark: 8, windBurst: 18, whirlFloor: 18, iceSpikes: 18, boltStrike: 28 };
+export const FX_R = { smallBoom: 18, bigBoom: 30, sporeBurst: 28, frostNova: 40, darkBoom: 30, flamePillar: 16, critHit: 10, hitSpark: 8, windBurst: 18, whirlFloor: 18, iceSpikes: 18, boltStrike: 28, earthBurst: 18, manaShatter: 18 };
 
 /** pixelfx 이펙트 원점(바닥)에서 폭발 중심까지 높이(px, 아래로 +). 대상 중심에 맞추려면 y + FX_HEART */
 export const FX_HEART = { darkBoom: 54, bigBoom: 9, smallBoom: 6, sporeBurst: 14 };
@@ -73,7 +73,7 @@ export const PULSE_FX = ['flamePillar', 'sporeBurst'];
 export const CALM_ALL = ['bigBoom', ...PULSE_FX];
 export function calmFor(name, slv) { return CALM_ALL.includes(name) || (CALM_FX.includes(name) && slv >= CALM_LV) ? 1 : undefined; }
 /** Lv3+ 폭발 이펙트 수명 상한(초). 이 뒤로는 pixelfx stop()으로 0.3초 디더 페이드 — 회색 연기가 1초 넘게 대상 위에 남지 않게 */
-export const CALM_LIFE = { smallBoom: 0.3, bigBoom: 0.6, flamePillar: 0.5, sporeBurst: 0.8, windBurst: 0.4, whirlFloor: 0.6, arcFork: 0.35, iceSpikes: 0.6, boltStrike: 0.35 }; // r4: 0.45/0.9 → 흰 연기 덩이가 220~480ms 대상을 가림
+export const CALM_LIFE = { smallBoom: 0.3, bigBoom: 0.6, flamePillar: 0.5, sporeBurst: 0.8, windBurst: 0.4, whirlFloor: 0.6, arcFork: 0.35, iceSpikes: 0.6, boltStrike: 0.35, earthBurst: 0.5, manaShatter: 0.4, frostMote: 0.6, leafFall: 0.6, staticFloor: 0.4 }; // r4: 0.45/0.9 → 흰 연기 덩이가 220~480ms 대상을 가림
 export function calmLifeFor(name, slv) { return slv >= CALM_LV || CALM_ALL.includes(name) ? CALM_LIFE[name] || 0 : 0; } // r5: 분출형·bigBoom은 Lv1~2도 수명 상한
 
 /** 판정 고리 면 진하기 상한. 면 하나(≤0.08)는 바닥이 비치지만 겹치면 막이 된다.

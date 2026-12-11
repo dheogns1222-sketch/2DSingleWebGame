@@ -15,7 +15,8 @@ import { DEV, devLog, devHeal, devMana, devShield, devBuff, devStatus, devStatus
 
 
 /** 적중 2차가 작은 원소 모듈(반경 ≤ 18px)이면 1배 고정 — 단계 배율로 2배가 되면 대상을 가린다 */
-const SMALL_BOOM = ['windBurst', 'arcFork'];
+const SMALL_BOOM = ['windBurst', 'arcFork', 'frostMote', 'earthBurst'];
+const SUSTAIN_DOT = ['castGlint', 'frostMote', 'leafFall', 'staticFloor']; // 장판 틱마다 안쪽 아무 자리에 1배로 찍는 유지 점
 
 export const skillsMethods = {
 
@@ -584,7 +585,7 @@ export const skillsMethods = {
         const hit = m.arm <= 0 && this.enemies.getChildren().some((e) => e.active && !e.sealed && (e.x - m.x) ** 2 + (e.y - m.y) ** 2 < (sk.trigger + 6) ** 2);
         if (hit || m.life <= 0) {
           if (hit) {
-            const fxn = sk.fx || 'smallBoom'; // data SKILL_LOOK.fx(번개 zapHit · 포자·가시 sporeBurst · 연금 bigBoom)
+            const fxn = sk.fx || 'smallBoom'; // data SKILL_LOOK.fx(번개 zapHit · 포자 sporeBurst · 가시 earthBurst · 연금 bigBoom)
             this.skBlast(sk, m.x, m.y, sk.radius, m.dmg, fxn, (e) => this.applyStatus(e, sk));
             if (sk.chain) { const t = this.nearestEnemy(m.x, m.y, 120); if (t) this.castChain(t, sk, m.dmg * 0.6, m); } // 번개 덫 Lv4: 연쇄
             if (sk.linger) this.zone(m.x, m.y, sk.radius, sk, m.dmg, sk.linger);                                   // 포자 Lv4: 독 웅덩이
@@ -626,7 +627,7 @@ export const skillsMethods = {
           m.tick = 0.5; this.aoe(m.x, m.y, m.r, m.dmg, (e) => this.applyStatus(e, sk), sk);
           // 유지: 장판 안 아무 자리에서 원소 점이 피어오름(평평한 색 원만 있던 장판에 움직임)
           if (sk.sustainFx === 'whirlFloor') this.skFx(sk, 'whirlFloor', m.x, m.y, { scale: m.r / FX_R.whirlFloor }); // 바람 장판: 바닥 나선(틱마다 새로, loop 없음)
-          if (sk.sustainFx === 'castGlint') { const a = Math.random() * Math.PI * 2, d = Math.random() * m.r * 0.7; this.skFx(sk, 'castGlint', m.x + Math.cos(a) * d, m.y + Math.sin(a) * d, { kind: sk.sustainKind || 'rise', scale: 1 }); }
+          if (SUSTAIN_DOT.includes(sk.sustainFx)) { const a = Math.random() * Math.PI * 2, d = Math.random() * m.r * 0.7; this.skFx(sk, sk.sustainFx, m.x + Math.cos(a) * d, m.y + Math.sin(a) * d, { kind: sk.sustainKind || 'rise', scale: 1 }); } // 서리 frostMote·잎 leafFall·지직 staticFloor·피어오름 castGlint rise
         }
         m.setAlpha(Math.min(0.85, m.life * 1.7));
         if (m.life <= 0) m.destroy();

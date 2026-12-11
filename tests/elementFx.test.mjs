@@ -16,9 +16,20 @@ import * as arcCast from '../src/fxmods/arc-cast.js';
 import * as arcFork from '../src/fxmods/arc-fork.js';
 import * as iceSpikes from '../src/fxmods/ice-spikes.js';
 import * as boltStrike from '../src/fxmods/bolt-strike.js';
+import * as frostMote from '../src/fxmods/frost-mote.js';
+import * as leafFall from '../src/fxmods/leaf-fall.js';
+import * as staticFloor from '../src/fxmods/static-floor.js';
+import * as sparkFade from '../src/fxmods/spark-fade.js';
+import * as ashFade from '../src/fxmods/ash-fade.js';
+import * as clodHit from '../src/fxmods/clod-hit.js';
+import * as earthBurst from '../src/fxmods/earth-burst.js';
+import * as manaShatter from '../src/fxmods/mana-shatter.js';
 
-const MODS = { windBurst, whirlFloor, gustFade, arcCast, arcFork, iceSpikes, boltStrike };
-const BURSTS = ['windBurst', 'whirlFloor', 'arcFork', 'iceSpikes', 'boltStrike']; // 폭발·적중 2차·장판(배율로 키우는 것)
+const MODS = { windBurst, whirlFloor, gustFade, arcCast, arcFork, iceSpikes, boltStrike, frostMote, leafFall, staticFloor, sparkFade, ashFade, clodHit, earthBurst, manaShatter };
+const BURSTS = ['windBurst', 'whirlFloor', 'arcFork', 'iceSpikes', 'boltStrike', 'earthBurst', 'manaShatter', 'frostMote', 'leafFall', 'staticFloor'];
+/** 모듈 → 대표 스킬(그 원소 팔레트로 검사) */
+const OWNER = { arcCast: 'arc_bolt', arcFork: 'arc_bolt', boltStrike: 'arc_bolt', staticFloor: 'thunder', sparkFade: 'shock_trap', iceSpikes: 'ice_prison', frostMote: 'frost', leafFall: 'thorn_snare', clodHit: 'thorn_snare', earthBurst: 'thorn_snare', ashFade: 'lava', manaShatter: 'mana_shield' };
+const ownerOf = (n) => OWNER[n] || 'whirl'; // 폭발·적중 2차·장판(배율로 키우는 것)
 const PALETTE = new Set(JSON.parse(readFileSync(new URL('../tools/palette.json', import.meta.url), 'utf8')).colors);
 const hex = (v) => '#' + [v & 255, (v >> 8) & 255, (v >> 16) & 255].map((c) => c.toString(16).padStart(2, '0')).join('');
 
@@ -30,7 +41,7 @@ function dots(mod, o = {}) {
   return out;
 }
 
-test('신규 모듈 7종: fxlayer 등록 · loop 금지 · 0.3~0.9초 · 8색 palette 인자', () => {
+test('신규 모듈 15종: fxlayer 등록 · loop 금지 · 0.3~0.9초 · 8색 palette 인자', () => {
   for (const [n, m] of Object.entries(MODS)) {
     assert.ok(FX_NAMES.includes(n), n);
     assert.ok(!FX_LOOP.includes(n) && m.meta.loop === false, `${n}: loop 금지`);
@@ -42,7 +53,7 @@ test('신규 모듈 7종: fxlayer 등록 · loop 금지 · 0.3~0.9초 · 8색 pa
 
 test('신규 모듈: 정수 좌표 1px 점만, 색은 넘겨준 팔레트 안, 반지름 ≤ 18 또는 FX_R 등록', () => {
   for (const [n, m] of Object.entries(MODS)) for (const lv of [1, 3, 5]) {
-    const pal = fxPalette(resolveSkill(n.startsWith('arc') || n === 'boltStrike' ? 'arc_bolt' : n === 'iceSpikes' ? 'ice_prison' : 'whirl', lv));
+    const pal = fxPalette(resolveSkill(ownerOf(n), lv));
     const P = new Set(pal);
     const D = dots(m, { palette: pal, dir: 0.6 });
     assert.ok(D.length > 10, `${n}: 점이 거의 없음`);
@@ -53,7 +64,7 @@ test('신규 모듈: 정수 좌표 1px 점만, 색은 넘겨준 팔레트 안, �
     const r = Math.max(...D.map(([x, y]) => Math.hypot(x, y)));
     assert.ok(r <= 18.5 || FX_R[n], `${n}: 반지름 ${r.toFixed(1)} (18 초과면 FX_R 등록)`);
   }
-  for (const n of ['windBurst', 'whirlFloor', 'iceSpikes']) assert.equal(FX_R[n], 18, n);
+  for (const n of ['windBurst', 'whirlFloor', 'iceSpikes', 'earthBurst', 'manaShatter']) assert.equal(FX_R[n], 18, n);
 });
 
 test('가림 상한 연결(5.1절): 폭발형은 CALM_LIFE, 섬광 있는 전격은 FLASHY, 배율은 0.5·1·2 · 각성 windBurst 전용', () => {
@@ -112,7 +123,7 @@ test('원소 색 체계(8.1 4단계): 피해 숫자 = element(비전은 aspect),
 
 test('Lv5 밝은 픽셀 상한: 신규 모듈 한 개가 1배에서 흰빛 픽셀 ≤ 24', () => {
   for (const [n, m] of Object.entries(MODS)) {
-    const id = n.startsWith('arc') || n === 'boltStrike' ? 'arc_bolt' : n === 'iceSpikes' ? 'ice_prison' : 'whirl';
+    const id = ownerOf(n);
     const [w, h] = m.meta.size, f = createFrame(w, h), img = new Uint8ClampedArray(w * h * 4);
     const fx = createFx(m, { x: 0, y: 0, seed: 5, palette: fxPalette(resolveSkill(id, 5)), flash: flashFor(n, 5) });
     let worst = 0;
@@ -126,4 +137,18 @@ test('Lv5 밝은 픽셀 상한: 신규 모듈 한 개가 1배에서 흰빛 픽�
     }
     assert.ok(worst <= 24, `${n}: 흰빛 ${worst}px`);
   }
+});
+
+test('2차 모듈 연결(8.1 7단계): 임시 재사용(castGlint rise·poof·sporeBurst·collect) → 원소 전용', () => {
+  for (const id of ['frost', 'ice_prison']) assert.equal(resolveSkill(id, 1).sustainFx, 'frostMote', id);
+  assert.equal(resolveSkill('ice_lance', 1).hitBoom, 'frostMote');          // 얼음 화살과 구분(4.4)
+  assert.equal(resolveSkill('ice_lance', 1).castKind, 'ring');
+  assert.equal(resolveSkill('thunder', 1).sustainFx, 'staticFloor');
+  for (const id of ['shock_trap', 'chain_stun']) assert.equal(resolveSkill(id, 1).endFx, 'sparkFade', id);
+  for (const id of ['brazier', 'lava']) assert.equal(resolveSkill(id, 1).endFx, 'ashFade', id);
+  const ts = resolveSkill('thorn_snare', 1);
+  assert.deepEqual([ts.fx, ts.hitBoom, ts.hitFx, ts.sustainFx], ['earthBurst', 'earthBurst', 'clodHit', 'leafFall']); // 독 포자 sporeBurst와 구분
+  assert.equal(resolveSkill('heal_mist', 1).hitFx, 'clodHit');                // 대지 기본 적중
+  assert.equal(resolveSkill('spore', 1).fx, 'sporeBurst');                   // 독은 그대로(의도된 같은 가족)
+  assert.equal(resolveSkill('mana_shield', 1).fx, 'manaShatter');
 });

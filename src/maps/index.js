@@ -40,7 +40,7 @@ const legacy = ({ floor, path, zone, wall, hazard, house, altStar, vars, detail,
   solid: [wall, house, hazard, 18, top, ...(wallVar != null ? [wallVar] : [])],
 });
 export const THEMES = {
-  town:      conv('tiles_town', { cluster: [[1, 0.86, 2]] }), // 1 = 꽃 핀 풀(테두리 고정이라 덩어리 경계가 안 보임)
+  town:      conv('tiles_town', { cluster: [[1, 0.86, 2]], lip: false }), // 1 = 꽃 핀 풀(테두리 고정이라 덩어리 경계가 안 보임) / lip=false: 생울타리 덩어리는 벽 윗면 턱 없이 1px 테두리만(autotile)
   forest:    conv('tiles_forest', { star: 1, starVars: [26, 27], rim: false, canopyEdge: true, // '*' = 꽃밭(변형 3종) / rim=false: 수관(나무) 덩어리엔 벽 테두리 빛을 넣지 않음
     wallVars: [7, 28, 29], hazVars: [[30, 31]], solid: [5, 6, 7, 8, 9, 11, 24, 25, 28, 29, 30, 31] }), // canopyEdge = 바닥과 맞닿은 수관 테두리 굴곡(autotile) · wallVars = 숲 가장자리 앞면 4종(수관 밑단+줄기+풀잎) · hazVars = 늪 좌우 반전 프레임 짝
   volcano:   conv('tiles_volcano', { cluster: [[[1, 40, 41], 0.8, 2], [[2, 42, 43, 44], 0.88, 3]], starVars: [26, 27, 16, 17, 18, 19],

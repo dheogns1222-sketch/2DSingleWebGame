@@ -27,11 +27,12 @@ const KEYS = [
 
 // a lens flare: a long level streak, thick and white at the heart, a shorter upright one, on a bed of light
 function flare(p, x, y, L, k, C, fl = 1) {
+  const W0 = fl < 1 ? C[6] : WHITE; // [게임 수정] r6: 약화 섬광이면 흰 심지 대신 팔레트 밝은 색
   for (const [dx, dy, len] of [[1, 0, L], [0, 1, L * 0.45], [0.7, 0.7, L * 0.16], [0.7, -0.7, L * 0.16]])
     for (const s of [-1, 1])
       for (let d = 1; d <= len; d++) {
         const u = d / len, a = u < 0.7 ? 1 : k * (1.6 - u);
-        p.dot(x + s * dx * d, y + s * dy * d, u < 0.35 ? WHITE : u < 0.7 ? C[6] : C[5], a);
+        p.dot(x + s * dx * d, y + s * dy * d, u < 0.35 ? W0 : u < 0.7 ? C[6] : C[5], a);
         if (dy === 0 && u < 0.42) for (const e of [-1, 1]) p.dot(x + s * d, y + e, u < 0.2 ? C[6] : C[5], u < 0.3 ? 1 : k);
       }
   // [게임 수정] fl: o.flash 배율(빛 띠 굵기·세기). Lv5 히트스톱 섬광의 가로 빛 띠가 대상을 덮던 문제
@@ -58,7 +59,7 @@ export function create(o) {
   // sparks: most sprayed on along the blow, a few kicked back
   for (let i = 0; i < 36; i++) {
     const back = R.chance(0.22), a = (back ? A + Math.PI : A) + R.range(-1, 1) * (back ? 0.6 : 0.8), v = R.range(170, 430) * (back ? 0.6 : 1);
-    ps.spawn(P.SPARK, X, Y, Math.cos(a) * v, Math.sin(a) * v - 50, R.range(0.15, 0.5), WHITE, 1, R.chance(0.3) ? R.range(0, 0.04) : 0);
+    ps.spawn(P.SPARK, X, Y, Math.cos(a) * v, Math.sin(a) * v - 50, R.range(0.15, 0.5), HOT, 1, R.chance(0.3) ? R.range(0, 0.04) : 0);
   }
   // shards: bright splinters that tumble down, bounce and settle
   for (let i = 0; i < 10; i++) {
@@ -84,6 +85,7 @@ export function create(o) {
       lights.update(dt);
     },
     draw(p) {
+      const lk0 = p.lightK; if (FL < 1) p.lightK = lk0 * 0.3; // [게임 수정] r6: 약화 섬광이면 빛 가산 0.3배(Lv5 적중·방패 파괴 햇살이 순백으로 포화)
       // the ring: it swells off the star, then breaks into arcs that fly on and cool
       const u = clamp((t - 0.03) / 0.37);
       if (t >= 0.03 && u < 1) {
@@ -112,6 +114,7 @@ export function create(o) {
         p.glow(X, Y, 12 * FL, HOT, 0.6 * FL * pop);
       }
       lights.draw(p);
+      p.lightK = lk0;
     },
   };
 }

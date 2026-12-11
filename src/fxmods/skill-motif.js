@@ -146,7 +146,8 @@ export function create(o) {
         const L = o.r || 9, m = lv >= 5 ? 12 : 8, k = u < 0.4 ? u / 0.4 : 1 - (u - 0.4) / 0.6, len = R(L * k);
         for (let i = 0; i < m; i++) {
           const a = (i / m) * TAU + 0.2;
-          for (let s = 1; s <= len; s++) { if (dith(s)) continue; const x = R(Math.cos(a) * s), y = R(Math.sin(a) * s * 0.6); p.px(x, y, s >= len - 1 ? C[7] : s % 3 === 0 ? C[5] : C[3]); }
+          for (let s = 3; s <= len; s++) { if (dith(s) || (s < len - 1 && s % 2)) continue; // r6: 가운데 3칸 비움·몸통 한 칸 걸러(바큇살 선이 대상을 덮음)
+            const x = R(Math.cos(a) * s), y = R(Math.sin(a) * s * 0.6); p.px(x, y, s >= len - 1 ? C[7] : s % 3 === 0 ? C[5] : C[3]); }
           if (lv >= 3 && len > 3) { const s = R(len * 0.6), x = R(Math.cos(a) * s), y = R(Math.sin(a) * s * 0.6); p.px(x, y - 1, C[6]); } // 곁가시
         }
       } else if (kind === 'clock') {

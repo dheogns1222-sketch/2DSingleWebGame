@@ -83,7 +83,7 @@ test('신규 6스킬 + 같은 원소 구분: 임시 재사용 대신 전용 모�
   assert.equal(SKILL_LOOK.whirl.tex, 'p_tornado');
   assert.equal(SKILL_LOOK.gust.fx, 'windBurst');
   assert.equal(SKILL_LOOK.gust.sustainFx, 'whirlFloor');
-  assert.equal(SKILL_LOOK.tornado.tex, 'p_tornado');
+  assert.equal(SKILL_LOOK.tornado.tex, 'p_twister'); // r6: 용오름 전용 14×14 깔때기(회오리 설치는 p_tornado 그대로)
   assert.equal(SKILL_LOOK.tornado.shape, 'flick');
   assert.equal(SKILL_LOOK.wind_blade.hitBoom, 'windBurst');
   for (const id of ['whirl', 'tailwind']) assert.equal(resolveSkill(id, 1).endFx, 'gustFade', id);
@@ -99,7 +99,7 @@ test('신규 6스킬 + 같은 원소 구분: 임시 재사용 대신 전용 모�
     assert.notEqual(sk.endFx, 'castGlint', id);
   }
   const art = readFileSync(new URL('../src/art.js', import.meta.url), 'utf8');
-  for (const k of ['p_tornado', 'p_tornado1', 'mine_chain']) assert.match(art, new RegExp(`dotTex\\(scene, '${k}'`));
+  for (const k of ['p_tornado', 'p_tornado1', 'p_twister', 'p_twister1', 'mine_chain']) assert.match(art, new RegExp(`dotTex\\(scene, '${k}'`));
 });
 
 test('원소 색 체계(8.1 4단계): 피해 숫자 = element(비전은 aspect), 트리 계열색 = 원소 숫자색, 회복 숫자 녹색 유지', async () => {

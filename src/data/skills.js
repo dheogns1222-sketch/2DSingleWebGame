@@ -46,7 +46,7 @@ export const SKILLS = {
       { waves: 3, mult: 2.2, radius: 120, mp: 18, note: '각성: 3중 고리·반경 120 혹한' },
     ] },
   // 바람 걸음(대시) 자리를 대신하는 새 공격 스킬. 대시는 Shift 기본 능력(Task 3)
-  wind_blade: { name: '바람 칼날', type: 'auto', src: 'start', icon: 'icon_wind', color: '#a3e4d7', pal: ['#a3e4d7', '#ffffff'], desc: '적을 꿰뚫는 빠른 바람 칼날.',
+  wind_blade: { name: '바람 칼날', type: 'auto', src: 'start', icon: 'icon_wind_blade', color: '#a3e4d7', pal: ['#a3e4d7', '#ffffff'], desc: '적을 꿰뚫는 빠른 바람 칼날.',
     levels: [
       { mp: 7, cd: 1.0, mult: 1.8, range: 200, shots: 1, speed: 320, radius: 0, pierce: true, note: '관통 칼날 1발' },
       { shots: 2, note: '칼날 2발 부채꼴' },
@@ -291,7 +291,7 @@ export const SKILLS = {
     ] },
   // ── 5원소 개편 신규 5종 (설계안 1.3절, 이름·설명·노트 scenario-writer 검수 완료 2026-12-11)
   // 전격 A(2단계): 딜 — 연쇄 번개(castChain)
-  arc_bolt: { name: '연쇄 번개', type: 'auto', src: 'tree', icon: 'icon_spark', color: '#fae47c', pal: ['#fae47c', '#a3c9ed'], desc: '맞은 적에서 옆 적으로 번개가 건너뛴다.',
+  arc_bolt: { name: '연쇄 번개', type: 'auto', src: 'tree', icon: 'icon_arc_bolt', color: '#fae47c', pal: ['#fae47c', '#a3c9ed'], desc: '맞은 적에서 옆 적으로 번개가 건너뛴다.',
     levels: [
       { mp: 8, cd: 1.5, mult: 8.4, range: 200, chain: 3, note: '적 3마리까지 건너뜀' },
       { chain: 4, note: '건너뛰기 3→4마리' },
@@ -300,7 +300,7 @@ export const SKILLS = {
       { chain: 8, mult: 13.8, mp: 11, note: '각성: 8마리까지 건너뜀' },
     ] },
   // 바람 A(2단계): 딜 — 회오리 설치(끌어당김)
-  whirl: { name: '회오리', type: 'install', src: 'tree', icon: 'icon_wind', color: '#a5f58d', pal: ['#a5f58d', '#f9fbff'], desc: '제자리에서 도는 회오리. 둘레의 적을 빨아들이며 벤다.',
+  whirl: { name: '회오리', type: 'install', src: 'tree', icon: 'icon_whirl', color: '#a5f58d', pal: ['#a5f58d', '#f9fbff'], desc: '제자리에서 도는 회오리. 둘레의 적을 빨아들이며 벤다.',
     levels: [
       { mp: 14, cd: 5, mult: 1, range: 200, radius: 40, dur: 4, mode: 'pulse', interval: 0.5, pull: 30, note: '4초간 끌어당기며 베기' },
       { shots: 2, note: '회오리 2개' },
@@ -309,7 +309,7 @@ export const SKILLS = {
       { mult: 1.8, dur: 5, radius: 56, mp: 18, note: '각성: 반경 56·5초 폭풍' },
     ] },
   // 바람 B(3단계): CC — 돌풍(밀쳐내기)
-  gust: { name: '돌풍', type: 'instant', src: 'tree', icon: 'icon_wind', color: '#c5c8cd', pal: ['#c5c8cd', '#a5f58d'], desc: '둘레의 적을 한꺼번에 불어 날린다.',
+  gust: { name: '돌풍', type: 'instant', src: 'tree', icon: 'icon_gust', color: '#c5c8cd', pal: ['#c5c8cd', '#a5f58d'], desc: '둘레의 적을 한꺼번에 불어 날린다.',
     levels: [
       { mp: 16, cd: 8, mult: 1.2, radius: 72, push: 48, slow: 1.5, note: '반경 72 밀쳐내기 + 둔화' },
       { waves: 2, note: '돌풍 두 번' },
@@ -318,7 +318,7 @@ export const SKILLS = {
       { mult: 2.2, radius: 96, mp: 20, note: '각성: 반경 96 폭풍' },
     ] },
   // 바람 A(4단계): 딜 — 회오리 포탄(관통 저속탄)
-  tornado: { name: '용오름', type: 'auto', src: 'tree', icon: 'icon_wind', color: '#a5f58d', pal: ['#a5f58d', '#c5c8cd'], desc: '느릿느릿 굴러가며 길 위의 적을 모두 꿰뚫는다.',
+  tornado: { name: '용오름', type: 'auto', src: 'tree', icon: 'icon_tornado', color: '#a5f58d', pal: ['#a5f58d', '#c5c8cd'], desc: '느릿느릿 굴러가며 길 위의 적을 모두 꿰뚫는다.',
     levels: [
       { mp: 10, cd: 4, mult: 10, range: 220, shots: 1, speed: 110, radius: 0, pierce: true, life: 2.0, note: '꿰뚫는 용오름 1개' },
       { pull: 40, note: '지나가며 끌어당김' },
@@ -327,7 +327,7 @@ export const SKILLS = {
       { shots: 2, mult: 15, mp: 13, note: '각성: 용오름 2개' },
     ] },
   // 바람 B(5단계): 서포트 — 순풍(이동 ×1.6, 기존 buff 'sprint')
-  tailwind: { name: '순풍', type: 'instant', src: 'tree', icon: 'icon_wind', color: '#a5f58d', pal: ['#a5f58d', '#f9fbff'], desc: '등 뒤에 바람이 붙어 발이 가벼워진다.',
+  tailwind: { name: '순풍', type: 'instant', src: 'tree', icon: 'icon_tailwind', color: '#a5f58d', pal: ['#a5f58d', '#f9fbff'], desc: '등 뒤에 바람이 붙어 발이 가벼워진다.',
     levels: [
       { mp: 20, cd: 22, mult: 0, buff: 'sprint', dur: 6, note: '6초간 이동 속도 증가' },
       { dur: 8, note: '지속 6→8초' },
@@ -393,7 +393,7 @@ export const SKILL_LOOK = {
   arc_bolt: { castFx: 'arcCast', hitFx: 'zapHit', hitBoom: 'arcFork' },
   whirl: { tex: 'p_tornado', castFx: 'skillMotif', motif: 'gust', hitFx: 'hitSpark', hitBoom: null, fx: 'whirlFloor', sustainFx: 'whirlFloor', areaFill: 0, endFx: 'gustFade' },
   gust: { castFx: 'skillMotif', motif: 'gust', fx: 'windBurst', areaFill: 0, hitFx: 'hitSpark', hitMotif: 'slash', hitBoom: 'windBurst', sustainFx: 'whirlFloor', endFx: 'gustFade' },
-  tornado: { tex: 'p_tornado', shape: 'flick', box: [2.5, 2.5], castFx: 'skillMotif', motif: 'gust', hitFx: 'hitSpark', hitMotif: 'slash', hitBoom: 'windBurst', alwaysTrail: true },
+  tornado: { tex: 'p_twister', shape: 'flick', box: [2.5, 2.5], castFx: 'skillMotif', motif: 'gust', hitFx: 'hitSpark', hitMotif: 'slash', hitBoom: 'windBurst', alwaysTrail: true },
   tailwind: { castFx: 'skillMotif', motif: 'gust', sustainFx: 'aura', hitFx: 'hitSpark', hitBoom: 'windBurst', endFx: 'gustFade' },
   // 2차 모듈(설계안 4.3·8.1 7단계): 냉기 장판 frostMote · 대지 적중 clodHit·터짐 earthBurst·장판 leafFall · 전격 장판 staticFloor·소멸 sparkFade · 화염 소멸 ashFade · 마력 방패 파괴 manaShatter
   recall: {},

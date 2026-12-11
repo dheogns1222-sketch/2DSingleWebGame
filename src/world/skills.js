@@ -4,7 +4,7 @@ import { SKILLS, SLOT_LEVELS, MANA, mpCost } from '../data.js';
 import { stats, maxSlots } from '../state.js';
 import { resolveSkill, skillLv } from '../sim/skillLevels.js';
 import { sfx } from '../audio.js';
-import { hitstopGate, fxPalette, fanOffsets, FX_R, FX_CAP, AWAKEN_FX, awakenLook, flashFor, fxScaleFor, calmFor, calmLifeFor, blastFills, zoneFillFor, skillFlashFor, statusTextGate, boomLook, hitFlashGate } from '../sim/skillFx.js';
+import { hitstopGate, fxPalette, fanOffsets, FX_R, FX_CAP, AWAKEN_FX, awakenLook, flashFor, fxScaleFor, calmFor, calmLifeFor, blastFills, zoneFillFor, skillFlashFor, statusTextGate, boomLook, hitFlashGate, capWhite, WHITE_CAP, HIT_FILL, BOSS_BOOM, CALM_FX } from '../sim/skillFx.js';
 import { dotRing } from '../sim/pixelMotion.js';
 import { BRANCHES, NODE_OF } from '../data/skillTree.js';
 import { autoUnlocks, nodeState } from '../sim/skillTree.js';
@@ -216,12 +216,19 @@ export const skillsMethods = {
    *  크기 상한 FX_CAP, Lv4+는 반투명(진할수록 보스·탄이 가려지므로) */
   skFx(sk, name, x, y, o = {}) {
     const g = (this.fxGate ||= {}), k = sk.id + name + (o.tag || ''), now = this.time.now, last = g[k];
-    if (last && now - last.t < 160 && Math.hypot(last.x - x, last.y - y) < 40) return;
+    if (last && now - last.t < (o.gap || 160) && Math.hypot(last.x - x, last.y - y) < 40) return;
     g[k] = { t: now, x, y };
+    // r6: 보스 몸 위 폭발(smallBoom·bigBoom)은 스킬 구분 없이 BOSS_BOOM.gap에 한 번·반투명(화염 연타가 보스를 노란 덩이 다발로 덮음)
+    if (CALM_FX.includes(name) && this.enemies.getChildren().some((e) => e.active && e.isBoss && Math.abs(e.x - x) < 28 && Math.abs(e.y - y) < 28)) {
+      const bk = g['boss' + name];
+      if (bk && now - bk < BOSS_BOOM.gap) return;
+      g['boss' + name] = now; o = { ...o, alpha: Math.min(o.alpha ?? 1, BOSS_BOOM.alpha) };
+    }
     const scale = fxScaleFor(name, o.scale ?? sk.vis.scale), lv = sk.slv || 1, life = calmLifeFor(name, lv); // 배율 상한(FX_CAP·bigBoom 1배)
     // flash: 섬광 원판 축소 · calm·life: Lv3+ 폭발 연기·잔류 줄임 · dots: critHit 도트 불티
     const bl = boomLook(sk, name); // r4: 폭발 연기 어두운 팔레트·반투명(흰 불투명 덩이 금지)
-    this.fx.spawn(name, x, y, { palette: bl ? bl.palette : fxPalette(sk), alpha: Math.min(bl ? bl.alpha : 1, sk.slv >= 4 ? FX_CAP.alphaHigh : 1), flash: flashFor(name, lv), calm: calmFor(name, lv), ...(life ? { life } : {}), dots: true, ...o, scale });
+    const pal0 = bl ? bl.palette : fxPalette(sk), pal = WHITE_CAP.includes(name) ? capWhite(pal0) : pal0; // r6: 섬광형 흰 끝 → 램프 색
+    this.fx.spawn(name, x, y, { palette: pal, alpha: Math.min(bl ? bl.alpha : 1, sk.slv >= 4 ? FX_CAP.alphaHigh : 1), flash: flashFor(name, lv), calm: calmFor(name, lv), ...(life ? { life } : {}), dots: true, ...o, scale });
   },
   /** 사거리 안 적(가까운 순) */
   enemiesNear(x, y, r) {
@@ -290,7 +297,7 @@ export const skillsMethods = {
     if (sk.hitMotif) this.skFx(sk, 'skillMotif', x, y, { kind: sk.hitMotif, lv: sk.slv || 1, dir: ang, r: sk.hitMotif === 'thorns' ? Math.min(16, Math.round((sk.radius || 40) / 4)) : 0, scale: 1, tag: 'hm' });
     // Lv3+: 적중 2차 폭발(data SKILL_LOOK.hitBoom — 원소별. smallBoom은 불꽃·연기 입자가 팔레트와 무관하게 주황이라 불·연금만)
     const hb = sk.hitBoom === undefined ? 'smallBoom' : sk.hitBoom;
-    if (sk.slv >= 3 && !exploded && hb) this.skFx(sk, hb, x, y + 2, { tag: 'boom', ...(hb === 'iceShatter' ? { scale: 2 } : hb === 'castGlint' ? { kind: 'ring', scale: 1 } : SMALL_BOOM.includes(hb) ? { scale: 1 } : {}) });
+    if (sk.slv >= 3 && !exploded && hb) this.skFx(sk, hb, x, y + 2, { tag: 'boom', ...(e?.isBoss ? { gap: BOSS_BOOM.gap, alpha: BOSS_BOOM.alpha } : {}), ...(hb === 'iceShatter' ? { scale: 2 } : hb === 'castGlint' ? { kind: 'ring', scale: 1 } : SMALL_BOOM.includes(hb) ? { scale: 1 } : {}) });
     if (sk.shards) this.shards(sk, x, y, dmg, e);                        // Lv4 2차 효과: 파편
     if (sk.embers) this.emberAt(sk, x, y, dmg);                          // 화염 티어: 잔불
     this.skillImpact(sk, x, y, e);
@@ -302,8 +309,8 @@ export const skillsMethods = {
     if (v.shake) this.shake(60, v.shake);
     if (v.hitstop && hitstopGate(this.hsGate || (this.hsGate = {}), this.time.now)) {
       this.hitstopUntil = this.time.now + v.hitstop;
-      this.skFx(sk, 'critHit', x, y);
-      if (e && e.active && hitFlashGate(e, this.time.now)) { e.setTintFill(0xffffff); this.later(70, () => e.active && e.clearTint()); }
+      this.skFx(sk, 'critHit', x, y, { scale: 1, alpha: 0.6 }); // r6: 방패 파괴·Lv5 적중 흰 햇살 → 1배·반투명·흰 끝 없음
+      if (e && e.active && hitFlashGate(e, this.time.now)) { e.setTintFill(HIT_FILL); this.later(70, () => e.active && e.clearTint()); }
     }
   },
 
@@ -467,10 +474,12 @@ export const skillsMethods = {
       list.push(nx);
     }
     const g = this.add.graphics().setDepth(850);
-    g.lineStyle(2 + sk.vis.scale, this.skCol(sk), 0.85);
+    g.fillStyle(this.skCol(sk), 0.85); // r6: 3~4px AA 직선 빔이 번개와 따로 그어져 대상을 가림 → 1px 정수 점선(2칸 찍고 1칸 비움)
     let px = from.x, py = from.y;
     list.forEach((e, k) => {
-      g.lineBetween(px, py, e.x, e.y); px = e.x; py = e.y;
+      const x0 = Math.round(px), y0 = Math.round(py), n = Math.max(1, Math.abs(Math.round(e.x) - x0), Math.abs(Math.round(e.y) - y0));
+      for (let s = 0; s <= n; s++) if (s % 3 !== 2) g.fillRect(Math.round(x0 + ((e.x - x0) * s) / n), Math.round(y0 + ((e.y - y0) * s) / n), 1, 1);
+      px = e.x; py = e.y;
       this.later(k * 70, () => {
         if (!e.active) return;
         this.skFx(sk, sk.hitFx || 'hitSpark', e.x, e.y); // data SKILL_LOOK.hitFx(사슬 darkBoom, 번개 zapHit)

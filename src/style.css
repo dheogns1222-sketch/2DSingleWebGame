@@ -14,7 +14,7 @@
   --r: 4px;
 }
 * { box-sizing: border-box; }
-html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); overflow: hidden;
+html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); overflow: hidden; word-break: keep-all; overflow-wrap: anywhere; /* 한국어 어절 단위 줄바꿈("바람 칼/날" 방지), 너무 긴 한 어절만 쪼갬 */
   font: 13px/1.45 var(--font-body); user-select: none; }
 #stage { position: fixed; inset: 0; }
 #stage canvas { image-rendering: pixelated; }
@@ -371,9 +371,9 @@ body:has(#bossbar.show) #tip, body:has(#bosscard.show) #tip { display: none; } /
 #bosscard .lb { position: absolute; left: 0; right: 0; height: 12vh; background: #000; animation: lbin 0.5s ease-out; }
 #bosscard .lb.top { top: 0; } #bosscard .lb.bot { bottom: 0; }
 @keyframes lbin { from { height: 0; } }
-#bosscard .bc { position: absolute; left: 0; right: 0; bottom: 16vh; text-align: center; animation: bcin 2.6s ease-out both; }
+#bosscard .bc { position: absolute; left: 0; right: 0; bottom: 1.5vh; z-index: 1; /* 아래 레터박스 안 — 보스 발밑을 덮지 않게 */ text-align: center; animation: bcin 2.6s ease-out both; }
 #bosscard .bc small { display: inline-block; color: #ffd2d2; letter-spacing: 4px; font-size: 16px; font-weight: 700; padding: 2px 12px; margin-bottom: 4px; background: rgba(10, 6, 14, 0.72); border: 1px solid rgba(255, 138, 138, 0.55); border-radius: 3px; text-shadow: 1px 0 #000, -1px 0 #000, 0 1px #000, 0 -1px #000; } /* 부제 가독성: 크기·대비 + 배경판·1px 외곽선 */
-#bosscard .bc b { display: block; font-size: clamp(28px, 5vw, 46px); letter-spacing: 8px; text-shadow: 0 0 18px rgba(255, 50, 50, 0.6), 0 2px 4px #000; }
+#bosscard .bc b { display: block; font-size: clamp(24px, 4vw, 38px); line-height: 1.15; letter-spacing: 8px; text-shadow: 0 0 18px rgba(255, 50, 50, 0.6), 0 2px 4px #000; }
 @keyframes bcin { 0% { opacity: 0; transform: scale(1.3); letter-spacing: 30px; } 25% { opacity: 1; transform: scale(1); } 85% { opacity: 1; } 100% { opacity: 0; } }
 #fish { position: fixed; left: 50%; bottom: 22%; transform: translateX(-50%); display: none; z-index: 30; }
 #fish.show { display: block; }
@@ -473,11 +473,11 @@ body.on-title #wlabels { display: none; }
 #dmgnums { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
 body.on-title #dmgnums { display: none; }
 #dmgnums .dmg { position: absolute; left: 0; top: 0; font-family: "Galmuri11", var(--font-ui); font-weight: 700; font-size: 17px; line-height: 1; color: var(--c);
-  text-shadow: -2px 0 #0b0a12, 2px 0 #0b0a12, 0 -2px #0b0a12, 0 2px #0b0a12, -1px -1px #0b0a12, 1px 1px #0b0a12, -1px 1px #0b0a12, 1px -1px #0b0a12;
+  text-shadow: -2px 0 #0b0a12, 2px 0 #0b0a12, 0 -2px #0b0a12, 0 2px #0b0a12, -1px -1px #0b0a12, 1px 1px #0b0a12, -1px 1px #0b0a12, 1px -1px #0b0a12, 2px 2px #0b0a12, -2px 2px #0b0a12, 0 3px #0b0a12; /* 아래쪽 두꺼운 그림자: 연두(바람) 숫자가 풀 위에서도 떠 보이게 */
   transition: opacity 0.45s, margin-top 0.45s; will-change: transform; white-space: nowrap; }
 #dmgnums .dmg.basic { font-size: 14px; }
 #dmgnums .dmg.small { font-size: 13px; }
-#dmgnums .dmg.lab { background: rgba(10, 6, 14, 0.7); padding: 1px 4px; border-radius: 2px; } /* 상태 글자 배경판(겹쳐도 읽히게) */
+#dmgnums .dmg.lab { background: rgba(10, 6, 14, 0.88); padding: 1px 4px; border-radius: 2px; font-size: 12px; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.4); text-shadow: none; } /* 상태 글자: 흰 테 꼬리표 모양 — 같은 계열 색 숫자(전격 vs 기절)와 모양으로 구별 */
 #dmgnums .dmg.pop { animation: dmgpop 0.16s steps(2); }
 #dmgnums .dmg.out { opacity: 0; margin-top: -18px; }
 @keyframes dmgpop { 0% { font-size: 21px; } 100% { } }

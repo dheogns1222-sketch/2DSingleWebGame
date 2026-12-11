@@ -29,6 +29,7 @@ export function create(o) {
         const x = l.x + sw, y = l.y - Math.round(l.h * (1 - k));
         if (u > 0.8 && (x + y) % 2) continue;
         const flat = k >= 1 || sw === 0;                          // 바닥·흔들림 가운데 = 가로로 누움, 기울 땐 대각
+        p.px(x, y + 1, C[0]);                                     // r6: 아래 1px 어두운 그림자(풀 바닥 위 가독성)
         p.px(x, y, C[7]);
         p.px(x + (sw < 0 ? -1 : 1), flat ? y : y - 1, k >= 1 ? C[5] : C[6]);
       }

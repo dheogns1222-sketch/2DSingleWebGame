@@ -397,6 +397,9 @@ function makeSkillArt(scene) {
   // 회오리 포탄·회오리 설치: 깔때기 회오리(깜박 2프레임 = 줄무늬가 돌아 보임, 회전 없음) 10×10
   dotTex(scene, 'p_tornado', ['sSNNSSs.', '.NwSSNN.', '.sSNNSs.', '..NwSN..', '..sSNs..', '...NS...', '...sN...', '....s...'], OUTLINE.wind);
   dotTex(scene, 'p_tornado1', ['.sSSNNSs', '.NNSSwN.', '.sSNNSs.', '..NSwN..', '..sNSs..', '...SN...', '...Ns...', '...s....'], OUTLINE.wind);
+  // r6 용오름 전용 큰 깔때기 14×14(8×8 회오리 포탄은 탄 판정 19px 안에서 점처럼 보였다)
+  dotTex(scene, 'p_twister', ['sSSNNNSSNNs.', '.NNwSSNNSSN.', '.sSSNNSSNNs.', '..NNSSwNNS..', '..sSNNSSNs..', '...NwSSNN...', '...sSNNSs...', '....NSwN....', '....sNSs....', '.....NS.....', '.....sN.....', '......s.....'], OUTLINE.wind);
+  dotTex(scene, 'p_twister1', ['.sSSNNNSSNNs', '.NSSNNwSSNN.', '.sNNSSNNSSs.', '..SSNNSSwN..', '..sNNSSNNs..', '...SSNNwS...', '...sNNSSs...', '....SNNS....', '....sSwN....', '.....SN.....', '.....Ns.....', '.....s......'], OUTLINE.wind);
   dotTex(scene, 'p_spark',['Y....Y', '.YyyY.', '.ywwy.', '.ywwy.', '.YyyY.', 'Y....Y'], OUTLINE.volt);
   dotTex(scene, 'p_spark1', ['..YY..', '..yy..', 'YywwyY', 'YywwyY', '..yy..', '..YY..'], OUTLINE.volt);
   // 영혼 흡수: 보라 넋 구슬 8×8 (꼬리 흔들림 2프레임)

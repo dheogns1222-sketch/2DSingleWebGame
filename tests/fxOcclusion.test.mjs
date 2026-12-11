@@ -219,3 +219,44 @@ test('5원소 신규 모듈(설계안 5.1): 폭발형은 CALM_LIFE 수명 상한
   for (const n of ['windBurst', 'whirlFloor', 'arcFork', 'iceSpikes', 'boltStrike']) assert.ok(CALM_LIFE[n] > 0 && CALM_LIFE[n] <= 0.6, n);
   for (const n of ['arcCast', 'arcFork', 'boltStrike']) assert.ok(FLASHY.includes(n), n);
 });
+
+test('r6: 흰 핵·흰 구름·가림 상한(재감사5 우선순위 1~4)', async () => {
+  const S = await import('../src/sim/skillFx.js');
+  const { readFileSync } = await import('node:fs');
+  const hot = (h) => [1, 3, 5].every((i) => parseInt(h.slice(i, i + 2), 16) >= 0xe8);
+  // 섬광형(critHit·arcFork·arcCast·zapHit·boltStrike) 팔레트에 흰 끝이 남지 않는다
+  for (const pal of [['#161325', '#35373e', '#786f45', '#e5b34b', '#a3c9ed', '#c5c8cd', '#fae47c', '#f9fbff'], ['#000000', '#111111', '#222222', '#333333', '#444444', '#555555', '#ffffff', '#ffffff']])
+    assert.ok(!S.capWhite(pal).some(hot), pal.join());
+  for (const n of ['critHit', 'arcFork', 'arcCast', 'zapHit', 'boltStrike']) assert.ok(S.WHITE_CAP.includes(n), n);
+  // 피격 실루엣은 순백이 아니고 밝은 픽셀 기준(R>225·G>215·B>170) 아래
+  const r = S.HIT_FILL >> 16, g = (S.HIT_FILL >> 8) & 255, b = S.HIT_FILL & 255;
+  assert.ok(!(r > 225 && g > 215 && b > 170));
+  const en = readFileSync(new URL('../src/world/enemies.js', import.meta.url), 'utf8'), sk = readFileSync(new URL('../src/world/skills.js', import.meta.url), 'utf8');
+  assert.doesNotMatch(en, /setTintFill\(0xffffff\)/);
+  assert.doesNotMatch(sk, /setTintFill\(0xffffff\)/);
+  assert.match(sk, /'critHit', x, y, \{ scale: 1, alpha: 0\.6 \}/);
+  // 연기·기둥 상한, 유성 Lv5 각성 조용히, 보스 대상 2차 폭발 간격
+  assert.ok(S.BOOM_ALPHA.high <= 0.45 && S.BOOM_ALPHA.pulse <= 0.42);
+  assert.ok(S.CALM_LIFE.bigBoom <= 0.45 && S.CALM_LIFE.flamePillar <= 0.35);
+  assert.ok(S.awakenLook(5, 'meteor').alpha <= 0.3 && S.awakenLook(5, 'meteor').scale <= 0.5);
+  assert.ok(S.BOSS_BOOM.gap >= 400 && S.BOSS_BOOM.alpha <= 0.5);
+  assert.ok(sk.includes('CALM_FX.includes(name) && this.enemies.getChildren().some((e) => e.active && e.isBoss'), '보스 위 폭발 간격·반투명');
+  // 증류체 화구·응축 방울 예고: 채운 원 대신 점선 고리
+  const boss = readFileSync(new URL('../src/world/boss.js', import.meta.url), 'utf8');
+  const zones = boss.slice(boss.indexOf('  fbZones(b, a) {'), boss.indexOf('  fbZones(b, a) {') + 1200);
+  assert.doesNotMatch(zones, /fillCircle/);
+  assert.match(zones, /dotRing\(z\.r/);
+});
+
+test('r6: 번개(zapHit) 약화 섬광에 순백 없음 · 연쇄 빔은 1px 점선', async () => {
+  const { readFileSync } = await import('node:fs');
+  const z = readFileSync(new URL('../src/vendor/pixelfx/fx/lightning/zap-hit.js', import.meta.url), 'utf8');
+  assert.equal((z.match(/\bWHITE\b/g) || []).length, 2, 'import + HOT 정의만');
+  assert.ok(z.includes('if (FL < 1) p.lightK = lk0 * 0.15') && z.includes('p.lightK = lk0;'), '약화 섬광 빛 가산 0.15배(순백 핵 포화 방지)');
+  const c = readFileSync(new URL('../src/vendor/pixelfx/fx/impacts/crit-hit.js', import.meta.url), 'utf8');
+  assert.match(c, /W0 = fl < 1 \? C\[6\] : WHITE/);
+  assert.ok(c.includes('if (FL < 1) p.lightK = lk0 * 0.3') && c.includes('p.lightK = lk0;'), 'critHit 약화 섬광 빛 가산 0.3배');
+  const sk = readFileSync(new URL('../src/world/skills.js', import.meta.url), 'utf8');
+  const ch = sk.slice(sk.indexOf('castChain(t, sk'), sk.indexOf('castChain(t, sk') + 2500);
+  assert.doesNotMatch(ch, /lineBetween/);
+});

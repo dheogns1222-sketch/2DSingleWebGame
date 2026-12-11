@@ -9,7 +9,7 @@ import { AI_DEFAULTS, newAI, nextMobState, wanderStep, newStuck, trackStuck, agg
 import { createSpawner, normalizePoints, MIN_PLAYER_DIST } from '../sim/spawner.js';
 import { separationVectors } from '../sim/separation.js';
 import { rand } from '../sim/rng.js';
-import { hitFlashGate, DEATH_POOF } from '../sim/skillFx.js';
+import { hitFlashGate, DEATH_POOF, HIT_FILL } from '../sim/skillFx.js';
 import { stunTick } from '../sim/skillFx.js';
 import { dmgShow, elemOf } from './dmgtext.js';
 import { devLog, devDmg, devMana, devShieldAbs } from '../devhook.js';
@@ -249,7 +249,7 @@ export const enemiesMethods = {
     if (e.ai) e.ai = aggroOnHit(e.ai); // 피격 어그로
     e.hitByPlayer = true;
     // r4: 흰 실루엣은 같은 대상 250ms에 한 번, 화면 전체로도 80ms에 한 마리만(범위 피해로 붙은 몹들이 한 덩어리 흰 막이 됨). 나머지는 옅은 붉은 틴트
-    if (hitFlashGate(e, this.time.now)) { if (hitFlashGate(this._wf ||= {}, this.time.now, 80)) e.setTintFill(0xffffff); else e.setTint(0xff9a8a); }
+    if (hitFlashGate(e, this.time.now)) { if (hitFlashGate(this._wf ||= {}, this.time.now, 80)) e.setTintFill(HIT_FILL); else e.setTint(0xff9a8a); } // r6: 순백 → HIT_FILL(흰 구름 덩이)
     this.time.delayedCall(60, () => { if (!e.active) return; if (e.eliteTint) e.setTint(e.eliteTint); else if (e.sealed) e.setTint(0x6a5a8a); else if (e.stun > 0 && e.freezeSk) e.setTint(this.hexCol(e.freezeSk.freezeTint || '#a569bd')); else e.clearTint(); }); // 시간 정지 중 맞아도 보라 틴트 유지(해제는 unfreeze)
     if (!e.isBoss) this.morph(e, 1.25, 0.75, 60);
     if (this.settings.dmgNumbers) dmgShow(this, e, amt, elemOf(sk || this._dmgSk, color)); // 원소 색·같은 원소 누적(src/world/dmgtext.js)

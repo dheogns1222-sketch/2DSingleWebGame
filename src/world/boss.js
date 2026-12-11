@@ -10,7 +10,7 @@ import { introOf, fxPoints, stepOf, PHASE_CUT } from '../sim/bossIntro.js';
 import { rand } from '../sim/rng.js';
 import { devLog } from '../devhook.js';
 import { pixelSquash } from './enemies.js';
-import { pixelBob } from '../sim/pixelMotion.js';
+import { pixelBob, dotRing } from '../sim/pixelMotion.js';
 import { FINAL_ID, FB_PHASES, FB_RULE, TEAL, TEAL_HEX, ABSORB, burnerSockets, zonePlan, inHeatRing, spillItems, absorbPlan, guardMul, resonanceDue } from '../sim/finalBoss.js';
 import { ENV_RAMP } from '../sim/bossEnv.js';
 
@@ -1069,8 +1069,11 @@ export const bossMethods = {
     const p = this.player, burn = a.type === 'burners';
     for (const z of zonePlan(a, b.home, { x: p.x, y: p.y }, rand)) {
       this.fbLater(z.warnAt * 1000, () => this.warnShape((g) => {
-        g.fillStyle(burn ? 0xff5a1a : 0x8a3ab0, 0.45).fillCircle(z.x, z.y, z.r);
-        g.lineStyle(1, burn ? 0xffd0a0 : 0xd07aff, 1).strokeCircle(z.x, z.y, z.r);
+        // r6: 반투명 채운 원 9개가 바닥을 덮음 → 1px 점선 2겹 + 가운데 십자(위치·반경·시간은 그대로)
+        const c0 = burn ? 0xff5a1a : 0x8a3ab0, c1 = burn ? 0xffd0a0 : 0xd07aff, X = Math.round(z.x), Y = Math.round(z.y);
+        g.fillStyle(c1, 1); for (const [px, py] of dotRing(z.r, 2, 1)) g.fillRect(X + px, Y + py, 1, 1);
+        g.fillStyle(c0, 1); for (const [px, py] of dotRing(Math.max(2, z.r - 3), 1, 2)) g.fillRect(X + px, Y + py, 1, 1);
+        g.fillRect(X - 2, Y, 5, 1); g.fillRect(X, Y - 2, 1, 5);
       }, z.boomAt - z.warnAt));
       this.fbLater(z.boomAt * 1000, () => {
         this.fx.spawn(burn ? 'flamePillar' : 'zapHit', z.x, z.y, { palette: burn ? ENV_RAMP.ember : ENV_RAMP.voidBolt });

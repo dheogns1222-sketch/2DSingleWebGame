@@ -167,7 +167,7 @@ export const maploaderMethods = {
       A.collider(this.enemies, this.layer, null, (e) => !e.def.flyer),
       A.collider(this.enemies, this.solids, null, (e) => !e.def.flyer),
       A.collider(this.bullets, this.layer, (b) => this.killBullet(b)),
-      A.collider(this.bullets, this.solids, (b) => this.killBullet(b)),
+      A.collider(this.bullets, this.solids, (b) => this.killBullet(b), (b) => !b.pierce), // 관통탄(용오름 등)은 표지판·소품에 닿아도 계속 굴러감(I-51). 벽 타일(layer)에서는 사라짐
       A.collider(this.ebullets, this.layer, (b) => b.destroy()),
       A.overlap(this.bullets, this.enemies, (b, e) => this.bulletHit(b, e)),
       A.overlap(this.player, this.enemies, (p, e) => this.hurtPlayer(e.def.dmg, e)),

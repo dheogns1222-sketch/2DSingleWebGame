@@ -5,6 +5,7 @@ import { TILE, VIEW_W, VIEW_H, MAPS, MANA, manaRegen } from '../data.js';
 import { newState, stats, save, load, hasSave, loadSettings, saveSettings, SLOTS, slotInfo, currentSlot, setCurrentSlot } from '../state.js';
 import { cpOf } from '../sim/levelDesign.js';
 import { skillLv } from '../sim/skillLevels.js';
+import { NOTICES } from '../data/notices.js';
 import { darkCopyHidden } from '../sim/pixelMotion.js';
 import { effTier, tierGainPct } from '../sim/skillTier.js';
 import { buildArt, queueEmbedded } from '../art.js';
@@ -80,6 +81,7 @@ export class World extends Phaser.Scene {
     this.tut = null;
     this.dashState = newDash(dashInfo(s.equip).max); // 불러오기/새 게임 시 대시 초기화
     this.syncLevelSkills(false);
+    if (s.flags.tree5Refund) { delete s.flags.tree5Refund; this.time.delayedCall(s.flags.treeReset ? 4200 : 1500, () => this.ui.toast(NOTICES.tree5Refund.text, NOTICES.tree5Refund.color)); }
     if (s.flags.treeReset) { delete s.flags.treeReset; this.time.delayedCall(1500, () => this.ui.toast('✦ 스킬 트리로 바뀌었다 — 마법 포인트를 모두 돌려받았다 (K에서 다시 투자)', '#f7dc6f')); }
     this.ui.tip(null);
     this.storyQ = [];
@@ -246,7 +248,7 @@ export class World extends Phaser.Scene {
     this.updateEnemies(dt);
     this.updateBoss(dt);
     this.updateZones(dt);
-    this.updateBullets();
+    this.updateBullets(dt);
     this.updateTraps(dt);
     this.updateHazardTiles(dt);
     this.updateRecall(dt);

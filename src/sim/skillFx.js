@@ -96,7 +96,7 @@ export function statusTextGate(e, now, gap = STATUS_TEXT_GAP) {
 export function fxLifeFor(loop, life) { return life > 0 ? life : loop ? LOOP_LIFE : 0; }
 
 /** 각성 이펙트: 계열 → pixelfx 이름 */
-export const AWAKEN_FX = { spiritFlame: 'spiritFlame', snowflake: 'snowflake', zap: 'zapHit', bloom: 'bloom', hex: 'hex', rune: 'rune', halo: 'halo' };
+export const AWAKEN_FX = { spiritFlame: 'spiritFlame', snowflake: 'snowflake', zap: 'zapHit', bloom: 'bloom', hex: 'hex', rune: 'rune', halo: 'halo', windBurst: 'snowflake' }; // windBurst: 바람 전용 모듈(설계안 4.3) 전까지 임시
 /** 노드 단계(1~5) → 각성 이펙트 크기·진하기·재생 속도. 가림 최소화: 크기 ≤ 0.85, 진하기 ≤ 0.62, 1초 안팎으로 끝 */
 export function awakenLook(tier, skillId) {
   const t = Math.max(1, Math.min(5, tier));

@@ -10,6 +10,8 @@ import { cumulativeExp, REGIONS } from './progression.js';
 import { BRANCHES, TIER_LV } from '../data/skillTree.js';
 import { REGION_LV, OLD_REF_LV, FIELD_BOSS, LORD_OF, LT_OF, GEAR_LV, MAP_REGION, BAND_MIN, HUNT_SHARE, bandOf, mapLv, mapsOf, bossLv, bossKind, regionMobLv, cpOf } from './levelDesign.js';
 import { bossDpsMul } from './finalBoss.js';
+import { castInfo } from './skillDps.js';
+import { prevOf } from './skillTree.js';
 import { eachStep, patternDpsMul, cutSec } from './bossPattern.js';
 
 export const BASIC_MULT = 0.9, BASIC_CD = 0.3;   // combat.js basicAttack
@@ -53,14 +55,14 @@ export function playerAt(lv) {
   return s;
 }
 
-/** 스킬 1회 시전당 단일 대상 피해 · 주기(초) · 마나 */
-function castInfo(sk, atk) {
-  const base = atk * sk.mult, shots = 1 + 0.5 * ((sk.shots || 1) - 1), waves = sk.waves || 1; // 다발은 단일 표적에 절반만 적중
-  let dmg = base * shots * waves;
-  if (sk.mode === 'turret') dmg = base * (sk.dur / sk.interval) * shots;
-  else if (sk.mode === 'pulse') dmg = base * (sk.dur / sk.interval);
-  else if (sk.type === 'mine' || sk.chain) dmg = base;
-  return { dmg, cd: Math.max(sk.cd || 1, 0.6), mp: sk.mp || 0 };
+// 스킬 1회 시전당 단일 대상 피해 · 주기(초) · 마나 = skillDps.castInfo(단계별 DPS지수 표와 같은 식)
+
+/** 고른 스킬(pick)을 쓰려고 낸 해금비: 포인트 해금 노드(treePaid) + 그 선행 사슬, 선행마다 Lv2 투자 1. lv(투자표)의 선행 레벨을 2로 올린다 */
+function unlockCost(s, pick, lv) {
+  const need = new Set(), prevs = new Set();
+  for (const id of pick) for (let x = id; x && s.treePaid?.[x]; x = prevOf(x)) { need.add(x); const pv = prevOf(x); if (pv) prevs.add(pv); }
+  for (const pv of prevs) if (lv[pv]) lv[pv] = Math.max(lv[pv], 2);
+  return need.size + prevs.size;
 }
 
 /** 스킬 투자: 슬롯 수만큼 상위 스킬에 포인트를 한계효용 순으로 배분(최대 Lv5). 반환 {id: lv} */
@@ -69,7 +71,9 @@ export function investSkills(s) {
   const dmgOf = (id, k) => { const sk = resolveSkill(id, k); return sk.mult > 0 && !sk.buff && !sk.heal ? castInfo(sk, atk).dmg / castInfo(sk, atk).cd : 0; };
   const pick = s.skills.filter((id) => id !== 'recall').map((id) => [id, dmgOf(id, 3)]).sort((a, b) => b[1] - a[1]).slice(0, slots).map((x) => x[0]);
   const lv = Object.fromEntries(pick.map((id) => [id, 1]));
-  let pts = (s.lv - 1) + s.quests.done.length - Object.keys(s.treePaid || {}).length; // 노드 해금에 쓴 포인트 제외
+  // 노드 해금비: 쓰는(슬롯에 든) 원소 노드와 그 선행 사슬만 낸다(해금 1 + 선행 Lv2 투자 1). 5원소 개편 뒤 노드가 늘어도
+  // '모든 노드를 산다'는 가정 때문에 시뮬 dps가 깎이지 않게(설계안 8.3 리스크). 선행 노드가 슬롯에 있으면 Lv2부터 시작
+  let pts = (s.lv - 1) + s.quests.done.length - unlockCost(s, pick, lv);
   while (pts > 0) {
     let best = null, gain = 0;
     for (const id of pick) {

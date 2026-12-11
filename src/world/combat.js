@@ -127,7 +127,7 @@ export const combatMethods = {
     return b;
   },
 
-  updateBullets() {
+  updateBullets(dt = 0) {
     for (const b of this.bullets.getChildren()) {
       if (!b.active) continue;
       if (b.target) {
@@ -138,6 +138,7 @@ export const combatMethods = {
         }
       }
       const ang = Math.atan2(b.body.velocity.y, b.body.velocity.x);
+      if (b.sk?.pull && dt) this.pullAround(b.x, b.y, 36, b.sk.pull, dt, b.sk); // 회오리 포탄 Lv2+: 지나가며 끌어당김
       // 스킬 탄 모양(data SKILL_LOOK.shape): 도트를 비스듬히 돌리지 않는다(돌리면 도트가 찌그러짐)
       if (b.shape === 'dir') {
         // 8방향: 짝수 = 키(0°), 홀수 = 키_d(45°), 둘 다 90° 단위로만 돌림 → 픽셀 격자 그대로
@@ -176,6 +177,7 @@ export const combatMethods = {
     if (b.sk?.drain) { const st = stats(this.state); this.state.hp = Math.min(st.hp, this.state.hp + b.dmg * b.sk.drain); }
     if (b.sk?.drainLook) this.drainWisp(e.x, e.y); // 흡혈 외형: 넋이 시전자에게 날아옴
     if (b.slowOnHit && e.active) e.slow = b.slowOnHit;
+    if (b.sk?.push && e.active) { const v = b.body.velocity, d = Math.hypot(v.x, v.y) || 1; this.knockEnemy(e, e.x - v.x / d, e.y - v.y / d, b.sk.push, b.sk); } // 바람 티어: 탄 진행 방향으로 밀침
     if (b.sk) this.skillHit(b.sk, b.x, b.y, e, b.dmg, Math.atan2(b.body.velocity.y, b.body.velocity.x), !!b.explode);
     else this.fx.spawn('hitSpark', b.x, b.y, { angle: Math.atan2(b.body.velocity.y, b.body.velocity.x) });
     if (b.pierce) { (b.hitSet = b.hitSet || new Set()).add(e); b.target = null; return; }

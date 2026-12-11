@@ -4,9 +4,9 @@ import { SKILLS } from '../src/data.js';
 import { resolveSkill, skillLv, canInvest, invest, pointsEarned, pointsAvailable, refundAll, migrateSkills, MAX_LV } from '../src/sim/skillLevels.js';
 import { migrate, newState } from '../src/state.js';
 
-test('데이터 규격: 스킬 트리 30종 + recall, 5단계, Lv5 각성', () => {
+test('데이터 규격: 스킬 트리 35종 + recall, 5단계, Lv5 각성', () => {
   const core = Object.keys(SKILLS).filter((id) => id !== 'recall');
-  assert.equal(core.length, 30);
+  assert.equal(core.length, 35);
   for (const id of core) {
     assert.equal(SKILLS[id].levels.length, 5, id);
     for (let l = 1; l <= 5; l++) {
@@ -66,7 +66,7 @@ test('마이그레이션: 구 세이브 → v3 스킬 트리(root 4종으로 초
     slots: ['ember', 'sprint', 'wind', 'blessing', null, 'golem'],
   };
   const s = migrate(old);
-  assert.deepEqual(s.skills, ['ember', 'frost', 'wind_blade', 'heal_mist']); // 특수(포자 등)는 게임이 조건으로 자동 해금
+  assert.deepEqual(s.skills, ['ember', 'frost', 'spark', 'wind_blade', 'heal_mist']); // root 5종. 특수(포자 등)는 게임이 조건으로 자동 해금
   for (const id of s.skills) assert.equal(skillLv(s, id), 1);
   assert.equal(s.slots.length, 6);
   assert.equal(s.slots[0], 'ember');

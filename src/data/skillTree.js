@@ -1,4 +1,4 @@
-// 스킬 트리: 원소 4계열(레벨 제한 노드) + 특수 3계열(조건 달성 노드). 스킬 수치는 src/data/skills.js
+// 스킬 트리: 원소 5계열(레벨 제한 노드, 2026-12-11 바람 독립) + 특수 3계열(조건 달성 노드). 스킬 수치는 src/data/skills.js
 // 노드: { id, tier(1~5), path('root'|'A'|'B'), role }. 원소 계열은 root → A(2·4단계) / B(3·5단계) 두 갈래.
 // 해금: 원소 = 단계 레벨(TIER_LV) 이상 + 선행 노드 Lv2 이상 + 마법 포인트 1. root는 Lv1에 자동.
 //       특수 = cond 를 만족하면 자동(무료). 이후 투자는 공통(1포인트 = 1레벨, 최대 5, 5 = 각성)
@@ -35,11 +35,20 @@ export const BRANCHES = {
     ] },
   storm: { name: '전격', kind: 'element', color: '#ffe066', paths: { A: '뇌격(딜)', B: '감전(CC)' }, awaken: 'zap',
     nodes: [
-      { id: 'wind_blade', tier: 1, path: 'root', role: 'dmg' },
-      { id: 'spark', tier: 2, path: 'A', role: 'dmg' },
+      { id: 'spark', tier: 1, path: 'root', role: 'dmg' },
+      { id: 'arc_bolt', tier: 2, path: 'A', role: 'dmg' },
       { id: 'shock_trap', tier: 3, path: 'B', role: 'cc' },
       { id: 'thunder', tier: 4, path: 'A', role: 'dmg' },
       { id: 'chain_stun', tier: 5, path: 'B', role: 'cc' },
+    ] },
+  // 각성 windBurst는 전용 모듈 전까지 snowflake로 대신한다(skillFx AWAKEN_FX)
+  wind: { name: '바람', kind: 'element', color: '#a5f58d', paths: { A: '폭풍(딜)', B: '순풍(CC·서포트)' }, awaken: 'windBurst',
+    nodes: [
+      { id: 'wind_blade', tier: 1, path: 'root', role: 'dmg' },
+      { id: 'whirl', tier: 2, path: 'A', role: 'dmg' },
+      { id: 'gust', tier: 3, path: 'B', role: 'cc' },
+      { id: 'tornado', tier: 4, path: 'A', role: 'dmg' },
+      { id: 'tailwind', tier: 5, path: 'B', role: 'sup' },
     ] },
   earth: { name: '대지', kind: 'element', color: '#7bd389', paths: { A: '생명(회복)', B: '가시·독(CC·딜)' }, awaken: 'bloom',
     nodes: [

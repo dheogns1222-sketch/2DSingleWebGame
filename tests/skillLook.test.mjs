@@ -70,10 +70,11 @@ test('4단계 점검: 빈 단계는 "해당 없음"만 남는다', () => {
 });
 
 test('회귀: 예전 id 하드코딩과 같은 외형·판정', () => {
-  // 투사체 판정: 예전 'bolt' 1.4×0.8 배율은 ice_shard·wind_blade만, 나머지는 1×1
+  // 투사체 판정: 예전 'bolt' 1.4×0.8 배율은 ice_shard·wind_blade만, 신규 회오리 포탄은 큰 판정 2.5×2.5(설계안 1.3), 나머지는 1×1
   for (const id of ACTIVE) {
     const box = SKILL_LOOK[id].box;
     if (id === 'ice_shard' || id === 'wind_blade') assert.deepEqual(box, [1.4, 0.8]);
+    else if (id === 'tornado') assert.deepEqual(box, [2.5, 2.5]);
     else assert.equal(box, undefined, `${id}: 판정 배율 변경 금지`);
   }
   // 설치물: 화로 brazier · 용암 totem (그대로) · 숲/독꽃은 새 도트(예전엔 rune 텍스처가 없어 불 토템으로 나옴)

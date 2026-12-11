@@ -39,6 +39,10 @@ export const TIER_FX = {
     { when: (sk) => sk.chain || sk.type === 'mine', field: 'chain', add: [0, 1, 2, 3], label: (v) => `연쇄 +${v}` },
     { when: dealer, field: 'shards', add: [0, 1, 2, 3], label: (v) => `전격 파편 +${v}` },
   ] },
+  wind: { name: '돌풍', ops: [
+    { when: has('buff'), field: 'dur', add: [0, 1, 2, 3], label: (v) => `지속 +${v}초` },
+    { when: dealer, field: 'push', add: [0, 12, 20, 32], label: (v) => `밀쳐내기 +${v}px` },
+  ] },
   earth: { name: '둔화·재생', ops: [
     { when: dealer, field: 'slow', add: [0, 1, 1.5, 2.5], label: (v) => `둔화 +${v}초` },
     { when: has('heal'), field: 'regen', add: [0, 1, 2, 3], label: (v) => `재생 +${v}초` },

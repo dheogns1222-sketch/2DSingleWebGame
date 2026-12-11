@@ -6,6 +6,8 @@
 //   absorb(방패 흡수량) reflect(되돌림 비율 / 탄 반사) shatter(정지 해제 시 파쇄 피해)
 
 // type: auto(자동 타겟) | instant(즉발) | install(설치) | mine(매설)
+import { ELEMENTS, ASPECTS, SKILL_ELEMENT } from './elements.js';
+
 export const SKILL_TYPES = {
   auto: { name: '자동 타겟', color: '#ff8c42', desc: '사거리 안 가장 가까운 적을 스스로 쫓는다' },
   instant: { name: '즉발', color: '#9ee7ff', desc: '누르는 즉시 내 주변에 발동' },
@@ -63,11 +65,11 @@ export const SKILLS = {
   // ── 레벨 해금 (7)
   ice_shard: { name: '얼음 화살', type: 'auto', src: 'level', lv: 2, icon: 'icon_ice_shard', color: '#7fc8ff', pal: ['#7fc8ff', '#e8f8ff'], desc: '적을 꿰뚫는 유도 얼음 화살.',
     levels: [
-      { mp: 8, cd: 1.2, mult: 2.6, range: 240, shots: 1, speed: 260, radius: 0, slow: 1.5, pierce: true, note: '관통 화살 1발, 1.5초 둔화' },
+      { mp: 4, cd: 1.2, mult: 3.6, range: 240, shots: 1, speed: 260, radius: 0, slow: 1.5, pierce: true, note: '관통 화살 1발, 1.5초 둔화' },
       { shots: 2, note: '화살 2발' },
-      { mult: 3.2, slow: 2, note: '위력 2.6→3.2, 둔화 2초' },
+      { mult: 4.5, slow: 2, note: '위력 3.6→4.5, 둔화 2초' },
       { shards: 3, note: '적중 시 얼음 파편 3개로 쪼개짐' },
-      { shots: 3, mult: 3.8, slow: 3, mp: 11, note: '각성: 화살 3발·3초 둔화' },
+      { shots: 3, mult: 5.3, slow: 3, mp: 6, note: '각성: 화살 3발·3초 둔화' },
     ] },
   heal_mist: { name: '치유의 김', type: 'instant', src: 'level', lv: 3, icon: 'icon_heal_mist', color: '#7bd389', pal: ['#7bd389', '#eafaf1'], desc: '체력을 즉시 회복.',
     levels: [
@@ -113,19 +115,19 @@ export const SKILLS = {
     ] },
   fire_ring: { name: '화염 고리', type: 'instant', src: 'level', lv: 7, icon: 'icon_fire_ring', color: '#ff6f3c', pal: ['#ff6f3c', '#ffd54f'], desc: '내 주변을 불태우는 큰 폭발.',
     levels: [
-      { mp: 24, cd: 7, mult: 3.2, radius: 96, fx: 'bigBoom', note: '반경 96 대폭발' },
+      { mp: 14, cd: 7, mult: 7, radius: 96, fx: 'bigBoom', note: '반경 96 대폭발' },
       { waves: 2, note: '폭발이 두 번 일어남' },
-      { mult: 4.0, note: '위력 3.2→4.0' },
+      { mult: 8.8, note: '위력 7.0→8.8' },
       { linger: 3, note: '3초간 불타는 장판을 남김' },
-      { radius: 130, mult: 4.6, mp: 30, note: '각성: 반경 130 업화' },
+      { radius: 130, mult: 10.1, mp: 18, note: '각성: 반경 130 업화' },
     ] },
   meteor: { name: '유성 낙하', type: 'auto', src: 'level', lv: 9, icon: 'icon_meteor', color: '#e74c3c', pal: ['#e74c3c', '#f5b041'], desc: '가까운 적 위치에 유성 낙하.',
     levels: [
-      { mp: 32, cd: 9, mult: 6, range: 240, strike: 0.7, radius: 60, note: '0.7초 뒤 반경 60 유성' },
+      { mp: 21, cd: 9, mult: 6, range: 240, strike: 0.7, radius: 60, note: '0.7초 뒤 반경 60 유성' },
       { shots: 2, note: '유성 2개' },
-      { mult: 7.5, note: '위력 6→7.5' },
+      { mult: 7.5, note: '위력 6.0→7.5' },
       { linger: 3, note: '낙하 지점에 3초 용암 웅덩이' },
-      { shots: 3, radius: 80, mult: 8.5, mp: 38, note: '각성: 유성 3개·반경 80' },
+      { shots: 3, radius: 80, mult: 8.5, mp: 25, note: '각성: 유성 3개·반경 80' },
     ] },
   time_stop: { name: '시간 정지', type: 'instant', src: 'level', lv: 10, icon: 'icon_time_stop', color: '#a569bd', pal: ['#a569bd', '#e8daef'], desc: '주변의 적과 적 탄환을 멈춘다.',
     levels: [
@@ -138,19 +140,19 @@ export const SKILLS = {
   // ── 군주의 마법서 (3)
   spore: { name: '포자 지뢰', type: 'mine', src: 'boss', from: 'boss1', icon: 'icon_spore', color: '#c39bd3', pal: ['#c39bd3', '#58d68d'], desc: '밟으면 독 폭발.',
     levels: [
-      { mp: 12, cd: 1.5, mult: 3.0, radius: 64, trigger: 16, max: 3, status: 'poison', note: '최대 3개, 반경 64 독 폭발' },
+      { mp: 6, cd: 1.5, mult: 5.4, radius: 64, trigger: 16, max: 3, status: 'poison', note: '최대 3개, 반경 64 독 폭발' },
       { max: 4, note: '최대 4개 매설' },
-      { mult: 3.8, note: '위력 3.0→3.8' },
+      { mult: 6.8, note: '위력 5.4→6.8' },
       { linger: 4, note: '폭발 자리에 4초 독 웅덩이' },
-      { radius: 84, mult: 4.4, max: 5, mp: 15, note: '각성: 반경 84·최대 5개 역병' },
+      { radius: 84, mult: 7.9, max: 5, mp: 8, note: '각성: 반경 84·최대 5개 역병' },
     ] },
   lava: { name: '용암 기둥', type: 'install', src: 'boss', from: 'boss2', icon: 'icon_lava', color: '#ff5733', pal: ['#ff5733', '#ffc300'], desc: '대상 발밑에 용암이 분출.',
     levels: [
-      { mp: 18, cd: 5, mult: 1.5, range: 200, radius: 36, dur: 4, mode: 'pulse', interval: 0.5, fx: 'flamePillar', note: '4초간 0.5초마다 분출' },
+      { mp: 16, cd: 5, mult: 1.5, range: 200, radius: 36, dur: 4, mode: 'pulse', interval: 0.5, fx: 'flamePillar', note: '4초간 0.5초마다 분출' },
       { shots: 2, note: '기둥 2개(두 번째 적 발밑)' },
       { mult: 1.9, dur: 5, note: '위력 1.5→1.9, 지속 5초' },
       { shards: 4, note: '분출마다 용암 파편 4개' },
-      { radius: 52, mult: 2.4, dur: 6, mp: 22, note: '각성: 반경 52·6초 화산' },
+      { radius: 52, mult: 2.4, dur: 6, mp: 20, note: '각성: 반경 52·6초 화산' },
     ] },
   chain: { name: '그림자 사슬', type: 'auto', src: 'boss', from: 'boss3', icon: 'icon_chain', color: '#8e44ad', pal: ['#8e44ad', '#d2b4de'], desc: '적을 잇달아 꿰뚫고 둔화.',
     levels: [
@@ -182,11 +184,11 @@ export const SKILLS = {
   // 냉기 A: 딜
   ice_lance: { name: '빙창', type: 'auto', src: 'tree', icon: 'icon_ice_lance', color: '#7fd6ff', pal: ['#7fd6ff', '#e8f8ff'], desc: '거대한 얼음 창이 일직선을 꿰뚫는다.',
     levels: [
-      { mp: 20, cd: 3.5, mult: 5.0, range: 260, shots: 1, speed: 340, radius: 0, pierce: true, slow: 2, note: '관통 빙창, 위력 5.0' },
+      { mp: 12, cd: 3.5, mult: 8, range: 260, shots: 1, speed: 340, radius: 0, pierce: true, slow: 2, note: '관통 빙창, 위력 8' },
       { shots: 2, note: '빙창 2개' },
-      { mult: 6.2, note: '위력 5.0→6.2' },
+      { mult: 9.9, note: '위력 8.0→9.9' },
       { shards: 4, note: '적중 시 얼음 파편 4개' },
-      { shots: 3, mult: 7.4, mp: 24, note: '각성: 빙창 3개·위력 7.4' },
+      { shots: 3, mult: 11.8, mp: 14, note: '각성: 빙창 3개·위력 11.8' },
     ] },
   // 냉기 B(5단계): 서포트
   frost_armor: { name: '서리 갑옷', type: 'instant', src: 'tree', icon: 'icon_frost_armor', color: '#a8e6ff', pal: ['#a8e6ff', '#ffffff'], desc: '얼음 갑옷이 피해를 흡수하고 때린 적을 얼린다.',
@@ -218,11 +220,11 @@ export const SKILLS = {
   // 전격 A(5단계): 딜
   thunder: { name: '낙뢰', type: 'auto', src: 'tree', icon: 'icon_thunder', color: '#fff3a0', pal: ['#fff3a0', '#9ad0ff'], desc: '하늘에서 벼락이 내리꽂힌다.',
     levels: [
-      { mp: 34, cd: 8, mult: 7.5, range: 260, strike: 0.45, radius: 56, status: 'stun', note: '0.45초 뒤 반경 56 벼락 + 기절' },
+      { mp: 24, cd: 8, mult: 7.5, range: 260, strike: 0.45, radius: 56, status: 'stun', note: '0.45초 뒤 반경 56 벼락 + 기절' },
       { shots: 2, note: '벼락 2줄기' },
-      { mult: 9.0, note: '위력 7.5→9.0' },
+      { mult: 9, note: '위력 7.5→9.0' },
       { linger: 2, note: '낙뢰 지점에 2초 전기 장판' },
-      { shots: 3, mult: 10.5, radius: 72, mp: 40, note: '각성: 벼락 3줄기·반경 72' },
+      { shots: 3, mult: 10.5, radius: 72, mp: 28, note: '각성: 벼락 3줄기·반경 72' },
     ] },
   // 대지 B: CC
   thorn_snare: { name: '가시 덩굴', type: 'mine', src: 'tree', icon: 'icon_thorn_snare', color: '#7bd389', pal: ['#7bd389', '#d6ffb0'], desc: '밟은 적을 가시로 휘감아 묶는다.',
@@ -245,11 +247,11 @@ export const SKILLS = {
   // 대지 B(4단계): 딜
   poison_bloom: { name: '독꽃 군락', type: 'install', src: 'tree', icon: 'icon_poison_bloom', color: '#c39bd3', pal: ['#c39bd3', '#58d68d'], desc: '독꽃이 피어 주변 적을 계속 중독시킨다.',
     levels: [
-      { mp: 22, cd: 7, mult: 1.6, range: 200, radius: 50, dur: 5, mode: 'pulse', interval: 0.5, status: 'poison', fx: 'sporeBurst', note: '5초간 독 분출' },
+      { mp: 19, cd: 7, mult: 1.6, range: 200, radius: 50, dur: 5, mode: 'pulse', interval: 0.5, status: 'poison', fx: 'sporeBurst', note: '5초간 독 분출' },
       { shots: 2, note: '꽃 2송이' },
       { mult: 2.1, dur: 6, note: '위력 1.6→2.1, 6초' },
       { shards: 3, note: '분출마다 독 파편 3개' },
-      { radius: 66, mult: 2.7, dur: 7, mp: 26, note: '각성: 반경 66·7초 역병 정원' },
+      { radius: 66, mult: 2.7, dur: 7, mp: 22, note: '각성: 반경 66·7초 역병 정원' },
     ] },
   // 대지 A(5단계): 회복·서포트
   earth_ward: { name: '대지의 가호', type: 'instant', src: 'tree', icon: 'icon_earth_ward', color: '#a0785a', pal: ['#a0785a', '#7bd389'], desc: '대지가 상처를 메우고 단단한 껍질을 씌운다.',
@@ -272,11 +274,11 @@ export const SKILLS = {
   // 연금: 광역 딜 + 골드
   alch_bomb: { name: '연금 폭탄', type: 'mine', src: 'tree', icon: 'icon_alch_bomb', color: '#f1c40f', pal: ['#f1c40f', '#ff8c42'], desc: '연금 폭약. 터지면 적이 금화를 흘린다.',
     levels: [
-      { mp: 20, cd: 4, mult: 4.0, radius: 70, trigger: 18, max: 2, status: 'gold', note: '최대 2개, 반경 70 폭발 + 금화' },
+      { mp: 10, cd: 4, mult: 8, radius: 70, trigger: 18, max: 2, status: 'gold', note: '최대 2개, 반경 70 폭발 + 금화' },
       { max: 3, note: '최대 3개' },
-      { mult: 5.0, note: '위력 4.0→5.0' },
+      { mult: 10, note: '위력 8.0→10.0' },
       { linger: 3, note: '3초 불붙은 잔해' },
-      { radius: 96, mult: 6.0, mp: 24, note: '각성: 반경 96 대연성 폭발' },
+      { radius: 96, mult: 12, mp: 12, note: '각성: 반경 96 대연성 폭발' },
     ] },
   // 시간: 회복
   rewind: { name: '되감기', type: 'instant', src: 'tree', icon: 'icon_rewind', color: '#d2b4de', pal: ['#d2b4de', '#ffffff'], desc: '몇 초 전의 몸으로 되돌아간다.',
@@ -286,6 +288,52 @@ export const SKILLS = {
       { heal: 0.5, note: '회복 40→50%' },
       { absorb: 100, note: '되돌린 뒤 방패 100' },
       { heal: 0.7, regen: 6, cd: 28, mp: 34, note: '각성: 70% 회복·6초 재생' },
+    ] },
+  // ── 5원소 개편 신규 5종 (설계안 1.3절, 이름·설명·노트는 가제 — scenario-writer가 다듬는다)
+  // 전격 A(2단계): 딜 — 연쇄 번개(castChain)
+  arc_bolt: { name: '연쇄 번개', type: 'auto', src: 'tree', icon: 'icon_spark', color: '#fae47c', pal: ['#fae47c', '#a3c9ed'], desc: '번개가 적에서 적으로 튄다.',
+    levels: [
+      { mp: 8, cd: 1.5, mult: 8.4, range: 200, chain: 3, note: '3명 연쇄' },
+      { chain: 4, note: '연쇄 4명' },
+      { mult: 10.8, note: '위력 8.4→10.8' },
+      { chain: 6, note: '연쇄 6명' },
+      { chain: 8, mult: 13.8, mp: 11, note: '각성: 8명 연쇄' },
+    ] },
+  // 바람 A(2단계): 딜 — 회오리 설치(끌어당김)
+  whirl: { name: '회오리', type: 'install', src: 'tree', icon: 'icon_wind', color: '#a5f58d', pal: ['#a5f58d', '#f9fbff'], desc: '적을 끌어당기는 회오리를 세운다.',
+    levels: [
+      { mp: 14, cd: 5, mult: 1, range: 200, radius: 40, dur: 4, mode: 'pulse', interval: 0.5, pull: 30, note: '4초간 끌어당기며 베기' },
+      { shots: 2, note: '회오리 2개' },
+      { mult: 1.3, note: '위력 1.0→1.3' },
+      { radius: 48, pull: 50, note: '반경 48·끌어당김 강화' },
+      { mult: 1.8, dur: 5, radius: 56, mp: 18, note: '각성: 반경 56·5초 폭풍' },
+    ] },
+  // 바람 B(3단계): CC — 돌풍(밀쳐내기)
+  gust: { name: '돌풍', type: 'instant', src: 'tree', icon: 'icon_wind', color: '#c5c8cd', pal: ['#c5c8cd', '#a5f58d'], desc: '주변 적을 바람으로 밀쳐 낸다.',
+    levels: [
+      { mp: 16, cd: 8, mult: 1.2, radius: 72, push: 48, slow: 1.5, note: '반경 72 밀쳐내기 + 둔화' },
+      { waves: 2, note: '돌풍 두 번' },
+      { mult: 1.6, push: 64, note: '위력 1.2→1.6, 더 멀리' },
+      { linger: 2, note: '2초 바람 장판(둔화)' },
+      { mult: 2.2, radius: 96, mp: 20, note: '각성: 반경 96 폭풍' },
+    ] },
+  // 바람 A(4단계): 딜 — 회오리 포탄(관통 저속탄)
+  tornado: { name: '회오리 포탄', type: 'auto', src: 'tree', icon: 'icon_wind', color: '#a5f58d', pal: ['#a5f58d', '#c5c8cd'], desc: '느리게 굴러가며 적을 꿰뚫는 회오리.',
+    levels: [
+      { mp: 10, cd: 4, mult: 10, range: 220, shots: 1, speed: 110, radius: 0, pierce: true, life: 2.0, note: '관통 회오리 1발' },
+      { pull: 40, note: '지나가며 끌어당김' },
+      { mult: 12.4, note: '위력 10.0→12.4' },
+      { slow: 2, mult: 13.2, note: '맞으면 2초 둔화, 위력 12.4→13.2' },
+      { shots: 2, mult: 15, mp: 13, note: '각성: 회오리 2발' },
+    ] },
+  // 바람 B(5단계): 서포트 — 순풍(이동 ×1.6, 기존 buff 'sprint')
+  tailwind: { name: '순풍', type: 'instant', src: 'tree', icon: 'icon_wind', color: '#a5f58d', pal: ['#a5f58d', '#f9fbff'], desc: '바람을 둘러 몸이 가벼워진다.',
+    levels: [
+      { mp: 20, cd: 22, mult: 0, buff: 'sprint', dur: 6, note: '6초간 이동 속도 증가' },
+      { dur: 8, note: '지속 6→8초' },
+      { cd: 18, note: '재사용 18초' },
+      { veilBlast: 60, mult: 1.0, push: 40, note: '두를 때 반경 60 밀쳐내기' },
+      { dur: 10, cd: 16, mp: 24, note: '각성: 10초, 재사용 16초' },
     ] },
   // ── 전용 키 (레벨 없음)
   recall: { name: '마을 귀환', type: 'instant', src: 'system', icon: 'icon_recall', color: '#5dade2', desc: 'B키. 1.2초 집중 후 에버브루 마을로 귀환. 보스전·이동 중에는 취소.',
@@ -340,11 +388,25 @@ export const SKILL_LOOK = {
   soul_drain: { tex: 'p_soul', shape: 'flick', castFx: 'castGlint', castKind: 'star', hitFx: 'hitSpark', hitBoom: 'collect', drainLook: true },
   alch_bomb: { tex: 'mine_bomb', castFx: 'castGlint', castKind: 'ring', hitFx: 'hitSpark', hitBoom: 'smallBoom', fx: 'bigBoom', sustainFx: 'castGlint', sustainKind: 'rise', endFx: 'poof' },
   rewind: { castFx: 'skillMotif', motif: 'hourglass', sustainFx: 'aura', endFx: 'castGlint' },
+  // 신규 5종: 전용 이펙트(windBurst·whirlFloor·arcFork 등)는 다음 단계 — 지금은 기존 이펙트 재사용
+  arc_bolt: { castFx: 'castGlint', castKind: 'star', hitFx: 'zapHit', hitBoom: 'castGlint' },
+  whirl: { tex: 'totem', castFx: 'skillMotif', motif: 'gust', hitFx: 'hitSpark', hitBoom: 'castGlint', sustainFx: 'rune', areaFill: 0, endFx: 'castGlint' },
+  gust: { castFx: 'skillMotif', motif: 'gust', areaFill: 0, hitFx: 'hitSpark', hitMotif: 'slash', hitBoom: 'castGlint', sustainFx: 'castGlint', sustainKind: 'rise' },
+  tornado: { tex: 'p_blade', shape: 'dir', box: [2.5, 2.5], castFx: 'skillMotif', motif: 'gust', hitFx: 'hitSpark', hitMotif: 'slash', hitBoom: 'castGlint', alwaysTrail: true },
+  tailwind: { castFx: 'skillMotif', motif: 'gust', sustainFx: 'aura', hitFx: 'hitSpark', hitBoom: 'castGlint', endFx: 'castGlint' },
   recall: {},
 };
-for (const [id, look] of Object.entries(SKILL_LOOK)) if (SKILLS[id]) Object.assign(SKILLS[id], look);
+/** 외형 = 원소 가족 기본값(ELEMENTS.look) + 부속성(ASPECTS.look) + 스킬별 덮어쓰기(SKILL_LOOK). 설계안 3.1 */
+export function lookOf(id) {
+  const [element, aspect] = SKILL_ELEMENT[id] || ['arcane'];
+  return { ...(ELEMENTS[element]?.look || {}), ...((aspect && ASPECTS[aspect]?.look) || {}), ...(SKILL_LOOK[id] || {}) };
+}
+for (const id of Object.keys(SKILLS)) {
+  const [element, aspect] = SKILL_ELEMENT[id] || ['arcane'];
+  Object.assign(SKILLS[id], lookOf(id), { element }, aspect ? { aspect } : {});
+}
 
-export const START_SKILLS = ['ember', 'frost', 'wind_blade', 'heal_mist']; // 원소 4계열 root (스킬 트리)
+export const START_SKILLS = ['ember', 'frost', 'spark', 'wind_blade', 'heal_mist']; // 원소 5계열 root(스킬 트리). 기본 슬롯은 앞 3개(ember·frost·wind_blade, state.js)
 // 필드 보스 보상 → 장비(아이템 정의는 Task 3)
 export const MINI_REWARD = { alpha_wolf: 'boots_wind', king_slime: 'boots_flame', knight: 'boots_shadow', mimic: 'charm_gold' };
 // 구 스킬 id → 새 id(null = 제거, 해금이 무료였으므로 잃는 포인트 없음). 마이그레이션 전용

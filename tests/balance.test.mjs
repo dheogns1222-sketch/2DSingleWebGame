@@ -63,3 +63,10 @@ test('지역별 사냥 0.5~1.2h, 전체(사냥+보스전+이동) 4~6.5시간', (
   for (const r of regionTable()) between(r.hours, 0.5, 1.2, `${r.region} 구간 시간`);
   between(totalHours(), 4, 6.5, '총 플레이 시간(h)');
 });
+
+test('5원소 개편 뒤에도 군주 TTK = 목표 4분 ±10%, 최종 5분 ±10%(노드 35개 기준)', () => {
+  for (const b of bossTable()) {
+    if (b.kind === 'lord') between(b.ttk, TTK.lord * 0.9, TTK.lord * 1.1, `${b.id} 군주 TTK`);
+    if (b.kind === 'final') between(b.ttk, TTK.final * 0.9, TTK.final * 1.1, `${b.id} 최종 TTK`);
+  }
+});

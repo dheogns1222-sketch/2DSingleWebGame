@@ -10,6 +10,7 @@ import { BRANCHES, NODE_OF } from '../data/skillTree.js';
 import { autoUnlocks, nodeState } from '../sim/skillTree.js';
 import { pointsAvailable } from '../sim/skillLevels.js';
 import { skillFor } from '../sim/skillTier.js';
+import { canKnock, pushPlan, pushStep, pullStep, slideMove } from '../sim/knock.js';
 import { DEV, devLog, devHeal, devMana, devShield, devBuff, devStatus, devStatusN } from '../devhook.js';
 
 
@@ -266,7 +267,7 @@ export const skillsMethods = {
     const base = Math.atan2(t.y - p.y, t.x - p.x), sc = sk.vis.scale;
     fanOffsets(n, n > 1 ? Math.min(0.9, 2.4 / (n - 1)) : 0).forEach((off, i) => {
       const a = base + off;
-      const b = this.shoot(tex, new Phaser.Math.Vector2(Math.cos(a), Math.sin(a)), sk.speed || 200, atk, sk.mult, { explode: sk.radius || 0, life: 1.6, target: t });
+      const b = this.shoot(tex, new Phaser.Math.Vector2(Math.cos(a), Math.sin(a)), sk.speed || 200, atk, sk.mult, { explode: sk.radius || 0, life: sk.life || 1.6, target: t });
       b.slowOnHit = sk.slow || 0; b.pierce = !!sk.pierce; b.sk = sk; b.trail = !!sk.vis.trail || !!sk.alwaysTrail; // alwaysTrail: 작고 빠른 탄(바람 칼날)은 Lv1부터 궤적
       b.tex0 = tex; b.shape = sk.shape || 'orb';
       this.fitBullet(b, 6 * box[0] * sc, 6 * box[1] * sc);
@@ -305,7 +306,8 @@ export const skillsMethods = {
     this.ring(x, y, r, this.skCol(sk), 320, fill.outer);
     if (sk.vis.palette) this.ring(x, y, r * 0.6, this.skCol(sk, 1), 260, fill.inner);
     if (sk.vis.tierRing) this.ring(x, y, r * 1.12, this.skCol(sk, 1), 380, 0);   // 티어 Ⅲ: 바깥 테
-    if (sk.drain && !sk.speed) onHit = this.drainWrap(sk, dmg, onHit);          // 그림자 티어: 범위 흡혈(탄은 bulletHit이 처리)
+    if (sk.drain && !sk.speed) onHit = this.drainWrap(sk, dmg, onHit);
+    if (sk.push) { const f = onHit; onHit = (e) => { this.knockEnemy(e, x, y, sk.push, sk); if (f) f(e); }; } // 바람: 폭발 중심에서 밀쳐내기          // 그림자 티어: 범위 흡혈(탄은 bulletHit이 처리)
     // 픽셀 이펙트를 판정 반경에 맞춰 키운다(이펙트 기본 반경 FX_R 기준) — 그려진 폭발 = 실제 피격 범위
     if (fxName) this.skFx(sk, fxName, x, y + 4, { scale: sk.fxScale ?? Math.max(sk.vis.scale || 1, r / (FX_R[fxName] || r)) }); // fxScale: 판정과 무관한 장식 이펙트(생명의 숲 bloom) 배율 고정
     this.aoe(x, y, r, dmg, onHit, sk);
@@ -475,6 +477,49 @@ export const skillsMethods = {
     this.tweens.add({ targets: g, alpha: 0, duration: 400, onComplete: () => g.destroy() });
   },
 
+  // ───── 바람: 밀쳐내기·끌어당김 (규칙 src/sim/knock.js — 보스·엘리트 면역, 벽 검사, 프레임당 상한) ─────
+  /** 그 자리가 막혔나: 충돌 타일·고체 물체(바위·나무 등) */
+  knockBlocked(x, y) {
+    const t = this.layer?.getTileAtWorldXY(x, y);
+    if (!t || t.collides) return true;
+    return !!this.solids?.getChildren().some((o) => o.active && o.body && x >= o.body.x && x <= o.body.right && y >= o.body.y && y <= o.body.bottom);
+  },
+  /** 위치 이동(벽 검사). 물리 몸통도 같이 옮긴다 */
+  knockMove(e, dx, dy) {
+    const r = slideMove(e.x, e.y, dx, dy, (x, y) => this.knockBlocked(x, y));
+    if (r.x !== e.x || r.y !== e.y) { if (e.body) e.body.reset(r.x, r.y); else e.setPosition(r.x, r.y); }
+    return r.hit;
+  },
+  /** (cx,cy)에서 바깥으로 dist px 밀기 예약(updateKnock이 짧게 나눠 이동) */
+  knockEnemy(e, cx, cy, dist, sk) {
+    if (!e?.active || !(dist > 0)) return;
+    if (!canKnock(e)) return devLog('knock', { sk: sk?.id, mob: e.type, immune: true });
+    e.kb = pushPlan(cx, cy, e.x, e.y, dist);
+    devLog('knock', { sk: sk?.id, mob: e.type, push: Math.round(dist) });
+  },
+  /** 반경 r 안 적을 (cx,cy)로 끌어당김(이번 프레임 몫) */
+  pullAround(cx, cy, r, pull, dt, sk) {
+    let n = 0;
+    for (const e of this.enemies.getChildren()) {
+      if (!e.active || !canKnock(e) || (e.x - cx) ** 2 + (e.y - cy) ** 2 > r * r) continue;
+      const v = pullStep(cx, cy, e.x, e.y, pull, dt);
+      if (v.x || v.y) { this.knockMove(e, v.x, v.y); n++; }
+    }
+    if (n && DEV) { const g = (this.pullLogT ||= {}), now = this.time.now; if (now - (g[sk.id] || 0) > 1000) { g[sk.id] = now; devLog('pull', { sk: sk.id, n, pull }); } }
+  },
+  /** 예약된 밀쳐내기 진행(매 프레임) */
+  updateKnock(dt) {
+    for (const e of this.enemies.getChildren()) {
+      const k = e.kb;
+      if (!k) continue;
+      if (!e.active) { e.kb = null; continue; }
+      const step = pushStep(k, dt);
+      const hit = this.knockMove(e, k.ux * step, k.uy * step);
+      k.left -= step;
+      if (k.left <= 0.01 || hit) e.kb = null;   // 벽에 닿으면 그 자리에서 멈춤
+    }
+  },
+
   applyStatus(e, sk) {
     if (!e.active) return;
     devStatus(e, sk); // 개발 로그: 상태이상 부여(1초 묶음)
@@ -521,6 +566,7 @@ export const skillsMethods = {
   /** 지뢰(매설)·설치형 갱신 */
   updateTraps(dt) {
     const p = this.player;
+    this.updateKnock(dt);
     for (const m of [...this.traps.getChildren()]) {
       m.life -= dt;
       const sk = m.sk;
@@ -538,6 +584,7 @@ export const skillsMethods = {
           m.destroy();
         }
       } else if (m.kind === 'totem') {
+        if (sk.pull) this.pullAround(m.cx, m.cy, sk.radius, sk.pull, dt, sk); // 회오리: 범위 안 적을 중심으로 끌어당김(매 프레임)
         if (sk.follow) { m.x = Phaser.Math.Linear(m.x, p.x - 14, 0.1); m.y = Phaser.Math.Linear(m.y, p.y - 10, 0.1); m.cx = m.x; m.cy = m.y; m.area.setPosition(m.x, m.y); }
         m.tick -= dt;
         if (m.tick <= 0) {
@@ -609,9 +656,9 @@ export const skillsMethods = {
   /** 유지 단계(버프·방패·재생): 발밑 1px 타원 고리(aura_ring, 1배)를 스킬 색으로. 끝나기 1초 전부터 옅어지고, 끝나면 endFx */
   updateAura() {
     const s = this.state, p = this.player, A = (this.auraSk ||= {}), I = (this.auraImg ||= {});
-    const DEF = { shield: '#5dade2', bless: '#ff9a40', regen: '#7bd389' };
+    const DEF = { shield: '#5dade2', bless: '#ff9a40', regen: '#7bd389', sprint: '#a5f58d' };
     let i = 0;
-    for (const k of ['shield', 'bless', 'regen']) {
+    for (const k of ['shield', 'bless', 'regen', 'sprint']) {
       const left = s.buffs[k] > 0 && (k !== 'shield' || s.shieldHp > 0) ? s.buffs[k] : 0;
       if (left > 0 && p) {
         let im = I[k];

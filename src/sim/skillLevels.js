@@ -1,5 +1,6 @@
 // 스킬 레벨·마법 포인트 (순수 로직, Phaser 의존 없음)
 import { SKILLS, VIS_STEPS, START_SKILLS, SKILL_RENAME } from '../data/skills.js';
+import { BRANCHES } from '../data/skillTree.js';
 
 export { MAX_LV } from './levelDesign.js'; // 캐릭터 최대 레벨(C-1: 최종 보스 Lv80)
 import { MAX_LV } from './levelDesign.js';
@@ -64,6 +65,22 @@ export function refundAll(s) {
     if (Array.isArray(s.slots)) s.slots = s.slots.map((id) => (paid.includes(id) ? null : id));
   }
   s.treePaid = {};
+}
+
+/** 원소 노드 투자 환급(v4 세이브 이전, 결정 2): 원소 계열 스킬 레벨·포인트 해금 노드를 모두 되돌리고 root(START_SKILLS)는 보유.
+ *  특수 계열(조건 해금) 투자·티어(연금 승급)는 그대로. 돌려준 포인트 수를 반환. 멱등(두 번째 호출은 0) */
+export function refundElements(s) {
+  const elem = new Set(Object.values(BRANCHES).filter((B) => B.kind === 'element').flatMap((B) => B.nodes.map((n) => n.id)));
+  s.skillLv = s.skillLv && typeof s.skillLv === 'object' ? s.skillLv : {};
+  let pts = 0;
+  for (const id of Object.keys(s.skillLv)) if (elem.has(id)) { pts += Math.max(0, (s.skillLv[id] | 0) - 1); delete s.skillLv[id]; }
+  const paid = Object.keys(s.treePaid || {});
+  pts += paid.length;
+  const kept = (Array.isArray(s.skills) ? s.skills : []).filter((id) => !paid.includes(id) && !START_SKILLS.includes(id));
+  s.skills = [...START_SKILLS, ...kept]; // root 5개가 앞(새 세이브와 같은 순서)
+  if (Array.isArray(s.slots)) s.slots = s.slots.map((id) => (id && s.skills.includes(id) ? id : null));
+  s.treePaid = {};
+  return pts;
 }
 
 /** 구 세이브 스킬 정리: 이름 변경·제거·슬롯 재배치. 멱등, 어떤 입력에도 던지지 않음 */

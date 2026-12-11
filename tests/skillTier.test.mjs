@@ -212,3 +212,13 @@ test('모든 트리 스킬이 계열 성질을 가진다(원소 4·특수 3)', (
   for (const b of Object.keys(BRANCHES)) assert.ok(TIER_FX[b], b);
   for (const id of Object.keys(NODE_OF)) assert.ok(SKILLS[id]);
 });
+
+test('바람 티어 성질: 딜 = 밀쳐내기 +px, 버프 = 지속 +초 · 바람 칼날은 바람 계열(전격 파편 아님)', () => {
+  assert.equal(TIER_FX.wind.name, '돌풍');
+  assert.equal(resolveTiered('wind_blade', 1, 1).push, 12);
+  assert.equal(resolveTiered('wind_blade', 3, 3).push, 32);
+  assert.equal(resolveTiered('wind_blade', 1, 3).shards, undefined);
+  assert.equal(resolveTiered('gust', 1, 2).push, resolveSkill('gust', 1).push + 20);
+  assert.equal(resolveTiered('tailwind', 1, 2).dur, resolveSkill('tailwind', 1).dur + 2);
+  assert.equal(resolveTiered('spark', 1, 3).shards, 3); // 전격 root가 된 전격 탄은 그대로 파편
+});

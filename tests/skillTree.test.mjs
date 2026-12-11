@@ -9,11 +9,11 @@ import { pointsAvailable, invest } from '../src/sim/skillLevels.js';
 import { awakenLook, FX_CAP } from '../src/sim/skillFx.js';
 import { newState } from '../src/state.js';
 
-test('7계열(원소 4·특수 3), 30노드 = recall 제외 전 스킬, 역할 4종', () => {
-  assert.equal(Object.values(BRANCHES).filter((b) => b.kind === 'element').length, 4);
+test('8계열(원소 5·특수 3), 35노드 = recall 제외 전 스킬, 역할 4종', () => {
+  assert.equal(Object.values(BRANCHES).filter((b) => b.kind === 'element').length, 5);
   assert.equal(Object.values(BRANCHES).filter((b) => b.kind === 'special').length, 3);
   const ids = Object.keys(NODE_OF);
-  assert.equal(ids.length, 30);
+  assert.equal(ids.length, 35);
   for (const id of Object.keys(SKILLS)) if (id !== 'recall') assert.ok(NODE_OF[id], id + ' 노드 없음');
   for (const id of ids) assert.ok(ROLES[NODE_OF[id].node.role], id + ' 역할');
   assert.deepEqual(TIER_LV, [1, 15, 30, 50, 70]);
@@ -56,4 +56,22 @@ test('각성 이펙트 가림 상한: 깊은 단계일수록 크지만 크기 �
   for (let t = 1; t <= 5; t++) { const a = awakenLook(t); assert.ok(a.scale <= 0.95 && a.alpha <= 0.7); }
   assert.ok(awakenLook(5).scale > awakenLook(1).scale);
   assert.ok(FX_CAP.scale <= 1.8 && FX_CAP.alphaHigh < 1);
+});
+
+test('5원소 개편: 원소 계열마다 root·A2·B3·A4·B5 1개씩, START_SKILLS = 원소 root 5개, spark·wind_blade 자리', async () => {
+  const { START_SKILLS } = await import('../src/data/skills.js');
+  const roots = [];
+  for (const [b, B] of Object.entries(BRANCHES)) if (B.kind === 'element') {
+    assert.deepEqual(B.nodes.map((n) => `${n.path}${n.tier}`), ['root1', 'A2', 'B3', 'A4', 'B5'], b);
+    roots.push(B.nodes[0].id);
+  }
+  assert.deepEqual([...START_SKILLS].sort(), roots.sort());
+  assert.equal(NODE_OF.spark.branch, 'storm'); assert.equal(NODE_OF.spark.node.path, 'root');
+  assert.equal(NODE_OF.wind_blade.branch, 'wind'); assert.equal(NODE_OF.wind_blade.node.path, 'root');
+  assert.equal(prevOf('arc_bolt'), 'spark');
+  assert.equal(prevOf('tornado'), 'whirl');
+  assert.equal(prevOf('tailwind'), 'gust');
+  const s = newState();
+  assert.equal(s.slots.slice(0, 3).join(), 'ember,frost,wind_blade'); // 기본 슬롯은 앞 3개 유지
+  for (const id of roots) assert.equal(nodeState(s, id).state, 'owned');
 });

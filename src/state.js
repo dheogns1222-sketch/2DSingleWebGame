@@ -2,7 +2,7 @@
 import { giveHint } from './sim/recipeHints.js';
 import { DEV } from './devhook.js';
 import { upStat } from './sim/upgrade.js';
-import { migrateSkills } from './sim/skillLevels.js';
+import { migrateSkills, refundElements } from './sim/skillLevels.js';
 import { migrateTier } from './sim/skillTier.js';
 import { PLAYER_BASE, RECIPES, LEVEL_GAIN, ITEMS, START_SKILLS, expToNext, slotsForLevel, MAX_LV } from './data.js';
 
@@ -29,7 +29,7 @@ export function newState() {
     talk: 0,
     buffs: {},
     playTime: 0,
-    ver: 3,
+    ver: 4,
     kills: 0,
     quests: { active: {}, done: [], rebuilt: false }, // id → { step, n } (복원은 rebuildQuests)
     clues: [],
@@ -177,7 +177,12 @@ export function migrate(raw) {
     s.slots = s.slots.map((id) => (s.skills.includes(id) ? id : null));
     if (isObj(raw) && raw.ver) s.flags.treeReset = true; // 불러온 뒤 안내 토스트
   }
-  s.ver = 3;
+  // v4 5원소 개편(2026-12-11, 결정 2): 원소 노드 투자를 모두 돌려주고 다시 고르게 한다(spark root 승격·바람 계열 신설)
+  if (!(isObj(raw) && raw.ver >= 4)) {
+    refundElements(s);
+    if (isObj(raw) && raw.ver) s.flags.tree5Refund = true; // 불러온 뒤 안내 토스트(문구 src/data/notices.js, 임시)
+  }
+  s.ver = 4;
   return s;
 }
 export function load(slot = currentSlot()) {

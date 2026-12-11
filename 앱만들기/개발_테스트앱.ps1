@@ -24,6 +24,11 @@ try {
   Write-Host '[1/4] 브랜치와 변경 확인'
   $branch = "$(Invoke-Git $root @('branch', '--show-current'))".Trim()
   if ($branch -ne 'dev') { throw "이 폴더는 dev 브랜치여야 합니다. 현재: $branch" }
+  # index.html은 빌드 결과물이라 매번 다시 만든다 → 남은 변경은 GitHub 것으로 되돌려 pull이 멈추지 않게 한다(I-37)
+  if (Invoke-Git $root @('status', '--porcelain', '--', 'index.html')) {
+    Write-Host '  index.html(빌드 결과물) 변경을 GitHub 것으로 되돌립니다.'
+    Invoke-Git $root @('restore', '--', 'index.html') | Out-Null
+  }
   $dirty = Invoke-Git $root @('status', '--porcelain', '--untracked-files=no')
   if ($dirty) { throw ("커밋하지 않은 변경이 있어 멈춥니다. 정리한 뒤 다시 실행하세요.`n" + ($dirty -join "`n")) }
 

@@ -1,0 +1,3 @@
+# 빌드 결과물 index.html은 어느 PC에서든 LF로 꺼낸다.
+# Windows(core.autocrlf=true)에서 CRLF로 꺼내 두면 빌드(LF)할 때마다 "변경됨"으로 잡혀 pull이 멈췄다(I-37).
+index.html text eol=lf

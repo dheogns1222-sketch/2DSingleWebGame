@@ -21,3 +21,8 @@ test('개발 앱은 기존 테스트 빌드 스크립트를, 배포 앱은 Launc
   const marker = live.match(/\$marker = '([^']+)'/)[1];
   assert.ok(readFileSync('launcher/Launcher.cs', 'utf8').includes(marker), '실행기 소스의 GameDir 경로가 바뀌면 배포 스크립트도 고칠 것');
 });
+
+test('index.html은 LF 고정(.gitattributes), 개발 실행기는 시작할 때 index.html 변경을 되돌린다 (I-37)', () => {
+  assert.match(readFileSync('.gitattributes', 'utf8'), /^index\.html text eol=lf$/m);
+  assert.ok(readFileSync(ps[0], 'utf8').includes("@('restore', '--', 'index.html')"));
+});

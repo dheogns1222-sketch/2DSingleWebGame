@@ -7,6 +7,11 @@
 - 0.6.0까지는 이전 규칙(SemVer)으로 매김. 다음 배포가 1.0.0.
 - 각 버전은 git 태그 `vX.Y.Z`와 GitHub Release로 남긴다. 게임 안 타이틀 화면에도 버전이 표시된다.
 
+## [3.6.5] — 2026-12-11 · dev (미배포)
+### 수정
+- I-37 학원 PC(Windows, core.autocrlf=true)에서 테스트 앱을 빌드하면 index.html이 "변경됨"으로 남아 다음 pull이 멈춤(내용 차이는 0, 줄바꿈만 CRLF↔LF) → `.gitattributes`에 `index.html text eol=lf`, [개발] 실행기는 시작할 때 index.html 변경을 GitHub 것으로 되돌림. I-35(OS마다 같은 빌드) Windows 확인: diff 내용 0
+- 게임 동작 변경 없음
+
 ## [3.6.4] — 2026-12-11 · dev (미배포)
 ### 추가·개선
 - U-35 바탕화면 앱 자동 생성 실행기 2종(저장소 맨 위): `[개발] 테스트 앱 바탕화면에 만들기.exe`(dev 최신 받기 → 테스트 앱 exe, index.html 일치 확인) · `[배포] 정식 앱 바탕화면에 만들기.exe`(옆 폴더 `_live`에 main을 git worktree로 받기 → 배포본을 읽는 정식 앱 exe). 스크립트·소스는 `앱만들기/`, 실행 기록은 `앱만들기/logs/`(git 제외). 회귀 테스트 tests/appMaker.test.mjs(테스트 272개)

@@ -104,8 +104,8 @@ test('회귀: 예전 id 하드코딩과 같은 외형·판정', () => {
   for (const L of Object.values(SKILL_LOOK)) for (const k of NUM) assert.ok(!(k in L), `외형 표에 수치 ${k}`);
 });
 
-test('서리 갑옷: 설명대로 때린 적을 얼리되(둔화) 영향은 작게', () => {
-  assert.match(SKILLS.frost_armor.desc, /얼린다/);
+test('서리 갑옷: 설명대로 때린 적을 서리로 굼뜨게(둔화) 하되 영향은 작게', () => {
+  assert.match(SKILLS.frost_armor.desc, /서리|굼떠/);
   const c = SKILL_LOOK.frost_armor.chillOnHit;
   assert.ok(c > 0 && c <= 2, '둔화 2초 이하');
 });

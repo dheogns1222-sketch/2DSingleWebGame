@@ -169,14 +169,14 @@ export const BOSSES = {
       { w: 2, action: { type: 'combo', steps: [
         { telegraph: 0.4, action: { type: 'teleport', minDist: 64 }, recover: 0.2 },
         { telegraph: 0.5, action: { type: 'ring', n: 12, dmg: 72 }, recover: 1.2 }] } }] },
-    { hpBelow: 0.66, name: '그림자', pick: 'weighted', cut: { kind: 'lightsOut', ms: 1300 }, cycle: [
+    { hpBelow: 0.66, name: '꺼진 촛불',pick: 'weighted', cut: { kind: 'lightsOut', ms: 1300 }, cycle: [
       { w: 2, telegraph: 0.6, action: { type: 'decoy', n: 2, r: 96, pop: 0.012, life: 8, every: 2.0, speed: 80, dmg: 55 }, recover: 1.0 },
       { w: 3, telegraph: 0.4, action: { type: 'lightLanes', w: 48, safe: 2, warn: 1.2, dmg: 112 }, recover: 1.3 },
       { w: 2, action: { type: 'combo', steps: [
         { telegraph: 0.5, action: { type: 'summon', n: 3, kinds: ['ghost'], hunt: { every: 1.8, windup: 0.45, dash: 0.3, speed: 170, life: 7.5 } }, recover: 0.3 },
         { telegraph: 1.4, action: { type: 'blind', dur: 3.5 }, recover: 3.8 },
         { telegraph: 0.6, action: { type: 'ring', n: 14, dmg: 72 }, recover: 1.2 }] } }] },
-    { hpBelow: 0.33, name: '종의 붕괴', pick: 'weighted', cut: { kind: 'bellBreak', ms: 1400 }, haste: { below: 0.2, mul: 0.7 }, cycle: [
+    { hpBelow: 0.33, name: '깨진 종',pick: 'weighted', cut: { kind: 'bellBreak', ms: 1400 }, haste: { below: 0.2, mul: 0.7 }, cycle: [
       { w: 3, telegraph: 0.8, action: { type: 'bellWave', r: [72, 112, 150], gap: 0.5, speed: 120, w: 10, dmg: 100 }, recover: 2.3 },
       { w: 2, action: { type: 'combo', steps: [
         { telegraph: 0.5, action: { type: 'aimedFan', n: 3, spread: 0.5, speed: 110, dmg: 72 }, recover: 0.3 },

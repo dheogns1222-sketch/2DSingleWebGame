@@ -191,7 +191,7 @@ export const SKILLS = {
       { shots: 3, mult: 11.8, mp: 14, note: '각성: 빙창 3개·위력 11.8' },
     ] },
   // 냉기 B(5단계): 서포트
-  frost_armor: { name: '서리 갑옷', type: 'instant', src: 'tree', icon: 'icon_frost_armor', color: '#a8e6ff', pal: ['#a8e6ff', '#ffffff'], desc: '얼음 갑옷이 피해를 흡수하고 때린 적을 얼린다.',
+  frost_armor: { name: '서리 갑옷', type: 'instant', src: 'tree', icon: 'icon_frost_armor', color: '#a8e6ff', pal: ['#a8e6ff', '#ffffff'], desc: '얼음 갑옷이 피해를 받아 낸다. 갑옷을 때린 적은 서리가 앉아 굼떠진다.',
     levels: [
       { mp: 26, cd: 22, mult: 0, buff: 'shield', dur: 10, absorb: 120, note: '10초간 피해 120 흡수' },
       { reflect: 0.25, note: '흡수 피해 25% 되돌림' },
@@ -200,7 +200,7 @@ export const SKILLS = {
       { absorb: 260, dur: 14, mp: 30, note: '각성: 흡수 260·14초' },
     ] },
   // 전격 A: 딜
-  spark: { name: '전격 탄', type: 'auto', src: 'tree', icon: 'icon_spark', color: '#ffe066', pal: ['#ffe066', '#ffffff'], desc: '튀는 전격 구슬이 여러 적을 감전시킨다.',
+  spark: { name: '번개 구슬', type: 'auto', src: 'tree', icon: 'icon_spark', color: '#ffe066', pal: ['#ffe066', '#ffffff'], desc: '통통 튀는 번개 구슬. 닿는 적마다 찌릿하게 감전된다.',
     levels: [
       { mp: 9, cd: 0.9, mult: 2.2, range: 220, shots: 2, speed: 260, radius: 18, note: '전격 구슬 2발, 반경 18' },
       { shots: 3, note: '구슬 3발' },
@@ -289,18 +289,18 @@ export const SKILLS = {
       { absorb: 100, note: '되돌린 뒤 방패 100' },
       { heal: 0.7, regen: 6, cd: 28, mp: 34, note: '각성: 70% 회복·6초 재생' },
     ] },
-  // ── 5원소 개편 신규 5종 (설계안 1.3절, 이름·설명·노트는 가제 — scenario-writer가 다듬는다)
+  // ── 5원소 개편 신규 5종 (설계안 1.3절, 이름·설명·노트 scenario-writer 검수 완료 2026-12-11)
   // 전격 A(2단계): 딜 — 연쇄 번개(castChain)
-  arc_bolt: { name: '연쇄 번개', type: 'auto', src: 'tree', icon: 'icon_spark', color: '#fae47c', pal: ['#fae47c', '#a3c9ed'], desc: '번개가 적에서 적으로 튄다.',
+  arc_bolt: { name: '연쇄 번개', type: 'auto', src: 'tree', icon: 'icon_spark', color: '#fae47c', pal: ['#fae47c', '#a3c9ed'], desc: '맞은 적에서 옆 적으로 번개가 건너뛴다.',
     levels: [
-      { mp: 8, cd: 1.5, mult: 8.4, range: 200, chain: 3, note: '3명 연쇄' },
-      { chain: 4, note: '연쇄 4명' },
+      { mp: 8, cd: 1.5, mult: 8.4, range: 200, chain: 3, note: '적 3마리까지 건너뜀' },
+      { chain: 4, note: '건너뛰기 3→4마리' },
       { mult: 10.8, note: '위력 8.4→10.8' },
-      { chain: 6, note: '연쇄 6명' },
-      { chain: 8, mult: 13.8, mp: 11, note: '각성: 8명 연쇄' },
+      { chain: 6, note: '건너뛰기 4→6마리' },
+      { chain: 8, mult: 13.8, mp: 11, note: '각성: 8마리까지 건너뜀' },
     ] },
   // 바람 A(2단계): 딜 — 회오리 설치(끌어당김)
-  whirl: { name: '회오리', type: 'install', src: 'tree', icon: 'icon_wind', color: '#a5f58d', pal: ['#a5f58d', '#f9fbff'], desc: '적을 끌어당기는 회오리를 세운다.',
+  whirl: { name: '회오리', type: 'install', src: 'tree', icon: 'icon_wind', color: '#a5f58d', pal: ['#a5f58d', '#f9fbff'], desc: '제자리에서 도는 회오리. 둘레의 적을 빨아들이며 벤다.',
     levels: [
       { mp: 14, cd: 5, mult: 1, range: 200, radius: 40, dur: 4, mode: 'pulse', interval: 0.5, pull: 30, note: '4초간 끌어당기며 베기' },
       { shots: 2, note: '회오리 2개' },
@@ -309,7 +309,7 @@ export const SKILLS = {
       { mult: 1.8, dur: 5, radius: 56, mp: 18, note: '각성: 반경 56·5초 폭풍' },
     ] },
   // 바람 B(3단계): CC — 돌풍(밀쳐내기)
-  gust: { name: '돌풍', type: 'instant', src: 'tree', icon: 'icon_wind', color: '#c5c8cd', pal: ['#c5c8cd', '#a5f58d'], desc: '주변 적을 바람으로 밀쳐 낸다.',
+  gust: { name: '돌풍', type: 'instant', src: 'tree', icon: 'icon_wind', color: '#c5c8cd', pal: ['#c5c8cd', '#a5f58d'], desc: '둘레의 적을 한꺼번에 불어 날린다.',
     levels: [
       { mp: 16, cd: 8, mult: 1.2, radius: 72, push: 48, slow: 1.5, note: '반경 72 밀쳐내기 + 둔화' },
       { waves: 2, note: '돌풍 두 번' },
@@ -318,21 +318,21 @@ export const SKILLS = {
       { mult: 2.2, radius: 96, mp: 20, note: '각성: 반경 96 폭풍' },
     ] },
   // 바람 A(4단계): 딜 — 회오리 포탄(관통 저속탄)
-  tornado: { name: '회오리 포탄', type: 'auto', src: 'tree', icon: 'icon_wind', color: '#a5f58d', pal: ['#a5f58d', '#c5c8cd'], desc: '느리게 굴러가며 적을 꿰뚫는 회오리.',
+  tornado: { name: '용오름', type: 'auto', src: 'tree', icon: 'icon_wind', color: '#a5f58d', pal: ['#a5f58d', '#c5c8cd'], desc: '느릿느릿 굴러가며 길 위의 적을 모두 꿰뚫는다.',
     levels: [
-      { mp: 10, cd: 4, mult: 10, range: 220, shots: 1, speed: 110, radius: 0, pierce: true, life: 2.0, note: '관통 회오리 1발' },
+      { mp: 10, cd: 4, mult: 10, range: 220, shots: 1, speed: 110, radius: 0, pierce: true, life: 2.0, note: '꿰뚫는 용오름 1개' },
       { pull: 40, note: '지나가며 끌어당김' },
       { mult: 12.4, note: '위력 10.0→12.4' },
       { slow: 2, mult: 13.2, note: '맞으면 2초 둔화, 위력 12.4→13.2' },
-      { shots: 2, mult: 15, mp: 13, note: '각성: 회오리 2발' },
+      { shots: 2, mult: 15, mp: 13, note: '각성: 용오름 2개' },
     ] },
   // 바람 B(5단계): 서포트 — 순풍(이동 ×1.6, 기존 buff 'sprint')
-  tailwind: { name: '순풍', type: 'instant', src: 'tree', icon: 'icon_wind', color: '#a5f58d', pal: ['#a5f58d', '#f9fbff'], desc: '바람을 둘러 몸이 가벼워진다.',
+  tailwind: { name: '순풍', type: 'instant', src: 'tree', icon: 'icon_wind', color: '#a5f58d', pal: ['#a5f58d', '#f9fbff'], desc: '등 뒤에 바람이 붙어 발이 가벼워진다.',
     levels: [
       { mp: 20, cd: 22, mult: 0, buff: 'sprint', dur: 6, note: '6초간 이동 속도 증가' },
       { dur: 8, note: '지속 6→8초' },
       { cd: 18, note: '재사용 18초' },
-      { veilBlast: 60, mult: 1.0, push: 40, note: '두를 때 반경 60 밀쳐내기' },
+      { veilBlast: 60, mult: 1.0, push: 40, note: '바람을 두를 때 반경 60 밀쳐내기' },
       { dur: 10, cd: 16, mp: 24, note: '각성: 10초, 재사용 16초' },
     ] },
   // ── 전용 키 (레벨 없음)
@@ -356,7 +356,7 @@ export const SKILLS = {
 //   endFx      소멸: 설치물·지뢰가 수명으로 사라질 때 / 버프가 끝날 때 / 빙결이 풀릴 때
 //   statusLook 상태 외형: ice = 기절 대신 '빙결' 글자 + 얼음 덮개(ice_cover)
 //   freezeTint 정지(freeze) 적 색 · flash 낙하 순간 화면 번쩍임 [ms, r, g, b, 최대 진하기] · drainLook 흡혈 넋이 시전자에게 날아옴
-//   chillOnHit 방패를 때린 적 둔화 초(서리 갑옷 — 설명 '때린 적을 얼린다'와 일치시키는 유일한 동작 필드)
+//   chillOnHit 방패를 때린 적 둔화 초(서리 갑옷 — 설명 '때린 적은 서리가 앉아 굼떠진다'와 일치시키는 유일한 동작 필드)
 export const SKILL_LOOK = {
   ember: { tex: 'p_fire', shape: 'flick', castFx: 'castGlint', castKind: 'star', hitFx: 'hitSpark', hitBoom: 'smallBoom', fx: 'smallBoom' },
   frost: { castFx: 'castGlint', castKind: 'ring', areaFill: 0, hitFx: 'iceShatter', hitBoom: 'iceShatter', sustainFx: 'castGlint', sustainKind: 'rise' },

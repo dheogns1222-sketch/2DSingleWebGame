@@ -155,12 +155,12 @@ export const PHASE_CUT = {
     // 시각: darkBoom 1배 불투명 = 화면 한가운데 큰 검은 구체 + 양옆 poof 보라 연기가 플레이어를 덮었다 → 0.5배·반투명, 연기 작게
     { at: 450, fx: [{ name: 'darkBoom', at: 'boss', palette: R.violet, scale: 0.5, alpha: 0.55 }] },
     { at: 750, spawn: 'decoy', sfx: 'dash', fx: [{ name: 'poof', at: 'side', r: 24, palette: R.violet, scale: 0.5, alpha: 0.5 }] },
-    { at: 900, toast: '그림자: 빛이 꺼졌다. 보라 윤곽이 진짜다' },
+    { at: 900, toast: '꺼진 촛불: 사제가 여럿으로 갈라졌다. 보라 윤곽이 진짜다' },
   ] },
   bellBreak: { end: 1400, beats: [ // 33%: 성당 종이 깨지며 바닥이 흔들린다
     { at: 0, sfx: 'boom', shake: [450, 0.012], fx: [{ name: 'critHit', at: 'boss', palette: R.bell, flash: 0.5 }] },
     { at: 300, crack: true, shake: [700, 0.007], fx: [{ name: 'poof', at: 'ring', n: 6, r: 48, every: 60, palette: R.bell, scale: 0.5, alpha: 0.6 }] },
-    { at: 850, sfx: 'boss_roar', env: { pulse: ['#0a0e16', 0.6, 0.1, 0.3, 0.4] }, toast: '종의 붕괴: 종소리가 퍼진다. 고리 밖으로 물러서라' },
+    { at: 850, sfx: 'boss_roar', env: { pulse: ['#0a0e16', 0.6, 0.1, 0.3, 0.4] }, toast: '깨진 종: 금 간 종소리가 번진다. 고리 밖으로 물러서라' },
   ] },
 };
 

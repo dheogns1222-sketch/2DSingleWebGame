@@ -49,6 +49,8 @@ html = html
   .replace('/*__CSS__*/', () => fontCss + '\n' + css)
   .replace('/*__EMBED__*/', () => `window.EMBED=${JSON.stringify(embed)};window.EMBED_AUDIO=${JSON.stringify(embedAudio)};`)
   .replace('/*__JS__*/', () => safe(js));
+// 줄바꿈 LF 통일: Windows(core.autocrlf=true)는 CSS·템플릿을 CRLF로 꺼내 둬서 빌드 결과에 섞였다(I-38) → 어느 PC든 같은 파일
+html = html.replace(/\r\n?/g, '\n');
 writeFileSync(join(ROOT, OUT), html);
 console.log(`${OUT} ${(html.length / 1024).toFixed(0)} KB · 이미지 ${Object.keys(embed).length}장`);
 

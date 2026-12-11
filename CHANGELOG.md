@@ -7,6 +7,11 @@
 - 0.6.0까지는 이전 규칙(SemVer)으로 매김. 다음 배포가 1.0.0.
 - 각 버전은 git 태그 `vX.Y.Z`와 GitHub Release로 남긴다. 게임 안 타이틀 화면에도 버전이 표시된다.
 
+## [3.6.6] — 2026-12-11 · dev (미배포)
+### 수정
+- I-38 학원 PC 빌드 index.html에 CRLF가 섞여(소스 CSS·템플릿이 autocrlf로 CRLF) [개발] 실행기가 "GitHub 것과 다름" 경고 — 내용 차이는 0 → `tools/build.mjs`가 결과 줄바꿈을 LF로 통일(어느 PC든 바이트까지 같은 파일), 실행기 판정은 내용 기준(`git diff --quiet`). 회귀 테스트: CRLF 소스로 빌드해도 LF 소스 빌드와 같음(수정 전 실패 확인)
+- 게임 동작 변경 없음
+
 ## [3.6.5] — 2026-12-11 · dev (미배포)
 ### 수정
 - I-37 학원 PC(Windows, core.autocrlf=true)에서 테스트 앱을 빌드하면 index.html이 "변경됨"으로 남아 다음 pull이 멈춤(내용 차이는 0, 줄바꿈만 CRLF↔LF) → `.gitattributes`에 `index.html text eol=lf`, [개발] 실행기는 시작할 때 index.html 변경을 GitHub 것으로 되돌림. I-35(OS마다 같은 빌드) Windows 확인: diff 내용 0

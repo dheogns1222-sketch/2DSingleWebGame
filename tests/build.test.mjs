@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execSync } from 'node:child_process';
-import { readFileSync, statSync } from 'node:fs';
+import { readFileSync, writeFileSync, statSync } from 'node:fs';
 
 test('빌드 후 @font-face 4개·Galmuri11 포함·15MB 미만', { timeout: 120000 }, () => {
   execSync('npm run build', { stdio: 'pipe' });
@@ -29,4 +29,27 @@ test('내장 이미지·소리 순서가 이름순으로 고정 (OS마다 같은
     assert.ok(keys.length > 0, kind + ' 없음');
     assert.deepEqual(keys, [...keys].sort(), kind + ' 순서가 정렬되지 않음');
   }
+});
+
+test('소스가 CRLF로 꺼내져 있어도(Windows autocrlf) 빌드 결과는 LF로 같다 (I-38)', { timeout: 120000 }, async () => {
+  const { mkdtempSync, mkdirSync, cpSync, symlinkSync, rmSync } = await import('node:fs');
+  const { tmpdir } = await import('node:os');
+  const { join, resolve } = await import('node:path');
+  const root = resolve('.');
+  const tmp = mkdtempSync(join(tmpdir(), 'crlf-build-'));
+  try {
+    mkdirSync(join(tmp, 'tools'));
+    cpSync(join(root, 'tools/build.mjs'), join(tmp, 'tools/build.mjs'));
+    cpSync(join(root, 'src'), join(tmp, 'src'), { recursive: true });
+    for (const f of ['src/style.css', 'src/index.template.html']) {
+      const lf = readFileSync(join(root, f), 'utf8').replace(/\r\n/g, '\n');
+      writeFileSync(join(tmp, f), lf.replace(/\n/g, '\r\n'));
+    }
+    for (const f of ['assets', 'node_modules', 'package.json']) symlinkSync(join(root, f), join(tmp, f));
+    execSync('node tools/build.mjs', { cwd: tmp, stdio: 'pipe' });
+    const out = readFileSync(join(tmp, 'index.html'), 'utf8');
+    assert.ok(!out.includes('\r'), '빌드 결과에 CR이 남음');
+    execSync('npm run build', { stdio: 'pipe' });
+    assert.equal(out, readFileSync('index.html', 'utf8'), 'CRLF 소스 빌드와 LF 소스 빌드가 다름');
+  } finally { rmSync(tmp, { recursive: true, force: true }); }
 });

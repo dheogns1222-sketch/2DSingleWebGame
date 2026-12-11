@@ -46,8 +46,9 @@ try {
   Write-Host '[4/4] 테스트 앱 빌드 (바탕화면)'
   & (Join-Path $root 'tools\build-launcher-test.ps1')
 
-  $idx = Invoke-Git $root @('status', '--porcelain', '--', 'index.html')
-  if ($idx) { Write-Warning '새로 빌드한 index.html이 GitHub 것과 다릅니다(I-35). 이 폴더에서 커밋하지 말고 알려 주세요.' }
+  # 판정은 내용 기준(git diff --quiet: 0 = 같음, 1 = 다름). 줄바꿈만 다른 경우는 같은 것으로 본다(I-38)
+  & git.exe -c safe.directory=* -C $root diff --quiet -- index.html
+  if ($LASTEXITCODE -ne 0) { Write-Warning '새로 빌드한 index.html이 GitHub 것과 다릅니다(I-35). 이 폴더에서 커밋하지 말고 알려 주세요.' }
   else { Write-Host 'index.html이 GitHub 것과 같습니다(I-35 확인).' }
   $ver = (Get-Content (Join-Path $root 'package.json') -Raw | ConvertFrom-Json).version
   Write-Host "완료: 개발 v$ver 테스트 앱이 바탕화면에 있습니다." -ForegroundColor Green

@@ -20,3 +20,13 @@ test("출시 빌드에는 개발 명령·디버그 훅이 없고, 개발 빌드�
   const dev = readFileSync("index.dev.html", "utf8");
   assert.ok(dev.includes("devbar") && dev.includes("__dbgSkill"));
 });
+
+test('내장 이미지·소리 순서가 이름순으로 고정 (OS마다 같은 index.html)', { timeout: 120000 }, () => {
+  execSync('npm run build', { stdio: 'pipe' });
+  const html = readFileSync('index.html', 'utf8');
+  for (const kind of ['image/png', 'audio/ogg']) {
+    const keys = [...html.matchAll(new RegExp(`"([^"]{1,80})":"data:${kind.replace('/', '\\/')};base64,`, 'g'))].map((m) => m[1]);
+    assert.ok(keys.length > 0, kind + ' 없음');
+    assert.deepEqual(keys, [...keys].sort(), kind + ' 순서가 정렬되지 않음');
+  }
+});

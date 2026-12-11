@@ -45,7 +45,9 @@ test('소스가 CRLF로 꺼내져 있어도(Windows autocrlf) 빌드 결과는 L
       const lf = readFileSync(join(root, f), 'utf8').replace(/\r\n/g, '\n');
       writeFileSync(join(tmp, f), lf.replace(/\n/g, '\r\n'));
     }
-    for (const f of ['assets', 'node_modules', 'package.json']) symlinkSync(join(root, f), join(tmp, f));
+    // Windows는 일반 심볼릭 링크에 관리자 권한이 필요(EPERM) → 폴더는 junction, 파일은 복사
+    for (const f of ['assets', 'node_modules']) symlinkSync(join(root, f), join(tmp, f), 'junction');
+    cpSync(join(root, 'package.json'), join(tmp, 'package.json'));
     execSync('node tools/build.mjs', { cwd: tmp, stdio: 'pipe' });
     const out = readFileSync(join(tmp, 'index.html'), 'utf8');
     assert.ok(!out.includes('\r'), '빌드 결과에 CR이 남음');

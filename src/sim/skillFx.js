@@ -47,6 +47,48 @@ export function flashFor(name, slv) {
   if (name === 'frostNova') return slv >= 3 ? 0.45 : undefined; // 서리 고리·얼음 감옥 Lv3+: 흰 섬광·넓은 얼음 띠 밝기 낮춤(Lv1~2는 원래 그림)
   return FLASHY.includes(name) ? (slv >= 3 ? 0.4 : 0.7) : undefined;
 }
+/** 이펙트별 그림 배율 상한. bigBoom 원본은 360×300(버섯구름 118px 상승)이라 2배면 720×600으로 화면(480×270)보다 크다.
+ *  판정 반경은 그대로이고, 범위는 점선 판정 고리가 보여 준다 */
+export const FX_MAX_SCALE = { bigBoom: 1 };
+/** skFx 요청 배율 → 실제 요청값(FX_CAP·이펙트별 상한). 그림은 fxlayer가 intScale(0.5·1·2)로 그린다 */
+export function fxScaleFor(name, want) { return Math.min(FX_CAP.scale, FX_MAX_SCALE[name] ?? Infinity, want); }
+
+/** Lv3+ 폭발 잔류 줄임(pixelfx o.calm): 연기·먼지·버섯구름·바닥 빛을 적게·짧게, 충격 고리를 판정 반경 근처로 */
+export const CALM_FX = ['smallBoom', 'bigBoom'];
+export const CALM_LV = 3;
+export function calmFor(name, slv) { return CALM_FX.includes(name) && slv >= CALM_LV ? 1 : undefined; }
+/** Lv3+ 폭발 이펙트 수명 상한(초). 이 뒤로는 pixelfx stop()으로 0.3초 디더 페이드 — 회색 연기가 1초 넘게 대상 위에 남지 않게 */
+export const CALM_LIFE = { smallBoom: 0.45, bigBoom: 0.9 };
+export function calmLifeFor(name, slv) { return slv >= CALM_LV ? CALM_LIFE[name] || 0 : 0; }
+
+/** 판정 고리 면 진하기 상한. 면 하나(≤0.08)는 바닥이 비치지만 겹치면 막이 된다.
+ *  Lv3+: 안쪽 2색 고리는 점선만, 바깥 면은 반경 RING_FILL_R 넘으면 넓이에 맞춰 옅게(반경 130 화염 고리가 화면 40%를 덮음) */
+export const RING_FILL_MAX = 0.08, RING_FILL_R = 64;
+export function blastFills(fa, r, slv) {
+  const base = Math.min(RING_FILL_MAX, fa);
+  if (slv < CALM_LV) return { outer: base, inner: Math.min(base, 0.1) };
+  return { outer: +(base * Math.min(1, RING_FILL_R / r)).toFixed(3), inner: 0 };
+}
+/** 장판(linger) 면: 같은 스킬 장판이 이미 겹쳐 있으면(중심 거리 < 반경) 면 없이 점선만. 유성·낙뢰 Lv5 3개 겹침 → 연노랑·붉은 막 */
+export function zoneFillFor(fa, overlaps) { return overlaps > 0 ? 0 : fa; }
+
+/** 스킬 화면 번쩍임: Lv3+는 한 번 시전에 첫 줄기만, 진하기 FLASH_HIGH배(화면 전체 노란 막 금지). k = 몇 번째 줄기(0부터) */
+export const FLASH_HIGH = 0.35;
+export function skillFlashFor(flash, slv, k = 0) {
+  if (!flash) return null;
+  if (slv < CALM_LV) return flash;
+  if (k > 0) return null;
+  const [ms, r, g, b, a = 1] = flash;
+  return [ms, r, g, b, +(a * FLASH_HIGH).toFixed(3)];
+}
+/** 상태 글자(기절·빙결) 같은 대상 위 반복 간격(ms). 여러 줄기가 한 대상을 맞히면 글자가 마리당 쌓였다 */
+export const STATUS_TEXT_GAP = 600;
+export function statusTextGate(e, now, gap = STATUS_TEXT_GAP) {
+  if (e.statusTxtT != null && now - e.statusTxtT < gap) return false;
+  e.statusTxtT = now;
+  return true;
+}
+
 export function fxLifeFor(loop, life) { return life > 0 ? life : loop ? LOOP_LIFE : 0; }
 
 /** 각성 이펙트: 계열 → pixelfx 이름 */

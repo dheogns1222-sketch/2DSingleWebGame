@@ -26,7 +26,7 @@ const KEYS = [
 ];
 
 // a lens flare: a long level streak, thick and white at the heart, a shorter upright one, on a bed of light
-function flare(p, x, y, L, k, C) {
+function flare(p, x, y, L, k, C, fl = 1) {
   for (const [dx, dy, len] of [[1, 0, L], [0, 1, L * 0.45], [0.7, 0.7, L * 0.16], [0.7, -0.7, L * 0.16]])
     for (const s of [-1, 1])
       for (let d = 1; d <= len; d++) {
@@ -34,8 +34,9 @@ function flare(p, x, y, L, k, C) {
         p.dot(x + s * dx * d, y + s * dy * d, u < 0.35 ? WHITE : u < 0.7 ? C[6] : C[5], a);
         if (dy === 0 && u < 0.42) for (const e of [-1, 1]) p.dot(x + s * d, y + e, u < 0.2 ? C[6] : C[5], u < 0.3 ? 1 : k);
       }
-  p.glowLine(x - L, y, x + L, y, 6, C[6], 0.5 * k);
-  p.glowLine(x, y - L * 0.45, x, y + L * 0.45, 4, C[6], 0.3 * k);
+  // [게임 수정] fl: o.flash 배율(빛 띠 굵기·세기). Lv5 히트스톱 섬광의 가로 빛 띠가 대상을 덮던 문제
+  p.glowLine(x - L, y, x + L, y, 6 * fl, C[6], 0.5 * k * fl);
+  p.glowLine(x, y - L * 0.45, x, y + L * 0.45, 4 * fl, C[6], 0.3 * k * fl);
 }
 
 export function create(o) {
@@ -96,7 +97,7 @@ export function create(o) {
       // the flare blooms as the star collapses
       const f = (t - 0.04) / 0.28;
       if (f > 0 && f < 1) {
-        flare(p, X, Y, 64 * FL * Math.pow(1 - f, 1.3), (1 - f) * FL, C);
+        flare(p, X, Y, 64 * FL * Math.pow(1 - f, 1.3), (1 - f) * FL, C, FL); // [게임 수정] FL 전달(빛 띠)
         p.glow(X, Y, 56 * FL, C[5], 0.4 * FL * (1 - f));
       }
       // the starburst slams in: a white frame, an overshoot, a settle, then it breaks up

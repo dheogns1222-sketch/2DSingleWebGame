@@ -20,6 +20,7 @@
 | v2.3.1 | ✅ dev | 피드백: I-10 덮어쓰기 확인 인게임 팝업 · I-11 보스방 환경 FX 투명도 · I-12 보스 체력바 위치·크기 |
 | v2.3.0 | ✅ dev | U-13 스킬 트리(원소 4·특수 3계열 30노드·역할 4종·해금 조건) · 각성 계열 FX · 투자 위력 지수 (대규모 기능 → b+1) |
 | (다음) | 🔄 dev 미커밋 | 상세 플레이 로그 · 쿼리 이름표 13종 · 분석서(calibrate) · 개발 명령 q · 전투력 티어 반영 |
+| v3.6.7 | ✅ dev | I-39 Lv3+ 폭발 가림 상한(유성·화염 고리·낙뢰·불씨탄) · 측정→수정→재감사 |
 | v3.6.6 | ✅ dev | I-38 빌드 결과 줄바꿈 LF 통일 · 실행기 판정 내용 기준 |
 | v3.6.5 | ✅ dev | I-37 Windows 줄바꿈으로 index.html이 변경됨으로 남아 pull 멈춤 → LF 고정·실행기 자동 되돌림 |
 | v3.6.4 | ✅ dev | U-35 바탕화면 앱 자동 생성 실행기([개발] 테스트 앱 · [배포] 정식 앱) |
@@ -244,3 +245,10 @@
 ## v3.6.6 (2026-12-11)
 - I-38: v3.6.5 [개발] 실행기가 "index.html이 GitHub 것과 다름" 경고. 학원 PC `git diff --stat index.html` 내용 차이 0, 경고 "CRLF will be replaced by LF" → 빌드 결과 안에 CRLF(autocrlf로 꺼낸 style.css·index.template.html이 그대로 들어감).
 - 조치: build.mjs 쓰기 직전 `\r\n?` → `\n`(근본), 실행기 판정 `git diff --quiet`(보조). I-35는 내용 기준으로 Windows에서 확인 완료.
+
+## v3.6.7 (2026-12-11)
+- I-35~I-38: 학원 PC [개발] 실행기 v3.6.6 실행 — "index.html이 GitHub 것과 같습니다" → 종결.
+- I-39(시각재감사 S1 잔여): Lv3+ 폭발이 대상을 가림. 감사 담당 기준 측정(결정적 headless, 60/220/480/900ms): 유성 Lv5 몹 가림 100%·화면 38%, 화염 고리 Lv5 60ms 34%, 낙뢰 Lv5 900ms 11.8%. 원인: bigBoom 2배 확대(화면보다 큼), Lv3+ 고리 면 2겹, 장판 겹침, 화면 전체 번쩍임, 잔연기 수명. "낙뢰 사각 막"은 재현 안 됨(화면 번쩍임이 몽타주 칸에 잘린 것으로 추정).
+- 조치(이펙트 담당): src/sim/skillFx.js 상한 함수(fxScaleFor·calmFor·blastFills·zoneFillFor·skillFlashFor·statusTextGate) + vendor pixelfx 잔류 축소. 판정·수치 불변. 테스트 tests/fxOcclusion.test.mjs 9개.
+- 피해 숫자는 DOM 층이라 이펙트에 가려지지 않음(대신 바탕 밝기 문제였음).
+

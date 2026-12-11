@@ -4,7 +4,7 @@ import { SKILLS, SLOT_LEVELS, MANA, mpCost } from '../data.js';
 import { stats, maxSlots } from '../state.js';
 import { resolveSkill, skillLv } from '../sim/skillLevels.js';
 import { sfx } from '../audio.js';
-import { hitstopGate, fxPalette, fanOffsets, FX_R, FX_CAP, AWAKEN_FX, awakenLook, flashFor } from '../sim/skillFx.js';
+import { hitstopGate, fxPalette, fanOffsets, FX_R, FX_CAP, AWAKEN_FX, awakenLook, flashFor, fxScaleFor, calmFor, calmLifeFor, blastFills, zoneFillFor, skillFlashFor, statusTextGate } from '../sim/skillFx.js';
 import { dotRing } from '../sim/pixelMotion.js';
 import { BRANCHES, NODE_OF } from '../data/skillTree.js';
 import { autoUnlocks, nodeState } from '../sim/skillTree.js';
@@ -84,7 +84,7 @@ export const skillsMethods = {
         const n = sk.shots || 1, tg = this.enemiesNear(p.x, p.y, sk.range).slice(0, n);
         for (let k = 0; k < n; k++) {
           const e = tg[k] || tg[0], spare = !tg[k];
-          this.meteorAt(e.x + (spare ? Phaser.Math.Between(-30, 30) : 0), e.y + (spare ? Phaser.Math.Between(-24, 24) : 0), sk, dmg, k * 140);
+          this.meteorAt(e.x + (spare ? Phaser.Math.Between(-30, 30) : 0), e.y + (spare ? Phaser.Math.Between(-24, 24) : 0), sk, dmg, k * 140, k);
         }
       } else {
         // waves: 같은 연사를 n번(0.18초 간격). 두 번째부터는 그때 가장 가까운 적을 다시 노림
@@ -211,8 +211,9 @@ export const skillsMethods = {
     const g = (this.fxGate ||= {}), k = sk.id + name + (o.tag || ''), now = this.time.now, last = g[k];
     if (last && now - last.t < 160 && Math.hypot(last.x - x, last.y - y) < 40) return;
     g[k] = { t: now, x, y };
-    const scale = Math.min(FX_CAP.scale, o.scale ?? sk.vis.scale);
-    this.fx.spawn(name, x, y, { palette: fxPalette(sk), alpha: sk.slv >= 4 ? FX_CAP.alphaHigh : 1, flash: flashFor(name, sk.slv || 1), dots: true, ...o, scale }); // flash: 섬광 원판 축소 · dots: critHit 도트 불티
+    const scale = fxScaleFor(name, o.scale ?? sk.vis.scale), lv = sk.slv || 1, life = calmLifeFor(name, lv); // 배율 상한(FX_CAP·bigBoom 1배)
+    // flash: 섬광 원판 축소 · calm·life: Lv3+ 폭발 연기·잔류 줄임 · dots: critHit 도트 불티
+    this.fx.spawn(name, x, y, { palette: fxPalette(sk), alpha: sk.slv >= 4 ? FX_CAP.alphaHigh : 1, flash: flashFor(name, lv), calm: calmFor(name, lv), ...(life ? { life } : {}), dots: true, ...o, scale });
   },
   /** 사거리 안 적(가까운 순) */
   enemiesNear(x, y, r) {
@@ -290,8 +291,9 @@ export const skillsMethods = {
   /** 스킬 폭발: 판정 링(+Lv3 2색 안쪽 링) + 단계 이펙트. impact=false면 적중 2차 효과 생략(탄 폭발 중복 방지) */
   skBlast(sk, x, y, r, dmg, fxName, onHit, impact = true) {
     const fa = sk.areaFill ?? 0.18; // areaFill 0 = 점선 고리만(장판·다단 폭발이 겹쳐 막이 되지 않게)
-    this.ring(x, y, r, this.skCol(sk), 320, fa);
-    if (sk.vis.palette) this.ring(x, y, r * 0.6, this.skCol(sk, 1), 260, Math.min(fa, 0.1));
+    const fill = blastFills(fa, r, sk.slv || 1);                                  // Lv3+: 안쪽 고리 면 없음·넓은 고리 면 옅게
+    this.ring(x, y, r, this.skCol(sk), 320, fill.outer);
+    if (sk.vis.palette) this.ring(x, y, r * 0.6, this.skCol(sk, 1), 260, fill.inner);
     if (sk.vis.tierRing) this.ring(x, y, r * 1.12, this.skCol(sk, 1), 380, 0);   // 티어 Ⅲ: 바깥 테
     if (sk.drain && !sk.speed) onHit = this.drainWrap(sk, dmg, onHit);          // 그림자 티어: 범위 흡혈(탄은 bulletHit이 처리)
     // 픽셀 이펙트를 판정 반경에 맞춰 키운다(이펙트 기본 반경 FX_R 기준) — 그려진 폭발 = 실제 피격 범위
@@ -333,13 +335,14 @@ export const skillsMethods = {
   /** 남는 장판(linger): 0.5초마다 약한 피해 + 스킬 상태이상 */
   zone(x, y, r, sk, dmg, secs) {
     const z = this.add.graphics().setDepth(2).setPosition(Math.round(x), Math.round(y)).setAlpha(0.85);
-    this.dotCircle(z, r, this.skCol(sk), sk.areaFill ?? 0.08, this.skCol(sk, 1), 0.7); // 도트 점선 장판
+    const near = this.traps.getChildren().filter((m) => m.active && m.kind === 'zone' && m.sk?.id === sk.id && m.life > 0 && Math.hypot(m.x - z.x, m.y - z.y) < r).length;
+    this.dotCircle(z, r, this.skCol(sk), zoneFillFor(sk.areaFill ?? 0.08, near), this.skCol(sk, 1), 0.7); // 도트 점선 장판(겹치면 면 없이 점선만)
     z.kind = 'zone'; z.sk = sk; z.r = r; z.dmg = dmg * 0.3; z.life = secs; z.tick = 0.5;
     this.traps.add(z);
   },
 
   /** 유성 1개: 경고 원 → strike초 뒤 폭발(+linger 용암 웅덩이) */
-  meteorAt(x, y, sk, dmg, delay) {
+  meteorAt(x, y, sk, dmg, delay, k = 0) {
     this.later(delay, () => {
       const warn = this.add.graphics().setDepth(5).setPosition(x, y);
       const wc = this.skCol(sk); // 예고 원은 스킬 색(빨강은 적 공격 예고 색이라 아군 스킬에 쓰지 않는다)
@@ -348,7 +351,8 @@ export const skillsMethods = {
       this.later(sk.strike * 1000, () => {
         warn.destroy();
         this.skBlast(sk, x, y, sk.radius, dmg, sk.fx || 'bigBoom', sk.status ? (e) => this.applyStatus(e, sk) : null);
-        if (sk.flash) this.camFlash(sk.flash);
+        const fl = skillFlashFor(sk.flash, sk.slv || 1, k); // Lv3+: 첫 줄기만·옅게(화면 전체 번쩍임이 겹치지 않게)
+        if (fl) this.camFlash(fl);
         this.shake(260, 0.012);
         if (sk.linger) this.zone(x, y, sk.radius, sk, dmg, sk.linger);
       });
@@ -466,8 +470,10 @@ export const skillsMethods = {
     if (sk.snareMotif) this.skFx(sk, 'skillMotif', e.x, e.y + 4, { kind: sk.snareMotif, r: 6, lv: sk.slv || 1, scale: 1, tag: 's' + (e.x | 0), follow: e }); // 묶인 적 발밑 가시
     if (sk.status === 'poison') e.poison = 4;
     if (sk.status === 'slow') e.slow = 3;
-    if (sk.status === 'stun' && sk.statusLook === 'ice') { e.stun = 1.2; this.floatText(e.x, e.y - 10, '빙결', '#a3f6f4'); this.iceLock(e, sk, 1.2); } // 얼음 감옥: 얼음 덮개
-    else if (sk.status === 'stun') { e.stun = 1.2; this.floatText(e.x, e.y - 10, '기절', '#f7dc6f'); }
+    // 상태 글자는 같은 대상 위에 0.6초에 한 번(여러 줄기가 한 대상을 맞혀도 글자가 쌓이지 않게). 효과(stun)는 매번 그대로
+    const txt = (sk.status === 'stun') && statusTextGate(e, this.time.now);
+    if (sk.status === 'stun' && sk.statusLook === 'ice') { e.stun = 1.2; if (txt) this.floatText(e.x, e.y - 10, '빙결', '#a3f6f4'); this.iceLock(e, sk, 1.2); } // 얼음 감옥: 얼음 덮개
+    else if (sk.status === 'stun') { e.stun = 1.2; if (txt) this.floatText(e.x, e.y - 10, '기절', '#f7dc6f'); }
     if (sk.status === 'gold' && !e.isBoss) this.dropItem(e.x, e.y, 'gold', Phaser.Math.Between(3, 9));
   },
 

@@ -129,7 +129,8 @@ export function create(o) {
         p.glow(s.x, s.y, 4, C[5], 0.4 * k);
       }
       // the light strobes as it dies
-      if (t >= SNAP) p.glow(0, 0, 40 * Math.max(0, 1 - t / 0.85), C[3], 0.45 * Math.exp(-(t - SNAP) * 5) * (f % 2 ? 0.7 : 1));
+      // [게임 수정] 꺼지는 빛에도 o.flash 적용(반경 40·세기). Lv3+ 3줄기가 겹치면 연노랑 원판이 대상을 덮었다
+      if (t >= SNAP) p.glow(0, 0, 40 * FL * Math.max(0, 1 - t / 0.85), C[3], 0.45 * FL * Math.exp(-(t - SNAP) * 5) * (f % 2 ? 0.7 : 1));
       ps.draw(p, "front");
       lights.draw(p);
     },

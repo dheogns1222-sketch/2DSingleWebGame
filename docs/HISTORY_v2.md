@@ -20,11 +20,12 @@
 | v2.3.1 | ✅ dev | 피드백: I-10 덮어쓰기 확인 인게임 팝업 · I-11 보스방 환경 FX 투명도 · I-12 보스 체력바 위치·크기 |
 | v2.3.0 | ✅ dev | U-13 스킬 트리(원소 4·특수 3계열 30노드·역할 4종·해금 조건) · 각성 계열 FX · 투자 위력 지수 (대규모 기능 → b+1) |
 | (다음) | 🔄 dev 미커밋 | 상세 플레이 로그 · 쿼리 이름표 13종 · 분석서(calibrate) · 개발 명령 q · 전투력 티어 반영 |
+| v3.6.7 | ✅ dev | I-39 Lv3+ 폭발 가림 상한(유성·화염 고리·낙뢰·불씨탄) · 측정→수정→재감사 |
 | v3.6.6 | ✅ dev | I-38 빌드 결과 줄바꿈 LF 통일 · 실행기 판정 내용 기준 |
 | v3.6.5 | ✅ dev | I-37 Windows 줄바꿈으로 index.html이 변경됨으로 남아 pull 멈춤 → LF 고정·실행기 자동 되돌림 |
 | v3.6.4 | ✅ dev | U-35 바탕화면 앱 자동 생성 실행기([개발] 테스트 앱 · [배포] 정식 앱) |
 | v3.6.3 | ✅ dev | I-36 깎인 보스홀 모서리 벽 윗면 턱(구멍처럼 보이던 문제) · 재감사 3회 |
-| v3.6.2 | ✅ dev | I-35 빌드 순서 고정(OS마다 같은 index.html) · 클라우드 작업 체계 노트 |
+| v3.6.2 | ✅ dev | I-35 빌드 순서 고정(OS마다 같은 index.html) |
 | v3.6.1 | ✅ dev | I-34 전환 연출·frostNova·열기 장막 · U-34 타일 변형·방 모양 · 재감사 |
 | v3.6.0 | ✅ dev | 시각 단계: I-29~I-33 · U-32 스킬 디테일 · U-33 맵 볼륨 (대규모 → b+1) |
 | v3.5.2 | ✅ dev | 사제 실측 보정(HP −28.2%, 간격 균등화). 밸런스 작업 대기 전환(사용자 지시) |
@@ -223,8 +224,6 @@
 
 ## v3.6.2 (2026-12-11)
 - I-35: 학원(Windows) 빌드본과 클라우드(Linux) 빌드본의 index.html이 달랐다. 실측 결과 내장 이미지 350장은 데이터가 같고 넣는 순서만 달랐다(readdirSync 순서가 파일 시스템마다 다름). 목록 정렬로 고정, tests/build.test.mjs에 순서 회귀 테스트. 테스트 262개.
-- 클라우드 스레드 작업 흐름: claude/laughing-fermi-jemssx 커밋 → dev PR → 사용자 승인 후 병합. 로컬 Windows 단계(테스트 exe·외장하드·히스토리 저장소)는 사용자 체크리스트.
-- 미확인: Windows에서 새 빌드본이 클라우드 빌드본과 같은지(병합 후 npm run build → git status에 index.html 없으면 확인).
 
 ## v3.6.3 (2026-12-11)
 - I-36 (재감사 57행 S2, 잔여 1번): 깎인 보스홀 모서리 중 바닥이 북·서·동에 있는 벽 칸은 앞면이 없어 평평한 어두운 칸 → 구멍처럼 보였다. autotile에 벽 윗면 턱(2px 밝게 + 안쪽 어두운 선 + 바닥 쪽 접지선). 흐름: pixel-map-artist 수정 3회 ↔ pixel-qa-auditor 재감사 3회.
@@ -235,7 +234,6 @@
 ## v3.6.4 (2026-12-11)
 - U-35: 외장하드 dev 폴더에서 더블클릭 한 번으로 바탕화면 앱을 만드는 실행기 2종. [개발] = dev pull → npm ci(필요 시) → tools/build-launcher-test.ps1 → index.html 일치 확인. [배포] = `<폴더>_live`에 main worktree(처음 생성/이후 pull) → Launcher.cs의 게임 폴더를 _live로 바꿔 끼워 `솥의 견습생 vX.Y.Z (배포본).exe`. 브랜치가 다르거나 미커밋 변경이 있으면 멈춤.
 - 실행기 exe는 클라우드에서 .NET Framework 4.8 대상으로 컴파일(두 exe는 같은 파일, 이름으로 스크립트 선택). 소스 앱만들기/실행기.cs, Windows 재컴파일 앱만들기/실행기_다시만들기.ps1.
-- 미확인: Windows 실제 실행(클라우드에는 Windows 없음, PowerShell 7로 문법 검사만).
 
 ## v3.6.5 (2026-12-11)
 - I-37: 외장하드 폴더 pull이 "index.html would be overwritten"으로 멈춤. 진단: `git diff --stat index.html` 내용 차이 0, 경고만 "LF will be replaced by CRLF" → core.autocrlf=true로 CRLF 체크아웃된 index.html을 빌드가 LF로 다시 써서 상태만 변경됨. I-35(Windows·Linux 빌드 동일)는 내용 기준으로 Windows에서도 확인됨.
@@ -244,3 +242,20 @@
 ## v3.6.6 (2026-12-11)
 - I-38: v3.6.5 [개발] 실행기가 "index.html이 GitHub 것과 다름" 경고. 학원 PC `git diff --stat index.html` 내용 차이 0, 경고 "CRLF will be replaced by LF" → 빌드 결과 안에 CRLF(autocrlf로 꺼낸 style.css·index.template.html이 그대로 들어감).
 - 조치: build.mjs 쓰기 직전 `\r\n?` → `\n`(근본), 실행기 판정 `git diff --quiet`(보조). I-35는 내용 기준으로 Windows에서 확인 완료.
+
+## v3.6.7 (2026-12-11)
+- I-35~I-38: 학원 PC [개발] 실행기 v3.6.6 실행 — "index.html이 GitHub 것과 같습니다" → 종결.
+- I-39(시각재감사 S1 잔여): Lv3+ 폭발이 대상을 가림. 감사 담당 기준 측정(결정적 headless, 60/220/480/900ms): 유성 Lv5 몹 가림 100%·화면 38%, 화염 고리 Lv5 60ms 34%, 낙뢰 Lv5 900ms 11.8%. 원인: bigBoom 2배 확대(화면보다 큼), Lv3+ 고리 면 2겹, 장판 겹침, 화면 전체 번쩍임, 잔연기 수명. "낙뢰 사각 막"은 재현 안 됨(화면 번쩍임이 몽타주 칸에 잘린 것으로 추정).
+- 조치(이펙트 담당): src/sim/skillFx.js 상한 함수(fxScaleFor·calmFor·blastFills·zoneFillFor·skillFlashFor·statusTextGate) + vendor pixelfx 잔류 축소. 판정·수치 불변. 테스트 tests/fxOcclusion.test.mjs 9개.
+- 피해 숫자는 DOM 층이라 이펙트에 가려지지 않음(대신 바탕 밝기 문제였음).
+
+## I-40 클라우드 작업 환경 부적합 판정 (2026-12-11, 코드 변경 없음·버전 유지)
+- 판정: 클라우드(원격 컨테이너) 스레드는 이 프로젝트의 작업 환경으로 부적합 → 학원 PC 로컬 스레드로 복귀.
+- 근거:
+  1. 사용자 PC(바탕화면·외장하드·Windows 전용 테스트 exe 빌드)를 보거나 조작할 수 없어 매 단계 사용자가 명령을 대신 실행해야 했다.
+  2. Windows↔Linux 환경 차이로 부수 이슈 3건 발생(I-35 빌드 순서, I-37 index.html 변경으로 pull 멈춤, I-38 CRLF). 모두 수정·학원 PC 확인 완료.
+  3. VARCO는 로그인이 학원 PC 브라우저에만 있고, MCP를 등록해도 클라우드 세션에 남지 않는다(커넥터 등록 후 새 세션 필요).
+  4. headless 화면 감사는 조명 감쇠를 재현하지 못하고, 시간 정지 fx 잔류 버그도 재현되지 않았다.
+- 조치: 클라우드 세션 구축 기록(작업 체계 노트·세션 전환 노트·관련 기록 줄) 삭제. 빌드 정보만 hq-notes/handoff/2026-12-11_빌드_인계.md로 이관.
+- 남은 것: 초안 PR #9(v3.6.7 폭발 가림 상한 + docs/design 스킬 전수조사·5원소 설계안) 학원 스레드에서 처리.
+

@@ -394,7 +394,10 @@ function makeSkillArt(scene) {
   dotTex(scene, 'p_blade', ['Ta..', '.Ta.', '..Tw', '..aw', '..aw', '..Tw', '.Ta.', 'Ta..'], OUTLINE.wind);
   dotTex(scene, 'p_blade_d', ['.....T', '.....a', '....aw', '...aw.', '.Taw..', 'Tw....'], OUTLINE.wind);
   // 전격 구슬 8×8 (X ↔ + 2프레임 번쩍)
-  dotTex(scene, 'p_spark', ['Y....Y', '.YyyY.', '.ywwy.', '.ywwy.', '.YyyY.', 'Y....Y'], OUTLINE.volt);
+  // 회오리 포탄·회오리 설치: 깔때기 회오리(깜박 2프레임 = 줄무늬가 돌아 보임, 회전 없음) 10×10
+  dotTex(scene, 'p_tornado', ['sSNNSSs.', '.NwSSNN.', '.sSNNSs.', '..NwSN..', '..sSNs..', '...NS...', '...sN...', '....s...'], OUTLINE.wind);
+  dotTex(scene, 'p_tornado1', ['.sSSNNSs', '.NNSSwN.', '.sSNNSs.', '..NSwN..', '..sNSs..', '...SN...', '...Ns...', '...s....'], OUTLINE.wind);
+  dotTex(scene, 'p_spark',['Y....Y', '.YyyY.', '.ywwy.', '.ywwy.', '.YyyY.', 'Y....Y'], OUTLINE.volt);
   dotTex(scene, 'p_spark1', ['..YY..', '..yy..', 'YywwyY', 'YywwyY', '..yy..', '..YY..'], OUTLINE.volt);
   // 영혼 흡수: 보라 넋 구슬 8×8 (꼬리 흔들림 2프레임)
   dotTex(scene, 'p_soul', ['..mm..', '.mMMm.', 'mMewMm', 'mMweMm', '.mMMm.', '..m...'], OUTLINE.soul);
@@ -403,6 +406,8 @@ function makeSkillArt(scene) {
   dotTex(scene, 'p_shard', ['wS', 'Sw'], OUTLINE.gray);
   // 매설물 12×12: 번개(금속 판 + 번개), 가시(덤불), 연금 폭탄(심지), 포자(보라 버섯 알)
   dotTex(scene, 'mine_shock', ['...DDDD...', '.DDAAAADD.', '.DAAAYyAD.', 'DAAAYyAAAD', 'DAAYyyyYAD', 'DAAAYyYAAD', 'DAAAyYAAAD', '.DAAyAAAD.', '.DDAAAADD.', '...DDDD...'], OUTLINE.metal);
+  // 연쇄 기절 지뢰: 번개 덫(mine_shock)과 구분되는 2겹 코일(설계안 4.4)
+  dotTex(scene, 'mine_chain', ['...DDDD...', '.DDAAAADD.', '.DYyyyyYD.', 'DAYAAAAYAD', 'DAAYyyYAAD', 'DAYAAAAYAD', 'DAAYyyYAAD', '.DAAlAAAD.', '.DDAAAADD.', '...DDDD...'], OUTLINE.metal);
   dotTex(scene, 'mine_thorn', ['....g.....', '.g..gn..g.', '..gGGGng..', '.gGddddGg.', 'nGddGdddGn', '.GdddGddG.', '.gGddddGg.', '..gGGGGg..', '.g..ng..g.', '.....g....'], OUTLINE.wood);
   dotTex(scene, 'mine_bomb', ['.......Qy.', '......Q...', '...DDDD...', '..DSsDDD..', '.DsDDDDDD.', '.DDDDDDDD.', '.YYYYYYYY.', '.DDDDDDDD.', '..DDDDDD..', '...DDDD...'], OUTLINE.metal);
   dotTex(scene, 'mine_spore', ['...PPPP...', '.PPmmmmPP.', '.PmemmmnP.', 'PmmmnmmmmP', 'PmmmmmemmP', 'PmnmmmmmmP', '.PmmmemnP.', '.PPmmmmPP.', '...PPPP...', '..........'], OUTLINE.soul);

@@ -1,19 +1,20 @@
 // 데미지 숫자: 화면 해상도 DOM(선명) · 원소 색 · 같은 원소 연속타는 한 숫자로 누적.
 // 다른 원소로 때리면 이전 누적은 떠오르며 사라지고, 새 원소 색으로 새 누적을 시작한다.
-import { BRANCHES } from '../data/skillTree.js';
+import { ELEMENTS, ASPECTS } from '../data/elements.js';
 import { worldToScreen } from './worldlabels.js';
 
 const HOLD = 1.1;      // 같은 원소 연속타를 합치는 시간(초)
 const CAP = 18;        // 화면에 동시에 떠 있는 숫자 상한(시야 방해 방지)
-const ELEM_OF = {};    // 스킬 id → 원소 키
-for (const [k, B] of Object.entries(BRANCHES)) for (const n of B.nodes) ELEM_OF[n.id] = k;
-export const ELEM_COLOR = Object.fromEntries(Object.entries(BRANCHES).map(([k, B]) => [k, B.color]));
-ELEM_COLOR.basic = '#f4f6f7';
-ELEM_COLOR.poison = '#c39bd3';
+// 원소 색(설계안 4.1·8.1 4단계): 트리 갈래가 아니라 스킬 element 기준. 비전(arcane)은 부속성(그림자·마력·시간) 색, 중독 틱 = 독 색
+export const ELEM_COLOR = {
+  ...Object.fromEntries(Object.entries(ASPECTS).map(([k, a]) => [k, a.num])),
+  ...Object.fromEntries(Object.entries(ELEMENTS).map(([k, e]) => [k, e.num])),
+  basic: '#f4f6f7',
+};
 
-/** 피해 원소: 스킬이 있으면 그 계열, 없으면 색 힌트(중독) 또는 기본 공격 */
+/** 피해 원소: 스킬이 있으면 그 element(비전은 aspect), 없으면 색 힌트(중독 틱) 또는 기본 공격 */
 export function elemOf(sk, colorHint) {
-  if (sk && ELEM_OF[sk.id]) return ELEM_OF[sk.id];
+  if (sk && sk.element) return sk.element === 'arcane' && sk.aspect ? sk.aspect : sk.element;
   if (colorHint === '#c39bd3') return 'poison';
   return 'basic';
 }

@@ -7,6 +7,11 @@
 - 0.6.0까지는 이전 규칙(SemVer)으로 매김. 다음 배포가 1.0.0.
 - 각 버전은 git 태그 `vX.Y.Z`와 GitHub Release로 남긴다. 게임 안 타이틀 화면에도 버전이 표시된다.
 
+## [3.7.1] — 2026-12-11 · dev (미배포)
+- U-41 5원소 이펙트 1차 모듈 7종(windBurst·whirlFloor·gustFade·arcCast·arcFork·iceSpikes·boltStrike) + 도트 텍스처 p_tornado·mine_chain, 바람 각성 전용 연출
+- U-42 원소 색 체계: 피해 숫자 element 기준, 원소 램프, 트리 계열색, 대지 황토. 숫자색 거리 60 확보로 전격 #e5b34b·화염 #d6782e 조정
+- 남은 2차 모듈 8종(frostMote·leafFall·staticFloor·sparkFade·ashFade·clodHit·earthBurst·manaShatter)
+
 ## [3.7.0] — 2026-12-11 · dev (미배포)
 - U-38 5원소 스킬 체계 1차(설계안 docs/design/5원소_스킬체계_설계안.md 1·2·5단계): 원소 5(화염·냉기·전격·바람·대지)+비전, 36스킬 element/aspect, 바람 계열 신설(바람 칼날·회오리·돌풍·토네이도·순풍), 전격 root spark, 신규 arc_bolt, push·pull 엔진(보스·엘리트 면역, 벽 미끄러짐, 프레임당 6px)
 - U-39 세이브 ver 4: 원소 노드 투자 전체 환급 후 재선택(특수 계열·연금 승급 유지), 환급 안내 토스트

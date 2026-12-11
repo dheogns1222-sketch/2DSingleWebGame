@@ -175,7 +175,7 @@ export const SKILLS = {
   // 냉기 B: CC
   ice_prison: { name: '얼음 감옥', type: 'instant', src: 'tree', icon: 'icon_ice_prison', color: '#bfefff', pal: ['#bfefff', '#ffffff'], desc: '주변 적을 얼려 잠시 묶는다.',
     levels: [
-      { mp: 18, cd: 10, mult: 1.0, radius: 70, status: 'stun', fx: 'frostNova', note: '반경 70 피해 + 기절' },
+      { mp: 18, cd: 10, mult: 1.0, radius: 70, status: 'stun', fx: 'iceSpikes', note: '반경 70 피해 + 기절' },
       { radius: 84, note: '반경 70→84' },
       { mult: 1.5, cd: 8.5, note: '위력 1.0→1.5, 재사용 8.5초' },
       { slow: 3, linger: 3, note: '풀린 뒤 3초 둔화 + 서리 장판' },
@@ -360,7 +360,7 @@ export const SKILLS = {
 export const SKILL_LOOK = {
   ember: { tex: 'p_fire', shape: 'flick', castFx: 'castGlint', castKind: 'star', hitFx: 'hitSpark', hitBoom: 'smallBoom', fx: 'smallBoom' },
   frost: { castFx: 'castGlint', castKind: 'ring', areaFill: 0, hitFx: 'iceShatter', hitBoom: 'iceShatter', sustainFx: 'castGlint', sustainKind: 'rise' },
-  wind_blade: { tex: 'p_blade', shape: 'dir', box: [1.4, 0.8], castFx: 'skillMotif', motif: 'gust', hitFx: 'hitSpark', hitMotif: 'slash', hitBoom: 'castGlint', alwaysTrail: true },
+  wind_blade: { tex: 'p_blade', shape: 'dir', box: [1.4, 0.8], castFx: 'skillMotif', motif: 'gust', hitFx: 'hitSpark', hitMotif: 'slash', hitBoom: 'windBurst', alwaysTrail: true },
   brazier: { tex: 'brazier', turretTex: 'p_fire_s', castFx: 'castGlint', castKind: 'ring', sustainFx: 'rune', hitFx: 'hitSpark', hitBoom: 'smallBoom', fx: 'smallBoom', endFx: 'poof' },
   ice_shard: { tex: 'p_arrow', shape: 'dir', box: [1.4, 0.8], castFx: 'castGlint', castKind: 'star', hitFx: 'iceShatter', hitBoom: 'iceShatter' },
   heal_mist: { castFx: 'skillMotif', motif: 'drops', sustainFx: 'aura', endFx: 'castGlint' },
@@ -379,8 +379,8 @@ export const SKILL_LOOK = {
   ice_lance: { tex: 'p_lance', shape: 'dir', castFx: 'castGlint', castKind: 'star', hitFx: 'iceShatter', hitBoom: 'iceShatter' },
   frost_armor: { castFx: 'skillMotif', motif: 'plates', sustainFx: 'aura', hitFx: 'iceShatter', hitBoom: 'iceShatter', fx: 'frostNova', endFx: 'iceShatter', chillOnHit: 1.5 },
   spark: { tex: 'p_spark', shape: 'flick', castFx: 'castGlint', castKind: 'star', hitFx: 'hitSpark', hitBoom: 'zapHit', fx: 'zapHit' },
-  chain_stun: { tex: 'mine_shock', castFx: 'castGlint', castKind: 'ring', hitFx: 'zapHit', hitBoom: 'castGlint', fx: 'zapHit', endFx: 'poof' },
-  thunder: { castFx: 'castGlint', castKind: 'star', hitFx: 'hitSpark', hitBoom: 'zapHit', fx: 'zapHit', flash: [90, 255, 250, 200, 0.3], sustainFx: 'castGlint', sustainKind: 'rise' },
+  chain_stun: { tex: 'mine_chain', castFx: 'castGlint', castKind: 'ring', hitFx: 'zapHit', hitBoom: 'arcFork', fx: 'zapHit', endFx: 'poof' },
+  thunder: { castFx: 'castGlint', castKind: 'star', hitFx: 'hitSpark', hitBoom: 'zapHit', fx: 'boltStrike', flash: [90, 255, 250, 200, 0.3], sustainFx: 'castGlint', sustainKind: 'rise' },
   thorn_snare: { tex: 'mine_thorn', castFx: 'castGlint', castKind: 'ring', hitFx: 'hitSpark', hitMotif: 'thorns', snareMotif: 'thorns', hitBoom: 'castGlint', fx: 'sporeBurst', sustainFx: 'castGlint', sustainKind: 'rise', endFx: 'poof' },
   life_grove: { tex: 'grove_tree', castFx: 'castGlint', castKind: 'ring', hitFx: null, hitBoom: null, fx: 'bloom', fxScale: 1, areaFill: 0, sustainFx: 'rune', endFx: 'poof' },
   poison_bloom: { tex: 'bloom_flower', castFx: 'castGlint', castKind: 'ring', hitFx: 'hitSpark', hitBoom: 'castGlint', sustainFx: 'rune', endFx: 'poof' },
@@ -388,12 +388,13 @@ export const SKILL_LOOK = {
   soul_drain: { tex: 'p_soul', shape: 'flick', castFx: 'castGlint', castKind: 'star', hitFx: 'hitSpark', hitBoom: 'collect', drainLook: true },
   alch_bomb: { tex: 'mine_bomb', castFx: 'castGlint', castKind: 'ring', hitFx: 'hitSpark', hitBoom: 'smallBoom', fx: 'bigBoom', sustainFx: 'castGlint', sustainKind: 'rise', endFx: 'poof' },
   rewind: { castFx: 'skillMotif', motif: 'hourglass', sustainFx: 'aura', endFx: 'castGlint' },
-  // 신규 5종: 전용 이펙트(windBurst·whirlFloor·arcFork 등)는 다음 단계 — 지금은 기존 이펙트 재사용
-  arc_bolt: { castFx: 'castGlint', castKind: 'star', hitFx: 'zapHit', hitBoom: 'castGlint' },
-  whirl: { tex: 'totem', castFx: 'skillMotif', motif: 'gust', hitFx: 'hitSpark', hitBoom: 'castGlint', sustainFx: 'rune', areaFill: 0, endFx: 'castGlint' },
-  gust: { castFx: 'skillMotif', motif: 'gust', areaFill: 0, hitFx: 'hitSpark', hitMotif: 'slash', hitBoom: 'castGlint', sustainFx: 'castGlint', sustainKind: 'rise' },
-  tornado: { tex: 'p_blade', shape: 'dir', box: [2.5, 2.5], castFx: 'skillMotif', motif: 'gust', hitFx: 'hitSpark', hitMotif: 'slash', hitBoom: 'castGlint', alwaysTrail: true },
-  tailwind: { castFx: 'skillMotif', motif: 'gust', sustainFx: 'aura', hitFx: 'hitSpark', hitBoom: 'castGlint', endFx: 'castGlint' },
+  // 신규 6종 전용 이펙트(설계안 4.3·8.1 3단계, src/fxmods): 전격 시전 arcCast·적중 2차 arcFork / 바람 터짐 windBurst·장판 whirlFloor·소멸 gustFade
+  // whirl: 분출(0.5초)마다 fx whirlFloor가 판정 반경에 맞춰 돈다(유지 = 분출 반복, loop 없음). 중심 적중 2차는 생략(나선과 겹침)
+  arc_bolt: { castFx: 'arcCast', hitFx: 'zapHit', hitBoom: 'arcFork' },
+  whirl: { tex: 'p_tornado', castFx: 'skillMotif', motif: 'gust', hitFx: 'hitSpark', hitBoom: null, fx: 'whirlFloor', sustainFx: 'whirlFloor', areaFill: 0, endFx: 'gustFade' },
+  gust: { castFx: 'skillMotif', motif: 'gust', fx: 'windBurst', areaFill: 0, hitFx: 'hitSpark', hitMotif: 'slash', hitBoom: 'windBurst', sustainFx: 'whirlFloor', endFx: 'gustFade' },
+  tornado: { tex: 'p_tornado', shape: 'flick', box: [2.5, 2.5], castFx: 'skillMotif', motif: 'gust', hitFx: 'hitSpark', hitMotif: 'slash', hitBoom: 'windBurst', alwaysTrail: true },
+  tailwind: { castFx: 'skillMotif', motif: 'gust', sustainFx: 'aura', hitFx: 'hitSpark', hitBoom: 'windBurst', endFx: 'gustFade' },
   recall: {},
 };
 /** 외형 = 원소 가족 기본값(ELEMENTS.look) + 부속성(ASPECTS.look) + 스킬별 덮어쓰기(SKILL_LOOK). 설계안 3.1 */

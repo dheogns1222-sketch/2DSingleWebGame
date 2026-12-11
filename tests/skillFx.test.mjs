@@ -2,6 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { hitstopGate, fxPalette, fanOffsets } from '../src/sim/skillFx.js';
 import { resolveSkill } from '../src/sim/skillLevels.js';
+import { ELEMENTS, ASPECTS } from '../src/data/elements.js';
+import { SKILLS } from '../src/data/skills.js';
+const PALETTE = new Set(JSON.parse(readFileSync(new URL('../tools/palette.json', import.meta.url), 'utf8')).colors);
 
 test('히트스톱은 0.25초 안에 다시 걸리지 않는다', () => {
   const st = {};
@@ -15,11 +18,13 @@ test('외형 단계: Lv1 단색 → Lv2 흰 하이라이트 → Lv3 2색, Lv5 �
   const l1 = resolveSkill('ember', 1), l2 = resolveSkill('ember', 2), l3 = resolveSkill('ember', 3), l5 = resolveSkill('ember', 5);
   // 8단계 램프(pixelfx 규격): 어둠에서 시작해 마지막 키 색으로 끝난다
   for (const l of [l1, l2, l3]) assert.equal(fxPalette(l).length, 8);
-  assert.equal(fxPalette(l1)[0], '#1b2631');
-  assert.equal(fxPalette(l1)[7], '#ff8c42');
-  assert.equal(fxPalette(l2)[7], '#ffffff');
-  assert.equal(fxPalette(l3)[7], '#ffe08a');
-  assert.equal(new Set(fxPalette(l3)).size, 8); // 띠 없이 8색 모두 다름
+  // 설계안 4.1(8.1 4단계): 원소 램프 그대로(보간 없음). Lv1 흰 끝 없음 · Lv2 램프 전체 · Lv3+ 끝 두 칸 = 2색 강조 pal
+  const F = ELEMENTS.fire;
+  assert.deepEqual(fxPalette(l1), [...F.ramp.slice(0, 6), F.ramp[5], F.ramp[5]]);
+  assert.deepEqual(fxPalette(l2), F.ramp);
+  assert.deepEqual(fxPalette(l3).slice(6), F.pal);
+  for (const id of Object.keys(SKILLS)) for (const lv of [1, 2, 3, 5]) for (const c of fxPalette(resolveSkill(id, lv))) assert.ok(PALETTE.has(c), `${id} Lv${lv}: 팔레트 밖 ${c}`);
+  assert.equal(fxPalette(resolveSkill('time_stop', 1))[3], ASPECTS.time.ramp[3]); // 비전은 부속성 램프
   assert.ok(l2.vis.trail && !l1.vis.trail);
   assert.ok(l5.vis.awaken && l5.vis.hitstop >= 40 && l5.vis.hitstop <= 60 && l5.vis.scale > l3.vis.scale);
   assert.ok(resolveSkill('ember', 4).vis.shake > 0);

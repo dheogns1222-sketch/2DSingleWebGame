@@ -213,3 +213,9 @@ test('r5: 화염 고리 Lv1 bigBoom 반투명 0.55 이하', async () => {
   const { boomLook } = await import('../src/sim/skillFx.js');
   assert.ok(boomLook({ slv: 1, color: '#ff6f3c' }, 'bigBoom').alpha <= 0.55);
 });
+
+test('5원소 신규 모듈(설계안 5.1): 폭발형은 CALM_LIFE 수명 상한, 섬광 있는 전격은 FLASHY(Lv3+ 0.4) — 상세는 elementFx.test.mjs', async () => {
+  const { CALM_LIFE, FLASHY } = await import('../src/sim/skillFx.js');
+  for (const n of ['windBurst', 'whirlFloor', 'arcFork', 'iceSpikes', 'boltStrike']) assert.ok(CALM_LIFE[n] > 0 && CALM_LIFE[n] <= 0.6, n);
+  for (const n of ['arcCast', 'arcFork', 'boltStrike']) assert.ok(FLASHY.includes(n), n);
+});

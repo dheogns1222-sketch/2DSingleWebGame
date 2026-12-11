@@ -1,4 +1,5 @@
 // 스킬 외형 단계 보조 (순수 로직, Phaser 의존 없음)
+import { ELEMENTS, ASPECTS } from '../data/elements.js';
 
 export const HITSTOP_GAP = 250; // 히트스톱 최소 간격(ms) — 겹쳐 쌓이지 않게
 
@@ -9,8 +10,18 @@ export function hitstopGate(st, now, gap = HITSTOP_GAP) {
   return true;
 }
 
-/** pixelfx 팔레트(어둠·주색·밝은색). Lv1 단색, Lv2 흰 하이라이트, Lv3+ 스킬별 2색 */
+/** 스킬의 원소 램프·2색 강조(palette.json). 비전은 부속성(마력·시간) 램프가 있으면 그것. 강조 pal은 부속성 우선(독·황금 등) */
+export function rampFor(sk) {
+  const a = sk?.aspect && ASPECTS[sk.aspect], e = ELEMENTS[sk?.element];
+  if (!e) return null;
+  return { ramp: sk.element === 'arcane' && a?.ramp ? a.ramp : e.ramp, pal: a?.pal || e.pal };
+}
+/** pixelfx 팔레트 8색(설계안 4.1 — 보간 없이 palette.json 램프 그대로). 단계 차이는 예전 규칙과 같은 뜻:
+ *  Lv1 = 밝은 두 칸을 [5]로 눌러 흰 끝 없음 · Lv2 = 램프 전체(흰 하이라이트) · Lv3+ = 끝 두 칸을 2색 강조 pal로(흰 끝 대신 원소 색, 가림 상한).
+ *  원소가 없는 옛 호출(테스트용 가짜 스킬)만 예전 3색 보간 */
 export function fxPalette(sk) {
+  const F = rampFor(sk);
+  if (F) { const R = F.ramp, lv = sk.slv || 1; return lv >= 3 ? [...R.slice(0, 6), F.pal[0], F.pal[1]] : lv === 2 ? R.slice() : [...R.slice(0, 6), R[5], R[5]]; }
   const keys = sk.vis?.palette ? ['#1b2631', sk.vis.palette[0], sk.vis.palette[1]] : ['#1b2631', sk.color, (sk.slv || 1) >= 2 ? '#ffffff' : sk.color];
   return rampOf(keys, 8);
 }
@@ -25,7 +36,7 @@ export function rampOf(keys, n = 8) {
 }
 
 /** pixelfx 이펙트의 배율 1 기준 폭발 반경(px). 판정 반경 r에 맞추려면 scale = r / FX_R */
-export const FX_R = { smallBoom: 18, bigBoom: 30, sporeBurst: 28, frostNova: 40, darkBoom: 30, flamePillar: 16, critHit: 10, hitSpark: 8 };
+export const FX_R = { smallBoom: 18, bigBoom: 30, sporeBurst: 28, frostNova: 40, darkBoom: 30, flamePillar: 16, critHit: 10, hitSpark: 8, windBurst: 18, whirlFloor: 18, iceSpikes: 18, boltStrike: 28 };
 
 /** pixelfx 이펙트 원점(바닥)에서 폭발 중심까지 높이(px, 아래로 +). 대상 중심에 맞추려면 y + FX_HEART */
 export const FX_HEART = { darkBoom: 54, bigBoom: 9, smallBoom: 6, sporeBurst: 14 };
@@ -42,7 +53,7 @@ export const FX_CAP = { scale: 1.8, alphaHigh: 0.68 };
 /** 반복(loop) 이펙트를 life 없이 부르면 끝나지 않고 몸에 남는다(각성 spiritFlame 잔류 버그). 기본 수명(초)을 강제한다 */
 export const LOOP_LIFE = 1.2;
 /** 섬광 원판(흰 빛·불덩이 코어)이 있는 이펙트 → 스킬 단계별 섬광 배율(o.flash). Lv3+ 다단·대형 폭발이 대상·숫자를 가리지 않게 */
-export const FLASHY = ['smallBoom', 'bigBoom', 'zapHit', 'critHit'];
+export const FLASHY = ['smallBoom', 'bigBoom', 'zapHit', 'critHit', 'arcCast', 'arcFork', 'boltStrike']; // arcCast·arcFork: 중심 빛 세기(o.flash)만, 원판 없음
 export function flashFor(name, slv) {
   if (name === 'frostNova') return slv >= 3 ? 0.45 : 0.6; // 서리 고리·얼음 감옥: 흰 섬광·넓은 얼음 띠 밝기 낮춤(Lv1~2도 0.6 — 바닥 흰 띠가 대상 발을 덮던 문제, 얼음 가시는 그대로)
   return FLASHY.includes(name) ? (slv >= 3 ? 0.4 : 0.7) : undefined;
@@ -62,7 +73,7 @@ export const PULSE_FX = ['flamePillar', 'sporeBurst'];
 export const CALM_ALL = ['bigBoom', ...PULSE_FX];
 export function calmFor(name, slv) { return CALM_ALL.includes(name) || (CALM_FX.includes(name) && slv >= CALM_LV) ? 1 : undefined; }
 /** Lv3+ 폭발 이펙트 수명 상한(초). 이 뒤로는 pixelfx stop()으로 0.3초 디더 페이드 — 회색 연기가 1초 넘게 대상 위에 남지 않게 */
-export const CALM_LIFE = { smallBoom: 0.3, bigBoom: 0.6, flamePillar: 0.5, sporeBurst: 0.8 }; // r4: 0.45/0.9 → 흰 연기 덩이가 220~480ms 대상을 가림
+export const CALM_LIFE = { smallBoom: 0.3, bigBoom: 0.6, flamePillar: 0.5, sporeBurst: 0.8, windBurst: 0.4, whirlFloor: 0.6, arcFork: 0.35, iceSpikes: 0.6, boltStrike: 0.35 }; // r4: 0.45/0.9 → 흰 연기 덩이가 220~480ms 대상을 가림
 export function calmLifeFor(name, slv) { return slv >= CALM_LV || CALM_ALL.includes(name) ? CALM_LIFE[name] || 0 : 0; } // r5: 분출형·bigBoom은 Lv1~2도 수명 상한
 
 /** 판정 고리 면 진하기 상한. 면 하나(≤0.08)는 바닥이 비치지만 겹치면 막이 된다.
@@ -96,7 +107,7 @@ export function statusTextGate(e, now, gap = STATUS_TEXT_GAP) {
 export function fxLifeFor(loop, life) { return life > 0 ? life : loop ? LOOP_LIFE : 0; }
 
 /** 각성 이펙트: 계열 → pixelfx 이름 */
-export const AWAKEN_FX = { spiritFlame: 'spiritFlame', snowflake: 'snowflake', zap: 'zapHit', bloom: 'bloom', hex: 'hex', rune: 'rune', halo: 'halo', windBurst: 'snowflake' }; // windBurst: 바람 전용 모듈(설계안 4.3) 전까지 임시
+export const AWAKEN_FX = { spiritFlame: 'spiritFlame', snowflake: 'snowflake', zap: 'zapHit', bloom: 'bloom', hex: 'hex', rune: 'rune', halo: 'halo', windBurst: 'windBurst' }; // windBurst: 바람 전용 모듈(src/fxmods/wind-burst.js)
 /** 노드 단계(1~5) → 각성 이펙트 크기·진하기·재생 속도. 가림 최소화: 크기 ≤ 0.85, 진하기 ≤ 0.62, 1초 안팎으로 끝 */
 export function awakenLook(tier, skillId) {
   const t = Math.max(1, Math.min(5, tier));

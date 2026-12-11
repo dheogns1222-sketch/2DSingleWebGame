@@ -25,9 +25,18 @@ import * as halo from './vendor/pixelfx/fx/holy/halo.js';
 import * as castGlint from './fxmods/cast-glint.js';
 import * as iceShatter from './fxmods/ice-shatter.js';
 import * as skillMotif from './fxmods/skill-motif.js';
+// 원소 가족 전용(설계안 4.3, 1차): 바람 windBurst·whirlFloor·gustFade, 전격 arcCast·arcFork
+import * as windBurst from './fxmods/wind-burst.js';
+import * as whirlFloor from './fxmods/whirl-floor.js';
+import * as gustFade from './fxmods/gust-fade.js';
+import * as arcCast from './fxmods/arc-cast.js';
+import * as arcFork from './fxmods/arc-fork.js';
+// 같은 원소 안 구분(설계안 4.4, 2차 일부): 얼음 감옥 iceSpikes · 낙뢰 boltStrike
+import * as iceSpikes from './fxmods/ice-spikes.js';
+import * as boltStrike from './fxmods/bolt-strike.js';
 import { intScale, fxLifeFor } from './sim/skillFx.js';
 
-const MODS = { hitSpark, critHit, smallBoom, bigBoom, collect, poof, frostNova, flamePillar, sporeBurst, darkBoom, blinkOut, heal, levelUp, spiritFlame, snowflake, zapHit, bloom, hex, rune, halo, castGlint, iceShatter, skillMotif };
+const MODS = { hitSpark, critHit, smallBoom, bigBoom, collect, poof, frostNova, flamePillar, sporeBurst, darkBoom, blinkOut, heal, levelUp, spiritFlame, snowflake, zapHit, bloom, hex, rune, halo, castGlint, iceShatter, skillMotif, windBurst, whirlFloor, gustFade, arcCast, arcFork, iceSpikes, boltStrike };
 /** 쓸 수 있는 이펙트 이름 · 반복(loop) 이펙트 이름(이건 opts.life로 끝을 정해야 사라진다) — 데이터 표 검사용 */
 export const FX_NAMES = Object.keys(MODS);
 export const FX_LOOP = FX_NAMES.filter((k) => MODS[k].meta?.loop);

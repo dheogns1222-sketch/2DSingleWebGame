@@ -82,9 +82,9 @@ test('회귀: 예전 id 하드코딩과 같은 외형·판정', () => {
   assert.equal(SKILL_LOOK.lava.tex, 'totem');
   assert.equal(SKILL_LOOK.life_grove.tex, 'grove_tree');
   assert.equal(SKILL_LOOK.poison_bloom.tex, 'bloom_flower');
-  // 낙하: 유성 bigBoom · 낙뢰 zapHit + 화면 번쩍임(예전 값 그대로)
+  // 낙하: 유성 bigBoom · 낙뢰 boltStrike(설계안 4.3 — 하늘→땅 줄기) + 화면 번쩍임(예전 값 그대로)
   assert.equal(resolveSkill('meteor', 1).fx, 'bigBoom');
-  assert.equal(resolveSkill('thunder', 1).fx, 'zapHit');
+  assert.equal(resolveSkill('thunder', 1).fx, 'boltStrike');
   assert.deepEqual(SKILL_LOOK.thunder.flash.slice(0, 4), [90, 255, 250, 200]); // 5번째 = 최대 진하기(화면 과밝음 완화)
   assert.ok(SKILL_LOOK.thunder.flash[4] <= 0.4);
   assert.equal(SKILL_LOOK.meteor.flash, undefined);

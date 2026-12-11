@@ -14,6 +14,9 @@ import { canKnock, pushPlan, pushStep, pullStep, slideMove } from '../sim/knock.
 import { DEV, devLog, devHeal, devMana, devShield, devBuff, devStatus, devStatusN } from '../devhook.js';
 
 
+/** 적중 2차가 작은 원소 모듈(반경 ≤ 18px)이면 1배 고정 — 단계 배율로 2배가 되면 대상을 가린다 */
+const SMALL_BOOM = ['windBurst', 'arcFork'];
+
 export const skillsMethods = {
 
   /** 정수 흡수(패시브): 기본 공격 명중·처치 시 마력 */
@@ -235,6 +238,10 @@ export const skillsMethods = {
       const d = this.aimDir ? this.aimDir(sk.range || 160) : { x: 1, y: 0 };
       this.skFx(sk, n, x, y, { kind: sk.motif, lv: sk.slv || 1, dir: Math.atan2(d.y, d.x), scale: 1, follow: this.player });
     }
+    else if (n === 'arcCast') {                                    // 전격 시전: 조준 방향으로 지그재그 2갈래(1배)
+      const d = this.aimDir ? this.aimDir(sk.range || 160) : { x: 1, y: 0 };
+      this.skFx(sk, n, x, y - 4, { dir: Math.atan2(d.y, d.x), scale: 1 });
+    }
     else if (n) this.skFx(sk, n, x, y, { scale: 1 });
     if (sk.sustainFx === 'aura') {
       const A = (this.auraSk ||= {});
@@ -282,7 +289,7 @@ export const skillsMethods = {
     if (sk.hitMotif) this.skFx(sk, 'skillMotif', x, y, { kind: sk.hitMotif, lv: sk.slv || 1, dir: ang, r: sk.hitMotif === 'thorns' ? Math.min(16, Math.round((sk.radius || 40) / 4)) : 0, scale: 1, tag: 'hm' });
     // Lv3+: 적중 2차 폭발(data SKILL_LOOK.hitBoom — 원소별. smallBoom은 불꽃·연기 입자가 팔레트와 무관하게 주황이라 불·연금만)
     const hb = sk.hitBoom === undefined ? 'smallBoom' : sk.hitBoom;
-    if (sk.slv >= 3 && !exploded && hb) this.skFx(sk, hb, x, y + 2, { tag: 'boom', ...(hb === 'iceShatter' ? { scale: 2 } : hb === 'castGlint' ? { kind: 'ring', scale: 1 } : {}) });
+    if (sk.slv >= 3 && !exploded && hb) this.skFx(sk, hb, x, y + 2, { tag: 'boom', ...(hb === 'iceShatter' ? { scale: 2 } : hb === 'castGlint' ? { kind: 'ring', scale: 1 } : SMALL_BOOM.includes(hb) ? { scale: 1 } : {}) });
     if (sk.shards) this.shards(sk, x, y, dmg, e);                        // Lv4 2차 효과: 파편
     if (sk.embers) this.emberAt(sk, x, y, dmg);                          // 화염 티어: 잔불
     this.skillImpact(sk, x, y, e);
@@ -466,6 +473,7 @@ export const skillsMethods = {
       this.later(k * 70, () => {
         if (!e.active) return;
         this.skFx(sk, sk.hitFx || 'hitSpark', e.x, e.y); // data SKILL_LOOK.hitFx(사슬 darkBoom, 번개 zapHit)
+        if ((sk.slv || 1) >= 3 && SMALL_BOOM.includes(sk.hitBoom)) this.skFx(sk, sk.hitBoom, e.x, e.y, { tag: 'cb' + k, scale: 1 }); // 연쇄 Lv3+: 적중점 지그재그 갈래(arcFork)
         this.damageEnemy(e, dmg, null, sk);
         if (sk.drain && k < 3) devHeal(sk.id + ':drain', this.state.hp, stats(this.state).hp, dmg * sk.drain);
         if (sk.drain && k < 3) { const st = stats(this.state); this.state.hp = Math.min(st.hp, this.state.hp + dmg * sk.drain); } // 그림자 티어 흡혈
@@ -617,6 +625,7 @@ export const skillsMethods = {
         if (m.tick <= 0) {
           m.tick = 0.5; this.aoe(m.x, m.y, m.r, m.dmg, (e) => this.applyStatus(e, sk), sk);
           // 유지: 장판 안 아무 자리에서 원소 점이 피어오름(평평한 색 원만 있던 장판에 움직임)
+          if (sk.sustainFx === 'whirlFloor') this.skFx(sk, 'whirlFloor', m.x, m.y, { scale: m.r / FX_R.whirlFloor }); // 바람 장판: 바닥 나선(틱마다 새로, loop 없음)
           if (sk.sustainFx === 'castGlint') { const a = Math.random() * Math.PI * 2, d = Math.random() * m.r * 0.7; this.skFx(sk, 'castGlint', m.x + Math.cos(a) * d, m.y + Math.sin(a) * d, { kind: sk.sustainKind || 'rise', scale: 1 }); }
         }
         m.setAlpha(Math.min(0.85, m.life * 1.7));

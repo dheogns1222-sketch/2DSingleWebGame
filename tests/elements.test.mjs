@@ -23,9 +23,8 @@ test('원소 5 + 비전, 램프 8색·숫자색·강조색은 전부 palette.jso
 
 test('원소 간 피해 숫자 색 RGB 거리 ≥ 60, 독·그림자·마력·시간 숫자 색은 서로 다름', () => {
   const ks = [...BASE_ELEMENTS, 'arcane'];
-  // 예외 1쌍: 전격 #fae47c ↔ 대지 #deb28c = 59.6(결정 4로 고정한 황토). 색 적용 단계(설계안 8.1 4단계)에서 다시 본다 — 55 미만은 금지
-  const EXC = new Set(['storm|earth']);
-  for (let i = 0; i < ks.length; i++) for (let j = i + 1; j < ks.length; j++) assert.ok(dist(ELEMENTS[ks[i]].num, ELEMENTS[ks[j]].num) >= (EXC.has(ks[i] + '|' + ks[j]) ? 55 : 60), `${ks[i]}↔${ks[j]}`);
+  // 예외 없음(8.1 4단계): 전격 #e5b34b ↔ 대지 #deb28c 65, 화염 #d6782e ↔ 전격 67
+  for (let i = 0; i < ks.length; i++) for (let j = i + 1; j < ks.length; j++) assert.ok(dist(ELEMENTS[ks[i]].num, ELEMENTS[ks[j]].num) >= 60, `${ks[i]}↔${ks[j]}`);
   const as = ['poison', 'shadow', 'mana', 'time'].map((k) => ASPECTS[k].num);
   assert.equal(new Set(as).size, 4);
 });

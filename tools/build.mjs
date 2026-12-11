@@ -22,14 +22,15 @@ const css = readFileSync(join(ROOT, 'src/style.css'), 'utf8');
 const embed = {};
 const dir = join(ROOT, 'assets/sprites');
 if (existsSync(dir))
-  for (const f of readdirSync(dir).filter((f) => extname(f).toLowerCase() === '.png'))
+  // 정렬: 파일 시스템마다 목록 순서가 달라(Windows·Linux) 빌드 결과가 바뀌지 않게 고정
+  for (const f of readdirSync(dir).filter((f) => extname(f).toLowerCase() === '.png').sort())
     embed[basename(f, '.png')] = 'data:image/png;base64,' + readFileSync(join(dir, f)).toString('base64');
 
 // assets/audio/*.ogg → window.EMBED_AUDIO (효과음·지역 음악, base64)
 const embedAudio = {};
 const adir = join(ROOT, 'assets/audio');
 if (existsSync(adir))
-  for (const f of readdirSync(adir).filter((f) => extname(f).toLowerCase() === '.ogg'))
+  for (const f of readdirSync(adir).filter((f) => extname(f).toLowerCase() === '.ogg').sort())
     embedAudio[basename(f, '.ogg')] = 'data:audio/ogg;base64,' + readFileSync(join(adir, f)).toString('base64');
 
 // 폰트 4종 → @font-face (base64 woff2 인라인). 경로·가중치는 설치된 패키지 기준

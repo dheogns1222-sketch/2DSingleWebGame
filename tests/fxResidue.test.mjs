@@ -46,10 +46,10 @@ test('폭발 뒤 바닥 검은 띠(그을음·바위)가 남지 않는다(시간
   assert.ok(floorPxAfter(smallBoom, 2.2) <= 10);
 });
 
-test('분신 darkBoom: 1배·반투명, bossFx 중심 높이를 그림 배율만큼 보정', () => {
+test('분신 darkBoom: 0.5배·반투명(r4 고리 3개 플레이어 덮음), bossFx 중심 높이를 그림 배율만큼 보정', () => {
   const m = read('../src/world/boss.js').match(/DECOY_FX = \{ scale: ([\d.]+), alpha: ([\d.]+) \}/);
-  assert.equal(intScale(+m[1]), 1);
-  assert.ok(+m[2] <= 0.6);
+  assert.equal(intScale(+m[1]), 0.5);
+  assert.ok(+m[2] <= 0.45);
   assert.ok(FX_HEART.darkBoom > 0);
   assert.match(read('../src/world/boss.js'), /FX_HEART\[name\] \|\| 0\) \* intScale\(sc\)/);
 });
@@ -66,7 +66,8 @@ test('상태 글자: 같은 글자가 근처에 이미 떠 있으면 쌓지 않�
   assert.equal(fn(R, '기절', 120, 52), true);
   assert.equal(fn(R, '빙결', 120, 52), false);
   assert.equal(fn(R, '기절', 120, 92), true); // 세로 14px 간격 몹 셋(배율 3 = 42px)
-  assert.equal(fn(R, '기절', 200, 52), false);
+  assert.equal(fn(R, '기절', 160, 52), true); // r4: 낙뢰 Lv1·Lv5 두 대상 '기절' 2개
+  assert.equal(fn(R, '기절', 320, 52), false);
 });
 
 test('식은 불(붉은 단계)은 정수 도트로 작게 그린다', () => {

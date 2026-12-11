@@ -143,6 +143,8 @@ export function autotile({ grid, data, th, seed, img }) {
           if (m(1, 1) && !m(1, 0) && !m(0, 1)) ds.push(Math.hypot(T - cx, T - cy));
           if (!ds.length) continue;
           const bank = a === 'H';
+          // 물가 오목 모서리(대각선만 땅): 둥근 물림을 3px 크게 → 계단식 연못 윤곽이 곡선으로(재감사3)
+          if (bank && !m(-1, 0) && !m(0, -1) && !m(1, 0) && !m(0, 1)) for (let i = 0; i < ds.length; i++) ds[i] -= 3;
           // th.zoneHard(던전 판자·융단 구역): 바닥이 구역 안으로 번지지 않고 곧은 변 + 테두리 2줄(어두운 1px·밝은 1px).
           // 노이즈 번짐은 융단이 핏자국 얼룩처럼, 판자 띠가 펜스처럼 보였다(2026-12-10 재감사)
           if (th.zoneHard && a === 'p' && b === 'f') {
@@ -158,6 +160,7 @@ export function autotile({ grid, data, th, seed, img }) {
             c = px(repTile[b], ((wx % T) + T) % T, ((wy % T) + T) % T); keep = 0;
             if (f > -1) c = shade.dark(c); // 번진 재질의 1px 테두리
           } else if (bank && f < 1) { c = shade.light(c); keep = 0; } // 물가 거품/용암 빛 1px
+          else if (bank && f < 2.5) c = shade.dark(c); // 물가 그늘 1~2px(밝은 물이 풀에 바로 붙어 보였다, 재감사3)
         }
         if (cN || cW || cE) {
           const lobe = (v) => { const t = (((v + 3) % 8) + 8) % 8 / 8; return Math.sqrt(Math.max(0, 1 - (2 * t - 1) ** 2)); };

@@ -191,6 +191,14 @@ function floorPlanks(pals, seed) {
   }
   return t;
 }
+/** 던전 울타리: 바닥 타일 복사 + 기둥 2개·가로대 2줄(PAL.wood 3단) + 발치 그림자 1px */
+function fenceOn(base) {
+  const t = new Uint8ClampedArray(base), w = P(PAL.wood), ink = P(['#1a100a'])[0];
+  for (let x = 0; x < S; x++) for (const [y, k] of [[5, 2], [6, 1], [7, 0], [10, 2], [11, 1], [12, 0]]) put(t, x, y, w[k]);
+  for (const px of [3, 12]) for (let y = 2; y < 15; y++) { put(t, px - 1, y, w[0]); put(t, px, y, w[2]); put(t, px + 1, y, w[1]); put(t, px + 2, y, ink); }
+  for (const px of [3, 12]) { put(t, px, 2, w[2]); put(t, px + 1, 2, w[2]); for (let x = px - 1; x < px + 3; x++) put(t, x, 15, ink); }
+  return t;
+}
 /** 융단: 단색 바탕 + 4px 주기 짜임 점(가장자리 테두리는 autotile zoneHard). organic 얼룩은 핏자국처럼 보였다(재감사 S3) */
 function rug(pals) {
   const p = P(pals), t = newT();
@@ -492,8 +500,11 @@ const mineFloor = organic({ pal: PAL.mineFloor, seed: 91, feat: (t, R, p, kind, 
   tiles.push(rockFace(PAL.mineFace, 8, { beam: PAL.wood }));
   // 3행 38~40: 던전 바닥 재질 구역(맵의 ',' 칸 = THEMES legacy path) — 이끼 카펫 · 판자 바닥 · 붉은 융단. 지형 전환(autotile)이 가장자리를 둥글게 섞는다
   tiles.push(organic({ pal: ['#1b2a14', '#2f4a22', '#3f5a2e', '#557a3a', '#7aa04c'], seed: 191, feat: (t, R, p) => { for (let k = 0; k < 3; k++) tuft(t, inner(R), inner(R), p); } })('base'));
-  tiles.push(floorPlanks(['#1e140d', '#2e2016', '#36261a', '#3e2c1e', '#463322'], 192));
+  // 판자 바닥: 회갈색·두 단계 밝게(2026-12-11 재감사3) — 짙은 남색·갈색 용암 도마뱀 기사가 판자 위에서 묻혔다
+  tiles.push(floorPlanks(['#2a2620', '#4a443a', '#565046', '#615a4e', '#6e665a'], 192));
   tiles.push(rug(['#2a0f14', '#4a1a22', '#5e222b', '#6a262f', '#8a3a3f']));
+  // 3행 41~43: 던전 울타리(동굴·광산·성당 바닥 위 나무 울타리). 18번은 마을 풀 바닥이라 던전에서 어긋났다(재감사3 S3)
+  for (const f of [4, 7, 9]) tiles.push(fenceOn(tiles[f]));
   await writeAtlas('tiles.png', tiles, 19);
 }
 

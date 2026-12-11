@@ -274,7 +274,7 @@ export const SETPIECES = {
     [44, 5, 'sp_candlestand'], [34, 7, 'sp_candlestand'], [48, 7, 'sp_candlestand'], [13, 9, 'sp_candlestand'], [17, 9, 'sp_candlestand'],
   ],
   // 마을 연못(동남쪽, 오른쪽·아래 둑 칸 추가): 직사각형 물가를 둥근 웅덩이로 바꾼 뒤 둑 돌·풀로 경계를 흐린다(전부 밟는 바닥 장식)
-  town: [[41, 27, 'pf_fern'], [44, 27, 'pc_rubble', { flat: 1 }], [36, 29, 'pf_mossrock', { flat: 1 }], [38, 27, 'pf_violet', { flat: 1 }], [36, 31, 'pf_fern'],
+  town: [[46, 29, 'pf_fern'], [44, 27, 'pc_rubble', { flat: 1 }], [36, 29, 'pf_mossrock', { flat: 1 }], [38, 27, 'pf_violet', { flat: 1 }], [36, 31, 'pf_fern'],
     [47, 30, 'pf_fern'], [46, 32, 'pf_mossrock', { flat: 1 }], [40, 32, 'pf_violet', { flat: 1 }]], // 연못 오른쪽·아래 둑(2026-12-11)
   // 화산: 비어 있던 북서·남서 큰 방 랜드마크 + 묶음
   volcano: [

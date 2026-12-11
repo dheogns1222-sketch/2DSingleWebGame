@@ -4,7 +4,7 @@ import { SKILLS, SLOT_LEVELS, MANA, mpCost } from '../data.js';
 import { stats, maxSlots } from '../state.js';
 import { resolveSkill, skillLv } from '../sim/skillLevels.js';
 import { sfx } from '../audio.js';
-import { hitstopGate, fxPalette, fanOffsets, FX_R, FX_CAP, AWAKEN_FX, awakenLook, flashFor, fxScaleFor, calmFor, calmLifeFor, blastFills, zoneFillFor, skillFlashFor, statusTextGate } from '../sim/skillFx.js';
+import { hitstopGate, fxPalette, fanOffsets, FX_R, FX_CAP, AWAKEN_FX, awakenLook, flashFor, fxScaleFor, calmFor, calmLifeFor, blastFills, zoneFillFor, skillFlashFor, statusTextGate, boomLook, hitFlashGate } from '../sim/skillFx.js';
 import { dotRing } from '../sim/pixelMotion.js';
 import { BRANCHES, NODE_OF } from '../data/skillTree.js';
 import { autoUnlocks, nodeState } from '../sim/skillTree.js';
@@ -214,7 +214,8 @@ export const skillsMethods = {
     g[k] = { t: now, x, y };
     const scale = fxScaleFor(name, o.scale ?? sk.vis.scale), lv = sk.slv || 1, life = calmLifeFor(name, lv); // 배율 상한(FX_CAP·bigBoom 1배)
     // flash: 섬광 원판 축소 · calm·life: Lv3+ 폭발 연기·잔류 줄임 · dots: critHit 도트 불티
-    this.fx.spawn(name, x, y, { palette: fxPalette(sk), alpha: sk.slv >= 4 ? FX_CAP.alphaHigh : 1, flash: flashFor(name, lv), calm: calmFor(name, lv), ...(life ? { life } : {}), dots: true, ...o, scale });
+    const bl = boomLook(sk, name); // r4: 폭발 연기 어두운 팔레트·반투명(흰 불투명 덩이 금지)
+    this.fx.spawn(name, x, y, { palette: bl ? bl.palette : fxPalette(sk), alpha: Math.min(bl ? bl.alpha : 1, sk.slv >= 4 ? FX_CAP.alphaHigh : 1), flash: flashFor(name, lv), calm: calmFor(name, lv), ...(life ? { life } : {}), dots: true, ...o, scale });
   },
   /** 사거리 안 적(가까운 순) */
   enemiesNear(x, y, r) {
@@ -292,7 +293,7 @@ export const skillsMethods = {
     if (v.hitstop && hitstopGate(this.hsGate || (this.hsGate = {}), this.time.now)) {
       this.hitstopUntil = this.time.now + v.hitstop;
       this.skFx(sk, 'critHit', x, y);
-      if (e && e.active) { e.setTintFill(0xffffff); this.later(70, () => e.active && e.clearTint()); }
+      if (e && e.active && hitFlashGate(e, this.time.now)) { e.setTintFill(0xffffff); this.later(70, () => e.active && e.clearTint()); }
     }
   },
 
@@ -354,7 +355,8 @@ export const skillsMethods = {
     this.later(delay, () => {
       const warn = this.add.graphics().setDepth(5).setPosition(x, y);
       const wc = this.skCol(sk); // 예고 원은 스킬 색(빨강은 적 공격 예고 색이라 아군 스킬에 쓰지 않는다)
-      warn.lineStyle(2, wc, 0.85).strokeCircle(0, 0, sk.radius).fillStyle(wc, 0.15).fillCircle(0, 0, sk.radius);
+      // r4: 원판+매끈한 원 → 다른 범위 표시처럼 1px 도트 점선 고리. 여러 개(Lv3+)는 둘째부터 옅게
+      warn.fillStyle(wc, k > 0 ? 0.5 : 0.9); for (const [px, py] of dotRing(Math.round(sk.radius))) warn.fillRect(px, py, 1, 1);
       this.tweens.add({ targets: warn, alpha: 0.3, yoyo: true, repeat: 3, duration: 90 });
       this.later(sk.strike * 1000, () => {
         warn.destroy();

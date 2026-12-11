@@ -21,7 +21,7 @@ const MINION_CAP = 4;
 const BOSS_RIM = { boss3: 0xcfa8ff, lt3: 0xe8deff }; // 바닥과 명도가 비슷한 보스(사제·종지기 망령)에 1px 밝은 테
 // 분신 전환(66%) darkBoom: 동시에 3개가 2배 불투명으로 터지면 흰 고리가 플레이어·보스·탄을 덮는다 → 0.5배·반투명
 // → 1배·반투명 0.5(0.5배는 작은 구체로만 보여 분신 전환이 약했다. 중심 높이는 bossFx가 배율만큼 보정)
-export const DECOY_FX = { scale: 1, alpha: 0.5 };
+export const DECOY_FX = { scale: 0.5, alpha: 0.4 }; // r4: 1배 고리 3개가 플레이어를 덮음 → 0.5배(중심은 bossFx가 intScale로 보정)
 
 export const bossMethods = {
 

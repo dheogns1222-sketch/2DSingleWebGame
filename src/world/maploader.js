@@ -32,6 +32,7 @@ export const maploaderMethods = {
     for (const g of ['solids', 'objects', 'enemies', 'bullets', 'ebullets', 'drops', 'zones', 'traps', 'npcs']) if (this[g]) this[g].clear(true, true);
     if (this.player) { this.player.destroy(); this.player = null; this.pshadow.destroy(); }
     if (this.dark) { this.dark.destroy(); this.dark = null; }
+    for (const l of this.darkLights || []) l.destroy(); this.darkLights = [];
     this.endBlind?.(); // 그림자 사제 시야 제한(boss.js) 잔여물
     this.torchParts = []; this.dimTorches = [];
     this.boss = null;
@@ -180,6 +181,7 @@ export const maploaderMethods = {
       // y정렬 오브젝트 깊이 = 월드 y. 800px보다 긴 맵(성당 지구 896px)은 아래쪽 오브젝트가 어둠 위로 새므로 902로 올린다
       // (플레이어 FX층 900 위, 적 탄 905 아래 → 어둠 속에서도 날아오는 탄은 보인다)
       this.dark = this.add.image(sx, sy, 'dark_small').setDepth(H > 780 ? 902 : 800);
+      this.addDarkLights(this.dark.depth + 1);
     }
     this.spawnTimer = 0;
     // 처음 들어올 때 지점별 스포너 생성 + 초기 배치
@@ -261,6 +263,30 @@ export const maploaderMethods = {
 
   flickTorch(o) { this.tweens.add({ targets: o, alpha: 0.75, yoyo: true, repeat: -1, duration: 220 + Math.random() * 200 }); },
 
+  /** 어둠 속 광원(2026-12-11 재감사3): 촛대·불꽃·창을 어둠 위에 다시 그리고 계단식 빛 원(2px 도트 4단)을 얹는다.
+   *  광원 밖은 여전히 어둡다(화로 퍼즐 의미 유지). lightCathedral()이 어둠과 함께 걷는다 */
+  addDarkLights(depth) {
+    this.darkLights = [];
+    // [빛 색, 배율(1=반경 32px, 0.5=16px), 빛 중심 = 그림 위끝에서 아래로 px]
+    const LIT = { sp_candlestand: [0xffb347, 0.5, 2], pc_candles: [0xffb347, 0.5, 6], pc_flame: [0xffb347, 0.5, 6], pv_brazier: [0xff8c3a, 1, 6], sp_window_w: [0x8fb4ff, 1, 6] };
+    if (!this.textures.exists('dark_glow')) {
+      const tx = this.textures.createCanvas('dark_glow', 64, 64), c = tx.getContext();
+      for (const [r, a] of [[32, 0.16], [24, 0.26], [16, 0.4], [9, 0.6]]) {
+        c.fillStyle = `rgba(255,255,255,${a})`;
+        for (let y = 0; y < 64; y += 2) for (let x = 0; x < 64; x += 2) { const dx = x + 1 - 32, dy = y + 1 - 32; if (dx * dx + dy * dy <= r * r) c.fillRect(x, y, 2, 2); }
+      }
+      tx.refresh();
+    }
+    for (const o of this.objects.getChildren()) {
+      const L = o.texture && LIT[o.texture.key];
+      if (!L) continue;
+      const [col, sc, oy] = L, top = o.y - o.displayHeight * o.originY;
+      const g = this.add.image(Math.round(o.x), Math.round(top + oy), 'dark_glow').setDepth(depth).setTint(col).setBlendMode(Phaser.BlendModes.ADD).setScale(sc).setAlpha(0.55);
+      const copy = this.add.image(o.x, o.y, o.texture.key).setOrigin(o.originX, o.originY).setDepth(depth + 1).setAlpha(0.9);
+      this.darkLights.push(g, copy);
+    }
+  },
+
   /** 요청 6: 맵 torches[] 화로(brazier 재사용). 기믹 완료(darkUntil 플래그)면 타오르는 상태로 */
   placeTorches() {
     const M = this.M, lit = !!(M.darkUntil && this.state.flags[M.darkUntil]);
@@ -277,6 +303,8 @@ export const maploaderMethods = {
   lightCathedral() {
     for (const o of this.dimTorches || []) if (o.active) { o.clearTint(); this.flickTorch(o); this.fx.spawn('collect', o.x, o.y, { palette: ['#7d3c00', '#ffb347', '#fff3a0'] }); }
     this.dimTorches = [];
+    for (const l of this.darkLights || []) this.tweens.add({ targets: l, alpha: 0, duration: 1600, onComplete: () => l.destroy() });
+    this.darkLights = [];
     if (this.dark) {
       const d = this.dark; this.dark = null;
       this.tweens.add({ targets: d, alpha: 0, duration: 1600, ease: 'Sine.easeIn', onUpdate: () => this.player && d.setPosition(this.player.x, this.player.y), onComplete: () => d.destroy() });

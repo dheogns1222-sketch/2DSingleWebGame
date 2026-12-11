@@ -83,7 +83,7 @@ export function dmgClear(scene) {
 /** 한 번 떠오르고 사라지는 글자(플레이어 피격·회복·방어 등) — 같은 DOM 스타일 */
 /** 같은 상태 글자 중복 판정(순수): 최근 글자 목록 R에 같은 text가 가로 40·세로 24px 안(원래 위치 기준)에 있으면 true. 화면 px 기준(배율 3에서 몹 간격 14px = 42px라 64로) */
 export function labelDup(R, text, x, y) {
-  return R.some((q) => q.text === String(text) && Math.abs(q.x - x) < 64 && Math.abs((q.y0 ?? q.y) - y) < 64);
+  return R.some((q) => q.text === String(text) && Math.abs(q.x - x) < 192 && Math.abs((q.y0 ?? q.y) - y) < 96);
 }
 
 export function floatOnce(scene, x, y, text, color = '#ffffff') {

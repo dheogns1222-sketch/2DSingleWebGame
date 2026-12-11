@@ -38,7 +38,7 @@ test('calm: Lv3+ 폭발만 잔류 줄임, 수명 1초 이하', () => {
     assert.equal(calmFor(n, CALM_LV), 1);
     assert.equal(calmLifeFor(n, 2), 0);
     const L = calmLifeFor(n, 5);
-    assert.ok(L > 0.3 && L <= 1, `${n} 수명 ${L}`); // 60ms 섬광·불덩이는 남기고, 1초 안에 걷힌다
+    assert.ok(L >= 0.3 && L <= 1, `${n} 수명 ${L}`); // 60ms 섬광·불덩이는 남기고, 1초 안에 걷힌다
   }
   assert.equal(calmFor('zapHit', 5), undefined);
   assert.equal(calmLifeFor('zapHit', 5), 0);
@@ -64,7 +64,7 @@ test('장판: 같은 스킬 장판과 겹치면 면 없이 점선만', () => {
 test('화면 번쩍임: Lv3+는 첫 줄기만, 진하기 상한', () => {
   const fl = SKILLS.thunder.flash;
   assert.ok(Array.isArray(fl));
-  assert.deepEqual(skillFlashFor(fl, 2, 1), fl); // Lv1~2 그대로
+  assert.ok(skillFlashFor(fl, 1, 0)[4] <= 0.15); // r4: Lv1~2 화면 막 0.15 상한
   const a = skillFlashFor(fl, 5, 0);
   assert.equal(a[0], fl[0]);
   assert.ok(a[4] <= 0.12 && a[4] > 0, `진하기 ${a[4]}`); // 60ms 짧은 번쩍임은 남김
@@ -116,4 +116,29 @@ test('vendor 수정 줄에는 [게임 수정] 주석', () => {
   for (const p of ['explosions/big-explosion.js', 'explosions/small-explosion.js']) assert.match(read(p), /\[게임 수정\] o\.calm/);
   assert.match(read('lightning/zap-hit.js'), /40 \* FL \*/);
   assert.match(read('impacts/crit-hit.js'), /6 \* fl/);
+});
+
+test('r4: 폭발 연기 흰색 없음·반투명, 짧은 수명', async () => {
+  const { boomLook, CALM_LIFE, BOOM_ALPHA } = await import('../src/sim/skillFx.js');
+  for (const slv of [1, 3, 5]) {
+    const L = boomLook({ slv, color: '#ff6f3c', vis: slv >= 3 ? { palette: ['#ff6f3c', '#ffffff'] } : {} }, 'smallBoom');
+    assert.ok(!L.palette.some((c) => c.toLowerCase() === '#ffffff'), 'Lv' + slv + ' 흰 끝색');
+    assert.ok(L.alpha <= 0.75);
+  }
+  assert.ok(BOOM_ALPHA.high <= 0.6);
+  assert.equal(boomLook({ slv: 3, color: '#fff' }, 'hitSpark'), null);
+  assert.ok(CALM_LIFE.smallBoom <= 0.3 && CALM_LIFE.bigBoom <= 0.6);
+});
+test('r4: 같은 대상 연속 피격 흰 실루엣 간격', async () => {
+  const { hitFlashGate, HIT_FLASH_GAP } = await import('../src/sim/skillFx.js');
+  const e = {};
+  assert.equal(hitFlashGate(e, 0), true);
+  assert.equal(hitFlashGate(e, 60), false);
+  assert.equal(hitFlashGate(e, HIT_FLASH_GAP), true);
+});
+test('r4: 유성 예고는 도트 점선 고리(원판·strokeCircle 금지)', () => {
+  const s = readFileSync(new URL('../src/world/skills.js', import.meta.url), 'utf8');
+  const m = s.slice(s.indexOf('  meteorAt('), s.indexOf('  camFlash(['));
+  assert.match(m, /dotRing\(/);
+  assert.doesNotMatch(m, /fillCircle|strokeCircle/);
 });

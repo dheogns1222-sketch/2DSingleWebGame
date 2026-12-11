@@ -58,7 +58,7 @@ export const CALM_FX = ['smallBoom', 'bigBoom'];
 export const CALM_LV = 3;
 export function calmFor(name, slv) { return CALM_FX.includes(name) && slv >= CALM_LV ? 1 : undefined; }
 /** Lv3+ 폭발 이펙트 수명 상한(초). 이 뒤로는 pixelfx stop()으로 0.3초 디더 페이드 — 회색 연기가 1초 넘게 대상 위에 남지 않게 */
-export const CALM_LIFE = { smallBoom: 0.45, bigBoom: 0.9 };
+export const CALM_LIFE = { smallBoom: 0.3, bigBoom: 0.6 }; // r4: 0.45/0.9 → 흰 연기 덩이가 220~480ms 대상을 가림
 export function calmLifeFor(name, slv) { return slv >= CALM_LV ? CALM_LIFE[name] || 0 : 0; }
 
 /** 판정 고리 면 진하기 상한. 면 하나(≤0.08)는 바닥이 비치지만 겹치면 막이 된다.
@@ -76,7 +76,7 @@ export function zoneFillFor(fa, overlaps) { return overlaps > 0 ? 0 : fa; }
 export const FLASH_HIGH = 0.35;
 export function skillFlashFor(flash, slv, k = 0) {
   if (!flash) return null;
-  if (slv < CALM_LV) return flash;
+  if (slv < CALM_LV) { const [ms, r, g, b, a = 1] = flash; return [ms, r, g, b, +Math.min(a, 0.15).toFixed(3)]; } // r4: Lv1~2 화면 막 진하기 0.15 상한
   if (k > 0) return null;
   const [ms, r, g, b, a = 1] = flash;
   return [ms, r, g, b, +(a * FLASH_HIGH).toFixed(3)];
@@ -114,4 +114,21 @@ export function stunTick(e, dt, rate = 1) {
   if (!(e.stun > 0)) return false;
   e.stun -= dt * rate;
   return e.stun <= 0;
+}
+
+/** r4 연기 덩이 가림: 폭발(smallBoom·bigBoom)은 흰 끝색 없는 어두운 팔레트 + 반투명.
+ *  Lv1~2 = BOOM_ALPHA.low, Lv3+ = BOOM_ALPHA.high(다단 겹침) */
+export const BOOM_ALPHA = { low: 0.75, high: 0.55 };
+export function boomLook(sk, name) {
+  if (!CALM_FX.includes(name)) return null;
+  const lv = sk.slv || 1, c0 = sk.vis?.palette?.[0] || sk.color, c1 = sk.vis?.palette?.[1] || sk.color;
+  const mid = rampOf([c0, c1], 3)[1]; // 끝색 = 주색과 밝은 색 중간(흰색 금지) → 식은 불·연기가 어두운 톤
+  return { palette: rampOf(['#1b2631', c0, mid], 8), alpha: lv >= CALM_LV ? BOOM_ALPHA.high : BOOM_ALPHA.low };
+}
+/** 피격 흰 실루엣 간격(ms). 다단 피해가 같은 대상을 연달아 맞히면 흰 덩어리로 보였다 */
+export const HIT_FLASH_GAP = 250;
+export function hitFlashGate(e, now, gap = HIT_FLASH_GAP) {
+  if (e.flashT != null && now - e.flashT < gap) return false;
+  e.flashT = now;
+  return true;
 }

@@ -9,7 +9,7 @@ import { AI_DEFAULTS, newAI, nextMobState, wanderStep, newStuck, trackStuck, agg
 import { createSpawner, normalizePoints, MIN_PLAYER_DIST } from '../sim/spawner.js';
 import { separationVectors } from '../sim/separation.js';
 import { rand } from '../sim/rng.js';
-import { hitFlashGate } from '../sim/skillFx.js';
+import { hitFlashGate, DEATH_POOF } from '../sim/skillFx.js';
 import { stunTick } from '../sim/skillFx.js';
 import { dmgShow, elemOf } from './dmgtext.js';
 import { devLog, devDmg, devMana, devShieldAbs } from '../devhook.js';
@@ -262,7 +262,7 @@ export const enemiesMethods = {
     const s = this.state;
     if (e.isBoss) return this.killBoss(e);
     const def = e.def;
-    this.fx.spawn('poof', e.x, e.y + 4);
+    this.fx.spawn('poof', e.x, e.y + 4, DEATH_POOF); // r5: 흰 섬광 원 가림 → 흰색 없는 연기
     if (e.fromBoss) { e.destroy(); return; } // 보스 소환몹: 보상 없음(경험치·드랍·골드·처치 집계 모두 제외)
     const [item, chance] = def.drop;
     { const r = rand(), hit = e.elite || r < chance; devLog('drop', { mob: e.type, item, p: chance, r, hit }); if (hit) this.dropItem(e.x, e.y, item); }

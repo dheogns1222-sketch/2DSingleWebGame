@@ -59,6 +59,9 @@ export function create(o) {
   }
   // strands of hotter flame running up the column
   const strands = Array.from({ length: 7 }, (_, i) => ({ o: (rand(i, S, 1) - 0.5) * 1.4, w: 0.05 + rand(i, S, 2) * 0.06, f: 1 + rand(i, S, 3) * 2 }));
+  // [게임 수정] o.calm(src/sim/skillFx.js calmFor): 매끈한 AA 빛(glow·lights)을 끄고 흰 섬광을 팔레트 밝은 색으로 — 도트 면만 남겨 대상·숫자 가림 최소
+  const CALM = !!o.calm;
+  const quiet = (p, f) => { if (!CALM) return f(); p.glow = () => {}; try { f(); } finally { delete p.glow; } };
   let t = 0, erupted = false, fell = false;
 
   const height = (tt) => (tt < ERUPT ? 0 : tt < ERUPT + RISE ? HMAX * ease.outCubic((tt - ERUPT) / RISE) : tt < FALL ? HMAX * (1 + 0.05 * noise(tt * 3, S)) : HMAX * (1 - ease.inQuad(clamp((tt - FALL) / (GONE - FALL)))));
@@ -174,13 +177,15 @@ export function create(o) {
       ps.update(dt);
       lights.update(dt);
     },
-    drawBack(p) {
+    drawBack(p) { quiet(p, () => this.drawBack0(p)); },
+    draw(p) { quiet(p, () => this.draw0(p)); },
+    drawBack0(p) {
       cracksDraw(p);
       simDraw(p, ps, H, "back");
       const k = (t - ERUPT) / 0.45;
       if (k > 0 && k < 1) band(p, 0, 0.5, 84 * ease.outCubic(k), 0.18, Math.max(1, 4 * (1 - k)), 1.15 - k, [st.body, st.light, H[4], H[1]], (g) => Math.sin(g) < 0);
     },
-    draw(p) {
+    draw0(p) {
       column(p);
       for (const b of bits.list) rock(p, b, st);
       simDraw(p, ps, H, "front");
@@ -190,9 +195,9 @@ export function create(o) {
       const f = (t - ERUPT) / 0.08;
       if (f > 0 && f < 1) {
         p.ellipse(0, -2, 16 * (1 - f * 0.3), 6, H[2]);
-        p.ellipse(0, -3, 11 * (1 - f * 0.3), 4, f < 0.5 ? WHITE : H[1]);
+        p.ellipse(0, -3, 11 * (1 - f * 0.3), 4, f < 0.5 && !CALM ? WHITE : H[1]);
       }
-      lights.draw(p);
+      if (!CALM) lights.draw(p);
     },
   };
 }

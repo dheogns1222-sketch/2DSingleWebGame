@@ -11,6 +11,7 @@ import { buildLiquidMask, createLiquidLayer } from './liquids.js';
 import { isDarkMap, linkSealed, migrateCathedral } from '../sim/storyFlow.js';
 import { seqOf, slotSymbol } from '../sim/puzzle.js';
 import { buildSeal, symbolTex } from './sealdevice.js';
+import { darkGlowRings, DARK_GLOW_DOT } from '../sim/pixelMotion.js';
 
 export const maploaderMethods = {
 
@@ -269,20 +270,26 @@ export const maploaderMethods = {
     this.darkLights = [];
     // [빛 색, 배율(1=반경 32px, 0.5=16px), 빛 중심 = 그림 위끝에서 아래로 px]
     const LIT = { sp_candlestand: [0xffb347, 0.5, 2], pc_candles: [0xffb347, 0.5, 6], pc_flame: [0xffb347, 0.5, 6], pv_brazier: [0xff8c3a, 1, 6], sp_window_w: [0x8fb4ff, 1, 6] };
-    if (!this.textures.exists('dark_glow')) {
-      const tx = this.textures.createCanvas('dark_glow', 64, 64), c = tx.getContext();
-      for (const [r, a] of [[32, 0.16], [24, 0.26], [16, 0.4], [9, 0.6]]) {
+    // r5: 배율(setScale 0.5)로 줄이면 촛대 빛 도트가 1px(화면 3px)·창은 2px(화면 6px)로 섞였다 → 배율마다 반지름만 줄인 텍스처, 도트는 늘 2px·1배
+    const glowKey = (sc) => {
+      const key = 'dark_glow_' + sc;
+      if (this.textures.exists(key)) return key;
+      const rings = darkGlowRings(sc), S = rings[0][0] * 2, D = DARK_GLOW_DOT, tx = this.textures.createCanvas(key, S, S), c = tx.getContext();
+      for (const [r, a] of rings) {
         c.fillStyle = `rgba(255,255,255,${a})`;
-        for (let y = 0; y < 64; y += 2) for (let x = 0; x < 64; x += 2) { const dx = x + 1 - 32, dy = y + 1 - 32; if (dx * dx + dy * dy <= r * r) c.fillRect(x, y, 2, 2); }
+        for (let y = 0; y < S; y += D) for (let x = 0; x < S; x += D) { const dx = x + D / 2 - S / 2, dy = y + D / 2 - S / 2; if (dx * dx + dy * dy <= r * r) c.fillRect(x, y, D, D); }
       }
       tx.refresh();
-    }
+      return key;
+    };
     for (const o of this.objects.getChildren()) {
       const L = o.texture && LIT[o.texture.key];
       if (!L) continue;
       const [col, sc, oy] = L, top = o.y - o.displayHeight * o.originY;
-      const g = this.add.image(Math.round(o.x), Math.round(top + oy), 'dark_glow').setDepth(depth).setTint(col).setBlendMode(Phaser.BlendModes.ADD).setScale(sc).setAlpha(0.55);
+      const g = this.add.image(Math.round(o.x), Math.round(top + oy), glowKey(sc)).setDepth(depth).setTint(col).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.55);
       const copy = this.add.image(o.x, o.y, o.texture.key).setOrigin(o.originX, o.originY).setDepth(depth + 1).setAlpha(0.9);
+      // r5: 사본은 어둠 위(깊이 depth+1)라 플레이어보다 늘 위 → 플레이어가 앞에서 겹치면 World.update가 숨긴다(darkCopyHidden)
+      copy.box = { x0: o.x - o.displayWidth * o.originX, x1: o.x + o.displayWidth * (1 - o.originX), y0: top, y1: top + o.displayHeight, base: o.y + o.displayHeight * (1 - o.originY) };
       this.darkLights.push(g, copy);
     }
   },

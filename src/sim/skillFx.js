@@ -49,17 +49,21 @@ export function flashFor(name, slv) {
 }
 /** 이펙트별 그림 배율 상한. bigBoom 원본은 360×300(버섯구름 118px 상승)이라 2배면 720×600으로 화면(480×270)보다 크다.
  *  판정 반경은 그대로이고, 범위는 점선 판정 고리가 보여 준다 */
-export const FX_MAX_SCALE = { bigBoom: 1 };
+export const FX_MAX_SCALE = { bigBoom: 1, flamePillar: 1, sporeBurst: 1 }; // r5: 분출형 2배(기둥 280px·버섯 갓 화면 1/3)가 대상·숫자를 덮음 → 1배, 범위는 점선 고리
 /** skFx 요청 배율 → 실제 요청값(FX_CAP·이펙트별 상한). 그림은 fxlayer가 intScale(0.5·1·2)로 그린다 */
 export function fxScaleFor(name, want) { return Math.min(FX_CAP.scale, FX_MAX_SCALE[name] ?? Infinity, want); }
 
 /** Lv3+ 폭발 잔류 줄임(pixelfx o.calm): 연기·먼지·버섯구름·바닥 빛을 적게·짧게, 충격 고리를 판정 반경 근처로 */
 export const CALM_FX = ['smallBoom', 'bigBoom'];
 export const CALM_LV = 3;
-export function calmFor(name, slv) { return CALM_FX.includes(name) && slv >= CALM_LV ? 1 : undefined; }
+/** r5: 반복 분출형(용암 기둥 flamePillar·독꽃 sporeBurst)은 0.5초마다 겹쳐 터져 흰-주황 빛 덩어리·흰 돔이 됐다 → 단계와 무관하게 calm.
+ *  bigBoom(화염 고리·유성)은 시전자 발밑·대상 위에서 터져 Lv1~2도 가렸다 → 모든 단계 calm */
+export const PULSE_FX = ['flamePillar', 'sporeBurst'];
+export const CALM_ALL = ['bigBoom', ...PULSE_FX];
+export function calmFor(name, slv) { return CALM_ALL.includes(name) || (CALM_FX.includes(name) && slv >= CALM_LV) ? 1 : undefined; }
 /** Lv3+ 폭발 이펙트 수명 상한(초). 이 뒤로는 pixelfx stop()으로 0.3초 디더 페이드 — 회색 연기가 1초 넘게 대상 위에 남지 않게 */
-export const CALM_LIFE = { smallBoom: 0.3, bigBoom: 0.6 }; // r4: 0.45/0.9 → 흰 연기 덩이가 220~480ms 대상을 가림
-export function calmLifeFor(name, slv) { return slv >= CALM_LV ? CALM_LIFE[name] || 0 : 0; }
+export const CALM_LIFE = { smallBoom: 0.3, bigBoom: 0.6, flamePillar: 0.5, sporeBurst: 0.8 }; // r4: 0.45/0.9 → 흰 연기 덩이가 220~480ms 대상을 가림
+export function calmLifeFor(name, slv) { return slv >= CALM_LV || CALM_ALL.includes(name) ? CALM_LIFE[name] || 0 : 0; } // r5: 분출형·bigBoom은 Lv1~2도 수명 상한
 
 /** 판정 고리 면 진하기 상한. 면 하나(≤0.08)는 바닥이 비치지만 겹치면 막이 된다.
  *  Lv3+: 안쪽 2색 고리는 점선만, 바깥 면은 반경 RING_FILL_R 넘으면 넓이에 맞춰 옅게(반경 130 화염 고리가 화면 40%를 덮음) */
@@ -118,12 +122,13 @@ export function stunTick(e, dt, rate = 1) {
 
 /** r4 연기 덩이 가림: 폭발(smallBoom·bigBoom)은 흰 끝색 없는 어두운 팔레트 + 반투명.
  *  Lv1~2 = BOOM_ALPHA.low, Lv3+ = BOOM_ALPHA.high(다단 겹침) */
-export const BOOM_ALPHA = { low: 0.75, high: 0.55 };
+export const BOOM_ALPHA = { low: 0.75, high: 0.55, pulse: 0.55 };
 export function boomLook(sk, name) {
-  if (!CALM_FX.includes(name)) return null;
+  const pulse = PULSE_FX.includes(name); // r5: 용암 기둥·독꽃도 흰 끝색 없는 팔레트 + 반투명(단계 무관)
+  if (!CALM_FX.includes(name) && !pulse) return null;
   const lv = sk.slv || 1, c0 = sk.vis?.palette?.[0] || sk.color, c1 = sk.vis?.palette?.[1] || sk.color;
   const mid = rampOf([c0, c1], 3)[1]; // 끝색 = 주색과 밝은 색 중간(흰색 금지) → 식은 불·연기가 어두운 톤
-  return { palette: rampOf(['#1b2631', c0, mid], 8), alpha: lv >= CALM_LV ? BOOM_ALPHA.high : BOOM_ALPHA.low };
+  return { palette: rampOf(['#1b2631', c0, mid], 8), alpha: pulse ? BOOM_ALPHA.pulse : lv >= CALM_LV || name === 'bigBoom' ? BOOM_ALPHA.high : BOOM_ALPHA.low }; // r5: bigBoom(화염 고리 Lv1 시전자 발밑)도 0.55
 }
 /** 피격 흰 실루엣 간격(ms). 다단 피해가 같은 대상을 연달아 맞히면 흰 덩어리로 보였다 */
 export const HIT_FLASH_GAP = 250;
@@ -132,3 +137,6 @@ export function hitFlashGate(e, now, gap = HIT_FLASH_GAP) {
   e.flashT = now;
   return true;
 }
+/** r5: 처치 연기(poof) 기본 팔레트는 흰색 끝 + 노랑-흰 별이라, 시전자 곁에서 죽은 적의 연기가 흰 섬광 원처럼 플레이어를 가렸다
+ *  (재감사4 '유성·낙뢰 Lv3/5 시전자 흰 섬광'의 실제 원인 — fx 기록상 meteor·thunder 코드가 아닌 killEnemy poof). 흰색 없는 회보라·옅은 별 */
+export const DEATH_POOF = { palette: ['#2a2440', '#3f3a58', '#5e5878', '#7a7494', '#9a94b4', '#b3aecb'], stars: ['#9a8a4a', '#c8b060', '#e0c878'] };

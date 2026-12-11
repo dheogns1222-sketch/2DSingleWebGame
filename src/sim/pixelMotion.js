@@ -37,3 +37,12 @@ export function dotRing(R, on = 2, off = 1) {
   }
   return out;
 }
+
+/** 어둠 광원 도트 원(r5): 배율 대신 반지름을 줄여 그려 도트 크기를 한 가지(2px = 화면 6px)로. [[반지름, 진하기]] */
+export const DARK_GLOW_DOT = 2;
+export function darkGlowRings(sc) { return [[32, 0.16], [24, 0.26], [16, 0.4], [9, 0.6]].map(([r, a]) => [Math.max(DARK_GLOW_DOT, Math.round(r * sc)), a]); }
+/** 어둠 위 광원 사본은 어둠보다 깊이가 높아 플레이어보다 늘 위에 그려진다 → 플레이어가 사본 앞(아래쪽)에서 겹치면 사본을 숨긴다.
+ *  b = 사본 사각형 {x0,y0,x1,y1,base(원래 오브젝트 발 y)}, p = 플레이어 {x,y} */
+export function darkCopyHidden(b, p, pad = 6) {
+  return p.y > b.base && p.x > b.x0 - pad && p.x < b.x1 + pad && p.y - 16 < b.y1 && p.y + 4 > b.y0;
+}

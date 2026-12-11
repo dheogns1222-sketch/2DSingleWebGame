@@ -184,13 +184,14 @@ export const skillsMethods = {
       const ac = this.skCol(sk);
       for (const [x, y] of pos) {
         const z = this.add.image(Math.round(x), Math.round(y + 4), tex).setDepth(4);
-        if (sk.sustainFx === 'rune') this.fx.spawn('rune', x, y + 2, { life: sk.dur, scale: 0.5, alpha: 0.6, palette: fxPalette(sk) }); // 유지: 발밑 마법진
+        if (sk.sustainFx === 'rune') this.fx.spawn('rune', x, y + 2, { life: sk.dur, scale: 0.5, alpha: sk.mode === 'pulse' ? 0.35 : 0.6, palette: fxPalette(sk) }); // r5: 분출형은 마법진 빛 원판 옅게(독꽃 흰 돔) // 유지: 발밑 마법진
         z.cx = x; z.cy = y; // 판정 중심(위아래 흔들림과 무관)
         z.kind = 'totem'; z.skill = id; z.sk = sk; z.dmg = dmg; z.life = sk.dur; z.tick = 0; z.atk = st.atk;
         this.traps.add(z);
         this.tweens.add({ targets: z, y: z.y - 2, yoyo: true, repeat: -1, duration: 300 });
         z.area = this.add.graphics().setDepth(2).setPosition(Math.round(x), Math.round(y));
-        this.dotCircle(z.area, sk.radius, ac, sk.areaFill ?? (sk.mode === 'turret' ? 0.04 : 0.08), ac, 0.8); // 도트 점선 범위
+        const near = this.traps.getChildren().filter((m) => m !== z && m.kind === 'totem' && m.skill === id && m.life > 0 && Math.hypot(m.cx - x, m.cy - y) < sk.radius).length;
+        this.dotCircle(z.area, sk.radius, ac, zoneFillFor(sk.areaFill ?? (sk.mode === 'turret' ? 0.04 : 0.05), near), ac, 0.8); // 도트 점선 범위. r5: 분출 면 0.08→0.05, 같은 스킬 설치물과 겹치면 점선만(흰 돔)
       }
       sfx('boom');
     }
@@ -299,7 +300,7 @@ export const skillsMethods = {
 
   /** 스킬 폭발: 판정 링(+Lv3 2색 안쪽 링) + 단계 이펙트. impact=false면 적중 2차 효과 생략(탄 폭발 중복 방지) */
   skBlast(sk, x, y, r, dmg, fxName, onHit, impact = true) {
-    const fa = sk.areaFill ?? 0.18; // areaFill 0 = 점선 고리만(장판·다단 폭발이 겹쳐 막이 되지 않게)
+    const fa = sk.mode === 'pulse' ? 0 : sk.areaFill ?? 0.18; // r5: 설치 분출(0.5초마다)은 면 없이 점선만 — 면이 겹쳐 흰 돔이 됨. areaFill 0 = 점선 고리만(장판·다단 폭발이 겹쳐 막이 되지 않게)
     const fill = blastFills(fa, r, sk.slv || 1);                                  // Lv3+: 안쪽 고리 면 없음·넓은 고리 면 옅게
     this.ring(x, y, r, this.skCol(sk), 320, fill.outer);
     if (sk.vis.palette) this.ring(x, y, r * 0.6, this.skCol(sk, 1), 260, fill.inner);

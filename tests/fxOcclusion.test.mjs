@@ -34,9 +34,9 @@ test('판정 반경은 그대로(외형만 바꿈): 유성 60/80, 화염 고리 
 
 test('calm: Lv3+ 폭발만 잔류 줄임, 수명 1초 이하', () => {
   for (const n of ['smallBoom', 'bigBoom']) {
-    assert.equal(calmFor(n, CALM_LV - 1), undefined);
+    if (n === 'smallBoom') assert.equal(calmFor(n, CALM_LV - 1), undefined); // r5: bigBoom은 모든 단계 calm
     assert.equal(calmFor(n, CALM_LV), 1);
-    assert.equal(calmLifeFor(n, 2), 0);
+    if (n === 'smallBoom') assert.equal(calmLifeFor(n, 2), 0);
     const L = calmLifeFor(n, 5);
     assert.ok(L >= 0.3 && L <= 1, `${n} 수명 ${L}`); // 60ms 섬광·불덩이는 남기고, 1초 안에 걷힌다
   }
@@ -141,4 +141,75 @@ test('r4: 유성 예고는 도트 점선 고리(원판·strokeCircle 금지)', (
   const m = s.slice(s.indexOf('  meteorAt('), s.indexOf('  camFlash(['));
   assert.match(m, /dotRing\(/);
   assert.doesNotMatch(m, /fillCircle|strokeCircle/);
+});
+
+// r5: 용암 기둥(flamePillar)·독꽃(sporeBurst)도 calm·어두운 팔레트·반투명·수명 상한 — 흰-주황 빛 덩어리·흰 돔 가림(재감사4 S1·S2)
+test('r5: 분출형 이펙트 calm·수명·흰 픽셀', async () => {
+  const { boomLook, PULSE_FX, CALM_LIFE } = await import('../src/sim/skillFx.js');
+  const lava = { slv: 1, color: '#ff5733', vis: { palette: ['#ff5733', '#ffc300'] } };
+  for (const n of PULSE_FX) for (const slv of [1, 3, 5]) {
+    assert.equal(calmFor(n, slv), 1, n + ' Lv' + slv);
+    const L = calmLifeFor(n, slv);
+    assert.ok(L > 0 && L <= 0.8, n + ' 수명 ' + L);
+    const B = boomLook({ ...lava, slv }, n);
+    assert.ok(B && B.alpha <= 0.6 && !B.palette.some((c) => c.toLowerCase() === '#ffffff'), n + ' 팔레트·투명도');
+  }
+  assert.ok(CALM_LIFE.flamePillar <= 0.5);
+  // bigBoom(화염 고리 Lv1): Lv1~2도 calm·수명 상한
+  assert.equal(calmFor('bigBoom', 1), 1);
+  assert.ok(calmLifeFor('bigBoom', 1) > 0 && calmLifeFor('bigBoom', 1) <= 0.6);
+  // 화면 실측 대신 프레임 실측: calm이면 흰 빛(R>225,G>215,B>170) 픽셀이 크게 줄어든다
+  const white = async (path, o) => {
+    const mod = await import(path);
+    const f = createFrame(220, 180); f.ox = -110; f.oy = -150;
+    const fx = createFx(mod, { x: 0, y: 0, seed: 3, ...o });
+    let max = 0;
+    for (let k = 0; k < 40; k++) {
+      fx.update(1 / 30); clearFrame(f); fx.draw(f, 'back'); fx.draw(f, 'front');
+      const out = new Uint8ClampedArray(220 * 180 * 4); composite(f, out, null);
+      let n = 0; for (let i = 0; i < out.length; i += 4) if (out[i + 3] > 0 && out[i] > 225 && out[i + 1] > 215 && out[i + 2] > 170) n++;
+      max = Math.max(max, n);
+    }
+    return max;
+  };
+  const pal = boomLook(lava, 'flamePillar').palette;
+  const fp = '../src/vendor/pixelfx/fx/fire/flame-pillar.js', sp = '../src/vendor/pixelfx/fx/nature/spore-burst.js';
+  const a0 = await white(fp, {}), a1 = await white(fp, { calm: 1, palette: pal });
+  assert.ok(a1 * 4 <= a0, `flamePillar 흰 픽셀 ${a0} → ${a1}`);
+  const ppal = boomLook({ slv: 1, color: '#c39bd3', vis: { palette: ['#c39bd3', '#58d68d'] } }, 'sporeBurst').palette;
+  const b0 = await white(sp, {}), b1 = await white(sp, { calm: 1, palette: ppal });
+  assert.ok(b1 <= b0, `sporeBurst 흰 픽셀 ${b0} → ${b1}`);
+});
+
+test('r5: 성당 어둠 광원 도트 크기 한 가지·사본은 앞선 플레이어를 가리지 않음', async () => {
+  const { darkGlowRings, darkCopyHidden, DARK_GLOW_DOT } = await import('../src/sim/pixelMotion.js');
+  assert.equal(darkGlowRings(1)[0][0], 32);
+  assert.equal(darkGlowRings(0.5)[0][0], 16);
+  assert.ok(darkGlowRings(0.5).every(([r]) => r >= DARK_GLOW_DOT));
+  const src = readFileSync(new URL('../src/world/maploader.js', import.meta.url), 'utf8');
+  assert.ok(!/dark_glow'\)[^\n]*setScale\(sc\)/.test(src), '광원 배율 setScale 금지(도트 크기 혼재)');
+  const box = { x0: 100, x1: 116, y0: 80, y1: 112, base: 112 };
+  assert.equal(darkCopyHidden(box, { x: 108, y: 120 }), true);   // 촛대 앞(아래)에서 겹침 → 숨김
+  assert.equal(darkCopyHidden(box, { x: 108, y: 100 }), false);  // 촛대 뒤 → 사본 유지
+  assert.equal(darkCopyHidden(box, { x: 160, y: 120 }), false);  // 안 겹침
+});
+
+test('r5: 처치 연기(poof)에 흰색 없음', async () => {
+  const { DEATH_POOF } = await import('../src/sim/skillFx.js');
+  const lum = (h) => { const n = parseInt(h.slice(1), 16); return Math.max(n >> 16, (n >> 8) & 255, n & 255); };
+  assert.ok([...DEATH_POOF.palette, ...DEATH_POOF.stars].every((c) => lum(c) < 235));
+  const src = readFileSync(new URL('../src/world/enemies.js', import.meta.url), 'utf8');
+  assert.match(src, /spawn\('poof', e\.x, e\.y \+ 4, DEATH_POOF\)/);
+});
+
+test('r5: 분출형 그림 1배·설치 분출 고리 면 없음(판정 반경은 그대로)', () => {
+  for (const n of ['flamePillar', 'sporeBurst']) assert.ok(intScale(fxScaleFor(n, 1.8)) <= 1, n);
+  const src = readFileSync(new URL('../src/world/skills.js', import.meta.url), 'utf8');
+  assert.match(src, /const fa = sk\.mode === 'pulse' \? 0 :/);
+  assert.equal(resolveSkill('lava', 5).radius, 52);
+  assert.equal(resolveSkill('poison_bloom', 1).radius, 50);
+});
+test('r5: 화염 고리 Lv1 bigBoom 반투명 0.55 이하', async () => {
+  const { boomLook } = await import('../src/sim/skillFx.js');
+  assert.ok(boomLook({ slv: 1, color: '#ff6f3c' }, 'bigBoom').alpha <= 0.55);
 });

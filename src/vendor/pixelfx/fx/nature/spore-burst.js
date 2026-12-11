@@ -68,6 +68,9 @@ export function create(o) {
   const K = fit(o.palette, 8), Cs = fit(o.cap, 6), Sm = fit(o.stem, 5), R = new Rng(o.seed), floor = () => 0;
   const ps = new Particles({ rng: R, ground: floor, sparks: [K[7], K[6], K[5], K[4]], haze: K[5] });
   const gas = new Gas(), lights = new Lights();
+  // [게임 수정] o.calm(src/sim/skillFx.js calmFor): 매끈한 AA 빛(glow·lights)을 끄고 흰 섬광을 팔레트 밝은 색으로 — 도트 면만 남겨 대상·숫자 가림 최소
+  const CALM = !!o.calm;
+  const quiet = (p, f) => { if (!CALM) return f(); p.glow = () => {}; try { f(); } finally { delete p.glow; } };
   let t = 0, puffed = false, grown = false;
   const g = () => ease.outBack(clamp(t / GROW), 1.6) * (1 - ease.inCubic(clamp((t - SINK) / 0.45)));
   const charge = () => smooth(GROW, PUFF, t);
@@ -122,18 +125,20 @@ export function create(o) {
       ps.update(dt);
       lights.update(dt);
     },
-    drawBack(p) {
+    drawBack(p) { quiet(p, () => this.drawBack0(p)); },
+    draw(p) { quiet(p, () => this.draw0(p)); },
+    drawBack0(p) {
       // a ring of glow on the floor round it while it charges and puffs
       const k = charge() * (1 - smooth(PUFF + 0.2, PUFF + 1.2, t));
       if (k > 0) for (let x = -20; x <= 20; x++) p.dot(x, 0, Math.abs(x) < 10 ? K[5] : K[4], k * (1 - Math.abs(x) / 21));
       p.glow(0, -2, 30, K[4], 0.25 * k);
       ps.draw(p, "back");
     },
-    draw(p) {
+    draw0(p) {
       const [sx, sy] = shape(), gl = t < PUFF ? charge() * (0.75 + 0.25 * Math.sin(t * (20 + 30 * charge()))) : Math.max(0, 1 - (t - PUFF) * 1.5);
       toadstool(p, K, Sm, Cs, g(), sx, sy, gl, ease.inCubic(clamp((t - SINK) / 0.45)) * 20);
       // the cloud: teal lumps lit along their tops, a cool light through them
-      gas.draw(p, t, K[2], K[4], K[6], K[7], 0.62, K[6]);
+      gas.draw(p, t, K[2], K[4], K[6], K[7], CALM ? 0.32 : 0.62, K[6]); // [게임 수정] calm: 포자 구름 막 옅게(흰 돔 가림)
       // the cloud glows from within: a soft light riding its middle
       if (gas.list.length) {
         let cx = 0, cy = 0, n = 0;
@@ -146,7 +151,7 @@ export function create(o) {
       const e = t - PUFF;
       if (e > 0 && e < 0.1) sparkle(p, 0, -20, 10 * (1 - e / 0.1), K[7], K[6], 0.6);
       ps.draw(p, "front");
-      lights.draw(p);
+      if (!CALM) lights.draw(p);
     },
   };
 }

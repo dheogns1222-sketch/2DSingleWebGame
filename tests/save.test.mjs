@@ -54,8 +54,8 @@ test('migrate: explored 기본 {} (구 세이브 호환)', async () => {
   assert.equal(migrate({ ver: 2, explored: { town: 'AA==' } }).explored.town, 'AA==');
 });
 
-// v4 5원소 개편(결정 2): 원소 노드 투자 전체 환급 후 재선택. 특수 계열 투자·티어는 유지, 멱등, 안내 플래그
-test('v3 → v4: 원소 노드 투자 환급(spark 해금·Lv3 포함), 특수 투자·티어·남은 슬롯 유지, 안내 플래그', async () => {
+// v4 5원소 개편(결정 2, 12-11 확정): 원소·특수 계열 스킬 레벨 투자 전부 환급 후 재선택. 특수 스킬 보유·티어는 유지, 멱등, 안내 플래그
+test('v3 → v4: 원소 노드 투자 환급(spark 해금·Lv3 포함), 특수 투자까지 환급, 티어·남은 슬롯 유지, 안내 플래그', async () => {
   const { pointsAvailable, pointsEarned, skillLv } = await import('../src/sim/skillLevels.js');
   const v3 = {
     ver: 3, lv: 40, flags: { boss1: true },
@@ -70,8 +70,8 @@ test('v3 → v4: 원소 노드 투자 환급(spark 해금·Lv3 포함), 특수 �
   assert.equal(s.ver, 4);
   assert.deepEqual(s.treePaid, {});
   for (const id of ['ember', 'spark', 'wind_blade', 'fire_ring']) assert.equal(s.skillLv[id], undefined, id + ' 환급');
-  assert.equal(skillLv(s, 'spore'), 3, '특수 계열 투자 유지');
-  assert.equal(pointsAvailable(s), pointsEarned(s) - 2, '남은 사용 = 포자 Lv3 투자 2');
+  assert.equal(skillLv(s, 'spore'), 1, '특수 계열 투자도 환급(Lv1)');
+  assert.equal(pointsAvailable(s), pointsEarned(s), '모든 포인트 환급');
   assert.deepEqual(s.skills.slice(0, 5), ['ember', 'frost', 'spark', 'wind_blade', 'heal_mist']); // spark는 root로 다시 보유
   assert.ok(!s.skills.includes('fire_ring'));
   assert.deepEqual(s.slots, ['ember', 'spark', 'wind_blade', null, 'spore', null]); // 환급된 노드 칸만 비움

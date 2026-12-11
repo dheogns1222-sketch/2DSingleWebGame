@@ -68,12 +68,11 @@ export function refundAll(s) {
 }
 
 /** 원소 노드 투자 환급(v4 세이브 이전, 결정 2): 원소 계열 스킬 레벨·포인트 해금 노드를 모두 되돌리고 root(START_SKILLS)는 보유.
- *  특수 계열(조건 해금) 투자·티어(연금 승급)는 그대로. 돌려준 포인트 수를 반환. 멱등(두 번째 호출은 0) */
+ *  (2026-12-11 사용자 결정) 특수 계열 스킬 레벨 투자도 전부 환급. 조건 해금으로 얻은 특수 스킬 보유와 티어(연금 승급·골드)는 그대로. 돌려준 포인트 수를 반환. 멱등(두 번째 호출은 0) */
 export function refundElements(s) {
-  const elem = new Set(Object.values(BRANCHES).filter((B) => B.kind === 'element').flatMap((B) => B.nodes.map((n) => n.id)));
   s.skillLv = s.skillLv && typeof s.skillLv === 'object' ? s.skillLv : {};
   let pts = 0;
-  for (const id of Object.keys(s.skillLv)) if (elem.has(id)) { pts += Math.max(0, (s.skillLv[id] | 0) - 1); delete s.skillLv[id]; }
+  for (const id of Object.keys(s.skillLv)) { pts += Math.max(0, (s.skillLv[id] | 0) - 1); delete s.skillLv[id]; }
   const paid = Object.keys(s.treePaid || {});
   pts += paid.length;
   const kept = (Array.isArray(s.skills) ? s.skills : []).filter((id) => !paid.includes(id) && !START_SKILLS.includes(id));

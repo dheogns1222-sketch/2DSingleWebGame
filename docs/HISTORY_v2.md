@@ -20,6 +20,7 @@
 | v2.3.1 | ✅ dev | 피드백: I-10 덮어쓰기 확인 인게임 팝업 · I-11 보스방 환경 FX 투명도 · I-12 보스 체력바 위치·크기 |
 | v2.3.0 | ✅ dev | U-13 스킬 트리(원소 4·특수 3계열 30노드·역할 4종·해금 조건) · 각성 계열 FX · 투자 위력 지수 (대규모 기능 → b+1) |
 | (다음) | 🔄 dev 미커밋 | 상세 플레이 로그 · 쿼리 이름표 13종 · 분석서(calibrate) · 개발 명령 q · 전투력 티어 반영 |
+| v3.6.5 | ✅ dev | I-37 Windows 줄바꿈으로 index.html이 변경됨으로 남아 pull 멈춤 → LF 고정·실행기 자동 되돌림 |
 | v3.6.4 | ✅ dev | U-35 바탕화면 앱 자동 생성 실행기([개발] 테스트 앱 · [배포] 정식 앱) |
 | v3.6.3 | ✅ dev | I-36 깎인 보스홀 모서리 벽 윗면 턱(구멍처럼 보이던 문제) · 재감사 3회 |
 | v3.6.2 | ✅ dev | I-35 빌드 순서 고정(OS마다 같은 index.html) · 클라우드 작업 체계 노트 |
@@ -234,3 +235,7 @@
 - U-35: 외장하드 dev 폴더에서 더블클릭 한 번으로 바탕화면 앱을 만드는 실행기 2종. [개발] = dev pull → npm ci(필요 시) → tools/build-launcher-test.ps1 → index.html 일치 확인. [배포] = `<폴더>_live`에 main worktree(처음 생성/이후 pull) → Launcher.cs의 게임 폴더를 _live로 바꿔 끼워 `솥의 견습생 vX.Y.Z (배포본).exe`. 브랜치가 다르거나 미커밋 변경이 있으면 멈춤.
 - 실행기 exe는 클라우드에서 .NET Framework 4.8 대상으로 컴파일(두 exe는 같은 파일, 이름으로 스크립트 선택). 소스 앱만들기/실행기.cs, Windows 재컴파일 앱만들기/실행기_다시만들기.ps1.
 - 미확인: Windows 실제 실행(클라우드에는 Windows 없음, PowerShell 7로 문법 검사만).
+
+## v3.6.5 (2026-12-11)
+- I-37: 외장하드 폴더 pull이 "index.html would be overwritten"으로 멈춤. 진단: `git diff --stat index.html` 내용 차이 0, 경고만 "LF will be replaced by CRLF" → core.autocrlf=true로 CRLF 체크아웃된 index.html을 빌드가 LF로 다시 써서 상태만 변경됨. I-35(Windows·Linux 빌드 동일)는 내용 기준으로 Windows에서도 확인됨.
+- 조치: `.gitattributes` index.html text eol=lf(어느 PC든 LF로 꺼냄), [개발] 실행기 시작 시 index.html 변경 되돌림. 회귀 테스트 tests/appMaker.test.mjs.
